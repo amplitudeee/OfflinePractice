@@ -5,7 +5,9 @@ id# {}
 h1, p {} /* Separate selectors with commas to apply the same declarations to multiple elements.*/
 h1 + p {} /* The + selector targets an element that comes immediately after another element. */
 h2 li{} /* targets element in another element*/
-a:link {} a:visited {} a:hover {} gift-img:hover{}
+a:link {} a:visited {} a:hover {} gift-img:hover{} /*Pseudo selector*/
+lovehate pseudo styling order /*Link, O, Visited, E, Hover, Active, T, E*/
+/*!important will give top specificity to a style*/
 
 inline-vs-block-elements {
 display: block; /* stacks elements ontop of each other */
@@ -13,7 +15,8 @@ display: block; /* stacks elements ontop of each other */
   margin-left: auto; /* margin: 0px auto; is shorthand for both */
   margin-right: auto; /* margin: 0px auto; is shorthand for both */
 display: inline; /* stacks side by side */
-  text-align: center;}
+  text-align: center;
+display: inline-block; /*adjust inline elements to have margins */}
 
 flex-box {
 /*The min-width: auto Trap: Flex items have an implicit min-width: auto and min-height: auto. This means they cannot shrink smaller than their internal content (e.g., long unbroken text or images).
@@ -32,6 +35,7 @@ display: flex; /* turns DIRECT children into inline elements side by side */
   space-around, space-evenly, space-between; /* X-axis controls LEFT to RIGHT*/
   align-items: start, center, end; /* Y-axis controls, TOP to BOTTOM */
   gap: 10px; /* to modify space between/around after justifying */
+  flex-wrap: wrap, nowrap, wrap-reverse; /*wraps elements instead of letting them run off the page*/
 /************* COLUMN ********/
 display: flex;
   flex-direction: column; /* turns DIRECT children into columns */
@@ -47,7 +51,8 @@ box-sizing: border-box; /*eliminates the extra padding pushed into width when wi
 the-box-model {
 /*Browser auto sets body in window to have margin of 8px*/
 /*Margins = outside border*/
-  margin: 0px;
+  margin: 0px; /*h1/childrefdin sometimes carries a margin top for no reason
+                when they collide with parents*/
 /*border = border*/
   border:#B295FF solid 1px;
   border-radius: 4px;
@@ -61,7 +66,8 @@ the-box-model {
   font-weight: bold;
   text-decoration: underline;
   font-size: 2rem; /* DO NOT USE PX, only use REM for accessibility 48px / 16 = 3rem*/
-  text-shadow: 0px 0px 1px black;}
+  text-shadow: 0px 0px 1px black;
+  overflow: visible, hidden, scroll, auto; /*Helps overflowing containers*/ }
 
 google-fonts { /* more at html tools file*/
   font-family: 'Orbitron', sans-serif;}
@@ -70,18 +76,30 @@ google-fonts { /* more at html tools file*/
   src: url('corleone.ttf'); /* custom ttf file located in codebase*/
   font-family: Corleone;}
 
+.container { /*This is good to use when u want multiple elements to have the same properties*/
+  width: 600px;
+  margin: 0 auto; /*Aligns everything to center*/
+  border: 1px white; /*good to test*/
+}
 
 bg-image {
   color: white;
   background-image: url("../images/blah.jpg");
   /* if using bg-image be sure to use the html attributes
   role='img' and aria-label='description' in the rel div*/
+  width: 300px; /*limit the size of the images*/
+  border-radius: 2px;
   background-color: rgb(255,255,255,0); /* used for background-blend-mode*/
   background-blend-mode: luminosity;      /* used to lighten or darken image*/
   background-size: cover;
   background-repeat: no-repeat;
   background-position: right top;
   background: linear-gradient(lightskyblue white); /*gradient bby*/}
+
+float { /*floating images next to text*/
+  display:flow-root;
+  float: left, right;
+}
 
 transition-effect {
   div {

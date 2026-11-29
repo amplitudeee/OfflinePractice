@@ -33,3 +33,4 @@
     - Added heading stucture samples to my html tool file
     18 - Did something I forgot
     19 - Learned about forEach (high order array methond) loops and how they can utilize arrow functions to help apply identical logic to 3 different array elements
+    28 - Learned that childrens margins collapse into parents margins and have to be zeroed to not cause any unnessacary problems
