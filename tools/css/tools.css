@@ -51,8 +51,9 @@ box-sizing: border-box; /*eliminates the extra padding pushed into width when wi
 the-box-model {
 /*Browser auto sets body in window to have margin of 8px*/
 /*Margins = outside border*/
-  margin: 0px; /*h1/childrefdin sometimes carries a margin top for no reason
+  margin: 0px; /*h1/children sometimes carries a margin top for no reason
                 when they collide with parents*/
+  margin: auto; /*calculate equal space from what is existing*/
 /*border = border*/
   border:#B295FF solid 1px;
   border-radius: 4px;
