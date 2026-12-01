@@ -31,6 +31,6 @@ spinBtn.addEventListener("click", () => {
   }
 
   reward.textContent = result;
-  winHistory.append(result);
+  winHistory.push(result);
   winHistoryDisplay.textContent = winHistory.join(', ');
 });
