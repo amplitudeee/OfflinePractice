@@ -40,3 +40,17 @@ const capitalNames = names.map(name => name.toUpper())
 const checkAge = age => age > 30 ? 'Access Granted' : 'Access Denied' // checkAge(20) yields 'Access Granted'
 const isEven = num => num % 2 === 0 ? 'Even' : 'Odd' // isEven(21) yields 'Odd'
 
+// setTimeout - EXECUTE FUNCTION AFTER DELAY
+const delayedFunction = setTimeout(()=>{
+  console.log('Prints to console after 3 seconds!') //The function you want to run
+}, 3000) // How long you wait until you want to run it
+
+clearTimeout(delayedFunction) // Stops timer early
+
+// setInterval - EXECUTE FUNCTION REPEATEDLY AFTER DELAY
+// FUNCTION DOES NOT RUN IMMEDIETLY, TO RUN FUNCTION FIRST CALL IT BEFORE YOU RUN THE INTERVAL
+const repeatedFunction = setInterval(()=>{
+  console.log('Prints to console every 4 seconds!')
+}, 4000)
+
+clearInterval(repeatedFunction) // Stops interval

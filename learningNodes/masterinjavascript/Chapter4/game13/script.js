@@ -1,37 +1,38 @@
 const startBtn = document.querySelector('#start-btn')
 const resetBtn = document.querySelector('#reset-btn')
-const display = document.querySelector('#display')
+const displayP = document.querySelector('#display')
+const messageP = document.querySelector('#message')
 
-let timeLeft = 10;
-let timerId = null;
+let isRunning = false
+let timeLeft = 10
+displayP.textContent = timeLeft
 
 startBtn.addEventListener('click', ()=> {
-  if (!timerId === null) {
+  // If timer running do not restart, do nothing on click
+  if (isRunning) {
     return
   }
-  
-  timerId = setInterval(() => {
-    timeLeft--;
-    display.textContent = timeLeft;
 
-    if (timeLeft <3) {
-      display.style.color = 'red'
-    }
+  // start running state
+  isRunning = true
 
+  // start interval
+  const intervalId = setInterval(()=>{
+
+    // at every interval take 1 off timer
+    timeLeft -= 0.5
+    displayP.textContent = timeLeft
     if (timeLeft === 0) {
-      clearInterval(timerId);
-      timerId = null;
-      display.style.color = 'black'
+      clearInterval(intervalId)
+      isRunning = false
     }
-  }, 1000);
+  }, 500)
+
 })
 
 resetBtn.addEventListener('click', ()=> {
-  if (timerId !== null) {
-    clearInterval(timerId);
-    timerId = null;
-  }
+  clearInterval(intervalId)
+  isRunning = false
   timeLeft = 10
-  display.textContent = timeLeft;
-  display.style.color = 'black'
+  displayP.textContent = timeLeft
 })
