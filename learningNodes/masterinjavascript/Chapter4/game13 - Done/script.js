@@ -22,6 +22,11 @@ startBtn.addEventListener('click', ()=> {
     // at every interval take 1 off timer
     timeLeft -= 0.5
     displayP.textContent = timeLeft
+
+    if (timeLeft < 3) {
+      displayP.style.color = 'red'
+    }
+
     if (timeLeft === 0) {
       clearInterval(intervalId)
       isRunning = false
@@ -31,8 +36,7 @@ startBtn.addEventListener('click', ()=> {
 })
 
 resetBtn.addEventListener('click', ()=> {
-  clearInterval(intervalId)
-  isRunning = false
   timeLeft = 10
   displayP.textContent = timeLeft
+  displayP.style.color = 'black'
 })
