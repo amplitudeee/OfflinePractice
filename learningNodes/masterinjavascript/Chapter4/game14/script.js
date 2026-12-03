@@ -1,4 +1,4 @@
-const startBtn = document.querySelector('#start-btn')
+const startBtn = document.querySelector('#stop-btn')
 const stopBtn = document.querySelector('#stop-btn')
 const timeDisplay = document.querySelector('#time-display')
 
@@ -10,6 +10,8 @@ let reactionTime
 startBtn.addEventListener('click', ()=>{
   // set random time from 1-5 seconds
   randomNumber = (Math.random()*startTime) + 2
+
+  document.body.style.backgroundColor = 'red';
 
   // set timer for time set above
   setTimeout(() => {

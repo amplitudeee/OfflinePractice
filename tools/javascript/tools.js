@@ -54,3 +54,7 @@ const repeatedFunction = setInterval(()=>{
 }, 4000)
 
 clearInterval(repeatedFunction) // Stops interval
+
+// CHANGING DOM ELEMENT STYLES WITH JS
+document.body.style.backgroundColor = 'red'
+selectedElement.style.backgroundColor = 'blue'

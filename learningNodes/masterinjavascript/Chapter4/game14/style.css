@@ -1,0 +1,15 @@
+body {
+  background-color: grey;
+  display:block;
+  width: 500px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.button {
+  margin: 50px auto;
+  padding: 100px;
+  border-radius: 20px;
+  background-color: beige;
+  font-size: 50px;
+}

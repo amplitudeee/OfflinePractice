@@ -3,13 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Document</title>
+  <link rel="stylesheet" href="./style.css"/> 
+  <title>Reaction Time Test</title>
 </head>
 <body>
-  <p>Reaction time test!</p>
-  <button id="start-btn">START</button>
-  <button id="stop-btn" hidden>STOP</button>
-  <p>Reaction Time: <span id="time-display"></span></p>
+  <header>
+    <h1>Reaction Time Test!</h1>
+    <p>Wait for green background to hit the button</p>
+  </header>
+  <main>
+    <button class='button' id="start-btn">START</button>
+    <button class='button' id="stop-btn" hidden>STOP</button>
+  </main>
+  <footer>
+    <p>Reaction Time: <span id="reaction-time-display"></span></p>
+    <p>Records: <span id="records-display"></span></p>
+  </footer>
+  <script src="./script.js"></script>
 </body>
-<script src="./script.js"></script>
 </html>
