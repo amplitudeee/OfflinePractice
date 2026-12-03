@@ -1,27 +1,27 @@
-const startBtn = document.querySelector('#stop-btn')
+const startBtn = document.querySelector('#start-btn')
 const stopBtn = document.querySelector('#stop-btn')
-const timeDisplay = document.querySelector('#time-display')
+const reactionTimeDisplay = document.querySelector('#reaction-time-display')
 
-let countTimeMax = 6
+const countTimeMax = 7
+const countTimeMin = 3
 let startTime
 let endTime
 let reactionTime
+let timeoutId
 
 startBtn.addEventListener('click', ()=>{
-  // set random time from 1-5 seconds
-  randomNumber = (Math.random()*startTime) + 2
-
+  
   document.body.style.backgroundColor = 'red';
+  // set random time
+  randomNumber = Math.floor(Math.random()*countTimeMax) + countTimeMin
+  console.log(randomNumber)
+  startBtn.hidden = true
+  stopBtn.hidden = false
 
   // set timer for time set above
-  setTimeout(() => {
+  timeoutId = setTimeout(() => {
     startTime = performance.now()
-    // remove start button
-    startBtn.hidden = true
-
-    // add stop button
-    stopBtn.hidden = false
-
+    document.body.style.backgroundColor = 'green'
   }, randomNumber)
 })
 
@@ -31,9 +31,11 @@ stopBtn.addEventListener('click', ()=>{
 
   // display reaction time
   reactionTime = endTime - startTime
-  timeDisplay.textContent = reactionTime
+  reactionTimeDisplay.textContent = reactionTime
 
-  // hide/unhide
+  // reset game
+  clearTimeout(timeoutId)
   startBtn.hidden = false
   stopBtn.hidden = true
+  document.body.style.backroundColor = 'grey'
 })
