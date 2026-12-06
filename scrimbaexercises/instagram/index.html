@@ -1,37 +1,18 @@
 <html>
-    <head>
-        <link rel="stylesheet" href="index.css">
-    </head>
-    <body>
-        <header>
-          <img src="images/logo.png">
-        </header>
-        <main>
-          <article>
-            //author details
-            <section id="author-details">
-              // author icon
-            </section>
-            //post photo
-            <section id="photo">
-              <img src="" alt="">
-            </section>
-            //action icons
-            <section id="icons">
-              <img src="./images/icon-heart.png" alt="heart icon, when clicked indicates to user you like the photo">
-              <img src="./images/icon-comment.png" alt="message bubble icon routes you to comment on picture when clicked">
-              <img src="./images/icon-dm.png" alt="paper plane icon meant to direct message the user">
-            </section>
-            //likes
-            <section id="likes">
-
-            </section>
-            //caption
-            <section id="caption">
-              <p id="username"> <span id="comment"></span></p>
-            </section>
-          </article>
-        </main>
-        <script src="index.js"></script>
-    </body>
+  <head>
+    <link rel="stylesheet" href="index.css" />
+  </head>
+  <body>
+    <header>
+      <img src="images/logo.png" id="logo" />
+      <img
+        src="./images/user-avatar.png"
+        alt="A headshot of the user currently logged in"
+        class="headshot"
+      />
+    </header>
+    <hr />
+    <main id="posts"></main>
+    <script src="index.js"></script>
+  </body>
 </html>
