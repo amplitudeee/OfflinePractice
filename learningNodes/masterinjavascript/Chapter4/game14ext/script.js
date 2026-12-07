@@ -1,6 +1,7 @@
 const startBtn = document.querySelector("#start-btn");
 const stopBtn = document.querySelector("#stop-btn");
 const reactionTimeDisplay = document.querySelector("#reaction-time-display");
+const recordP = document.querySelector('#record-p')
 const recordsDisplay = document.querySelector("#records-display");
 const highScoreDisplay = document.querySelector("#high-score");
 
@@ -19,13 +20,18 @@ const fastThreshold = 250;
 const medThreshold = 350;
 const slowThreshold = 450;
 
+function swapBtns() {
+  stopBtn.hidden = !stopBtn.hidden
+  startBtn.hidden = !startBtn.hidden
+}
+
 function getReactionColor (time) {
   if (time < fastThreshold) return "green";
   if (time < medThreshold) return "yellow";
   return "red";
 }
 
-function playRound () {
+function startNewRound () {
   reactionTimeDisplay.style.color = "black";
   document.body.style.backgroundColor = "red";
   randomNumber =
@@ -37,14 +43,33 @@ function playRound () {
   }, randomNumber);
 }
 
+function endGame () {
+  // display average reaction time
+  roundTimes.forEach((roundTime) => {
+    roundAverage += roundTime
+  })
+
+  roundAverage = roundAverage / totalRounds
+
+  // avg reaction
+  recordP.textContent = `Average Score: <span id="${average}"></span>`
+
+
+  // reset game
+  document.body.style.backgroundColor = "#2c3e50";
+  clearTimeout(timeoutId);
+  swapBtns()
+  round = 1
+}
+
 startBtn.addEventListener("click", () => {
   startBtn.hidden = true;
   stopBtn.hidden = false;
-  playRound()
+  startNewRound()
 });
 
 stopBtn.addEventListener("click", () => {
-  // indicate 2 early and do nothing
+  // indicate for early click and do nothing
   if (document.body.style.backgroundColor != "green") {
     document.body.style.backgroundColor = "#2c3e50";
     reactionTimeDisplay.style.color = "#D8B4FE";
@@ -64,41 +89,24 @@ stopBtn.addEventListener("click", () => {
   // increment round
   round++
 
-  // Reset game after alloted rounds
-  if (round > totalRounds) {
-    // reset background
-    document.body.style.backgroundColor = "#2c3e50";
+  // clear timer
+  clearTimeout(timeoutId);
 
-    // display average reaction time
-    // roundTimes.forEach((roundTime) => {
-    //   roundAverage += roundTime
-    // })
-
-    // roundAverage = roundAverage / totalRounds
-
-    // reset game
-    clearTimeout(timeoutId);
-    startBtn.hidden = false;
-    stopBtn.hidden = true;
-    document.body.style.backroundColor = "grey";
-    round = 1
-
-  } else {
-    clearTimeout(timeoutId);
-    // display past 3 records only
-    records.push(reactionTime.toFixed(0));
-    while (records.length > 3) {
-      records.shift();
-    }
-    recordsDisplay.textContent = records.join("\n");
-
-    // update high score if necessary
-    highScore = reactionTime < highScore ? reactionTime : highScore;
-    highScoreDisplay.textContent = highScore + " ms";
-    
-    // play new round
-    playRound()
+  // display past 3 records only
+  records.push(reactionTime.toFixed(0));
+  while (records.length > 3) {
+    records.shift();
   }
+
+  recordP.textContent = `Records: <span id="${records.join("\n")}"></span>`
+
+
+  // update high score if necessary
+  highScore = reactionTime < highScore ? reactionTime : highScore;
+  highScoreDisplay.textContent = highScore + " ms";
+
+  // Reset game after alloted rounds
+  round > totalRounds ? endGame() : startNewRound()
 });
 
 // User can use spacebar aswell as click for this game
