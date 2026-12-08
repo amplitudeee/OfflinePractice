@@ -34,3 +34,4 @@
     18 - Did something I forgot
     19 - Learned about forEach (high order array methond) loops and how they can utilize arrow functions to help apply identical logic to 3 different array elements
     28 - Learned that childrens margins collapse into parents margins and have to be zeroed to not cause any unnessacary problems
+    8 - So basically I learned how to select a checked radio input, or select all the radio inputs and scan for changes by attaching an eventlistener with the 'change' arguement inside an iterator, the forEach high order array function

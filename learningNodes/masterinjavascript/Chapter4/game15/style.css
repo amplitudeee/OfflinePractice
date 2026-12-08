@@ -39,6 +39,11 @@ header p {
 }
 
 /* Tactile, modern button styling */
+main {
+  display: flex;
+  flex-direction: column;
+}
+
 .button {
   width: 280px;
   height: 280px;
@@ -73,9 +78,58 @@ header p {
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 }
 
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Optional: Give the STOP button a subtle distinct look */
 #stop-btn {
   background-color: #ffffff;
+}
+
+/* reset button styling */
+#reset-btn {
+  /* Spacing & Sizing */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1.25rem;        /* Gives breathing room below the grey circle */
+  padding: 0.65rem 2rem;      /* Replaces the thin bar with a comfortable click target */
+  min-width: 140px;
+
+  /* Typography */
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+
+  /* Dark-theme friendly accent color */
+  background-color: #3b82f6;  /* Vibrant blue that pops against dark slate */
+  border: none;
+  border-radius: 9999px;      /* Pill shape to complement the circle above */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+
+  /* Smooth interactions */
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+#reset-btn:hover {
+  background-color: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+#reset-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+#reset-btn:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 3px;
 }
 
 /* Scoreboard / Footer card */
