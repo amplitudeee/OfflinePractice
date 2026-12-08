@@ -96,6 +96,7 @@ stopBtn.addEventListener("click", () => {
 
   // indicate user reaction time with color
   reactionTimeDisplay.style.color = getReactionColor(roundTimes[round])
+  reactionTimeDisplay.style.color = getReactionColor(roundTimes[round])
 
   // display reaction time
   reactionTimeDisplay.textContent = roundTimes[round] + " ms";
