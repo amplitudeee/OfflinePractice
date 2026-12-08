@@ -6,8 +6,11 @@ const recordsDisplay = document.querySelector("#records-display");
 const highSingleTimeDisplay = document.querySelector("#high-time");
 const highAverageTimeDisplay = document.querySelector('#high-average-time')
 
-const countTimeMax = 5;
-const countTimeMin = 2;
+const difficulty = {
+  easy:   { name: "easy", min: 2, max: 6},
+  medium: { name: "medium", min: 1, max: 4},
+  hard:   { name: "hard", min: .5, max: 1}
+};
 const fastThreshold = 250;
 const medThreshold = 350;
 const slowThreshold = 450;
@@ -22,6 +25,26 @@ let timeoutId;
 let records = [];
 let highSingleTime = 500;
 let highAverageTime = 500;
+let countTimeMax = 4;
+let countTimeMin = 2;
+
+function updateDifficulty() {
+  // find all inputs named difficulty that are checked
+  const selected = document.querySelector('input[name="difficulty"]:checked');
+
+  // check for a value in the checked element, if undefined then select medium
+  const settings = difficulty[selected?.value] || difficulty.medium;
+
+  countTimeMin = settings.min;
+  countTimeMax = settings.max;
+}
+
+updateDifficulty();
+
+// add event listeners to every radio input and updateDifficulty upon a change
+document.querySelectorAll('input[name="difficulty"]').forEach((radio) => {
+  radio.addEventListener('change', updateDifficulty);
+})
 
 function swapBtns() {
   stopBtn.hidden = !stopBtn.hidden

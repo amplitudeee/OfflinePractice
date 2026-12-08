@@ -9,6 +9,19 @@
   <body>
     <header>
       <h1>Reaction Time Game!</h1>
+      <fieldset class="difficulty-fieldset">
+        <legend class="difficulty-legend">Select Difficulty</legend>
+        <div class="segmented-control">
+          <input type="radio" name="difficulty" id="diff-easy" value="easy" class="sr-only" checked>
+          <label for="diff-easy" class="diff-label easy">Easy</label>
+
+          <input type="radio" name="difficulty" id="diff-medium" value="medium" class="sr-only">
+          <label for="diff-medium" class="diff-label medium">Medium</label>
+
+          <input type="radio" name="difficulty" id="diff-hard" value="hard" class="sr-only">
+          <label for="diff-hard" class="diff-label hard">Hard</label>
+        </div>
+      </fieldset>
       <p><b>click the button</b> or <b>spacebar</b> to start</p>
     </header>
     <main>
@@ -17,7 +30,7 @@
     </main>
     <footer>
       <p>Reaction Time: <span id="reaction-time-display"></span></p>
-      <p id="record-P"></p>
+      <p id="record-P">Records: </p>
       <p>High Single Time: <span id="high-time"></span></p>
       <p>High Average Time: <span id="high-average-time"></span></p>
     </footer>

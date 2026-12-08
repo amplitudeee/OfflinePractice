@@ -3,6 +3,7 @@ const countElement = document.getElementById("count-el")
 const saveElement = document.getElementById('save-el')
 const countId = document.querySelector('#id')
 const saveClass = document.querySelector('.class')
+const saveArrayOfItems = document.querySelectorAll('#any')
 const count = 0
 const counts = 0
 
@@ -26,6 +27,7 @@ btnName.addEventListener('click', function() {
 // HTML INPUT SELECTION
 domElement.value
 domElement.value = '' // clears field
+const selected = document.querySelector('input[name="difficulty"]:checked'); // find checked
 
 // TEMPLATE LITERALS
 listItems += "<li><a target='_blank' href='" + myLeads[i] + "'>" + myLeads[i] + "</a></li>"

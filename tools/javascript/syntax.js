@@ -52,7 +52,8 @@ for (let i = 0; i < cards.length; i++) {}
 // OBJECTS
 const banana = {
   color: "yellow",
-  status: ['ripe', 'not ripe']
+  status: ['ripe', 'not ripe'], // Obect with array, to select data with numbers
+  easy: {min:1, max:2}  // Object of objects to select attributes using strings
 }
 
   // DEFINE OBJECT
