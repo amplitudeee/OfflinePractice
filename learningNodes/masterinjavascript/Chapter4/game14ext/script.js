@@ -1,24 +1,27 @@
 const startBtn = document.querySelector("#start-btn");
 const stopBtn = document.querySelector("#stop-btn");
 const reactionTimeDisplay = document.querySelector("#reaction-time-display");
-const recordP = document.querySelector('#record-p')
+const recordP = document.querySelector('#record-P')
 const recordsDisplay = document.querySelector("#records-display");
-const highScoreDisplay = document.querySelector("#high-score");
+const highSingleTimeDisplay = document.querySelector("#high-time");
+const highAverageTimeDisplay = document.querySelector('#high-average-time')
 
+const countTimeMax = 5;
+const countTimeMin = 2;
+const fastThreshold = 250;
+const medThreshold = 350;
+const slowThreshold = 450;
 let round = 1
 let totalRounds = 3
 let roundTimes = []
-const countTimeMax = 5;
-const countTimeMin = 2;
+let gameAverage = 0;
 let startTime;
 let endTime;
 let reactionTime;
 let timeoutId;
 let records = [];
-let highScore = 500;
-const fastThreshold = 250;
-const medThreshold = 350;
-const slowThreshold = 450;
+let highSingleTime = 500;
+let highAverageTime = 500;
 
 function swapBtns() {
   stopBtn.hidden = !stopBtn.hidden
@@ -32,7 +35,6 @@ function getReactionColor (time) {
 }
 
 function startNewRound () {
-  reactionTimeDisplay.style.color = "black";
   document.body.style.backgroundColor = "red";
   randomNumber =
     (Math.floor(Math.random() * countTimeMax) + countTimeMin) * 1000;
@@ -44,21 +46,34 @@ function startNewRound () {
 }
 
 function endGame () {
-  // display average reaction time
-  roundTimes.forEach((roundTime) => {
-    roundAverage += roundTime
-  })
+  // reset scores
+  gameAverage = 0
 
-  roundAverage = roundAverage / totalRounds
+  // display average reaction time
+  for(let i = 1; i <= totalRounds; i++) {
+    gameAverage += roundTimes[i]
+  }
+
+  // calculation
+  gameAverage = Math.round(gameAverage / totalRounds)
 
   // avg reaction
-  recordP.textContent = `Average Score: <span id="${average}"></span>`
+  recordP.innerHTML = 
+      `Average Score: 
+        <span 
+          style='color: ${getReactionColor(gameAverage)}' 
+          id='game-average-time'>${gameAverage}
+        </span>`
 
+  // update high score if necessary
+  highAverageTime = gameAverage < highAverageTime ? gameAverage : highAverageTime;
+  highAverageTimeDisplay.textContent = highAverageTime + " ms";
 
   // reset game
   document.body.style.backgroundColor = "#2c3e50";
   clearTimeout(timeoutId);
   swapBtns()
+  records = []
   round = 1
 }
 
@@ -71,39 +86,39 @@ startBtn.addEventListener("click", () => {
 stopBtn.addEventListener("click", () => {
   // indicate for early click and do nothing
   if (document.body.style.backgroundColor != "green") {
-    document.body.style.backgroundColor = "#2c3e50";
     reactionTimeDisplay.style.color = "#D8B4FE";
     reactionTimeDisplay.textContent = "Too early!";
     return;
   }
 
   // record reaction time
-  roundTimes[round] = performance.now() - startTime;
+  roundTimes[round] = Math.round(performance.now() - startTime);
 
   // indicate user reaction time with color
-  getReactionColor(roundTimes[round])
+  reactionTimeDisplay.style.color = getReactionColor(roundTimes[round])
 
   // display reaction time
   reactionTimeDisplay.textContent = roundTimes[round] + " ms";
-
-  // increment round
-  round++
 
   // clear timer
   clearTimeout(timeoutId);
 
   // display past 3 records only
-  records.push(reactionTime.toFixed(0));
+  records.push(roundTimes[round]);
+  console.log(records)
   while (records.length > 3) {
     records.shift();
   }
 
-  recordP.textContent = `Records: <span id="${records.join("\n")}"></span>`
+  recordP.innerHTML = `Records: <span>${records.join("\n")}</span>`
 
 
   // update high score if necessary
-  highScore = reactionTime < highScore ? reactionTime : highScore;
-  highScoreDisplay.textContent = highScore + " ms";
+  highSingleTime = roundTimes[round] < highSingleTime ? roundTimes[round] : highSingleTime;
+  highSingleTimeDisplay.textContent = highSingleTime + " ms";
+
+  // increment round
+  round++
 
   // Reset game after alloted rounds
   round > totalRounds ? endGame() : startNewRound()

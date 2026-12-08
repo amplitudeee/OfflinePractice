@@ -39,6 +39,10 @@ header p {
   color: rgba(255, 255, 255, 0.85);
 }
 
+header b {
+  color: yellow;
+}
+
 /* Tactile, modern button styling */
 .button {
   width: 280px;
@@ -107,7 +111,8 @@ footer span {
   color: #d8b4fe; /* High-contrast gold accent for scores */
 }
 
-#reaction-time-display {
+#reaction-time-display,
+#game-average-time {
   text-shadow: 0 0 8px currentColor;
   transition: color 0.3s ease;
 }
