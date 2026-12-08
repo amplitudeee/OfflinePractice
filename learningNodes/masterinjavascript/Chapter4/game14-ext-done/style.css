@@ -38,16 +38,9 @@ header h1 {
 .difficulty-fieldset {
   border: 0;
   padding: 0;
-  margin: 0 0 20px 0;
+  margin: 20px  0 20px 0;
   min-inline-size: 0;
   font-family: system-ui, -apple-system, sans-serif;
-}
-
-.difficulty-legend {
-  font-weight: 600;
-  font-size: 0.9rem;
-  margin-bottom: 0.5rem;
-  color: #334155;
 }
 
 /* Pill container */

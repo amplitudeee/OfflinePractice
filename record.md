@@ -34,4 +34,8 @@
     18 - Did something I forgot
     19 - Learned about forEach (high order array methond) loops and how they can utilize arrow functions to help apply identical logic to 3 different array elements
     28 - Learned that childrens margins collapse into parents margins and have to be zeroed to not cause any unnessacary problems
-    8 - So basically I learned how to select a checked radio input, or select all the radio inputs and scan for changes by attaching an eventlistener with the 'change' arguement inside an iterator, the forEach high order array function
+    8 - Today I finished the extended version of my reaction time test app. It now runs multiple rounds, calculates the users average reaction time, and lets the user choose a difficulty level. 
+    
+    I ran into a few bumps with the radio buttons, but those bumps taught me some useful techniques: selecting the checked option using unfamiliar syntax and combining `querySelectorAll`, `forEach`, arrow functions, and `addEventListener` to listen for `change` events on every radio button. 
+    
+    Getting these pieces working together got me feeling like I can actually program mildy complex ideas independantly of AI for the first time. Definately a big win today.
