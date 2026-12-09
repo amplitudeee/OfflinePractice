@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PoE2 Loot Helper</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f0e17 0%, #1a1927 100%);
+            color: #e8e6f1;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container { max-width: 1400px; margin: 0 auto; }
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px 0;
+            border-bottom: 2px solid #d1a65d;
+        }
+        h1 { font-size: 2.5em; color: #d1a65d; margin-bottom: 10px; }
+        .subtitle { color: #a89c8f; font-size: 1.1em; }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .tab-btn {
+            padding: 12px 24px;
+            border: 2px solid #d1a65d;
+            background: transparent;
+            color: #d1a65d;
+            cursor: pointer;
+            font-size: 1em;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        .tab-btn:hover { background: #d1a65d; color: #0f0e17; }
+        .tab-btn.active { background: #d1a65d; color: #0f0e17; font-weight: bold; }
+        
+        .content { display: none; }
+        .content.active { display: block; }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .item-card {
+            background: linear-gradient(135deg, #2a2838 0%, #1f1d2b 100%);
+            border: 2px solid #d1a65d;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-height: 140px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .item-card:hover {
+            transform: scale(1.08);
+            background: linear-gradient(135deg, #3a3848 0%, #2f2d3b 100%);
+            box-shadow: 0 0 20px rgba(209, 166, 93, 0.3);
+        }
+        .item-icon { font-size: 3em; margin-bottom: 8px; }
+        .item-name {
+            font-weight: bold;
+            font-size: 0.9em;
+            color: #d1a65d;
+            margin-bottom: 5px;
+            line-height: 1.2;
+        }
+        .item-rarity {
+            font-size: 0.75em;
+            color: #a89c8f;
+        }
+        
+        .detail-view {
+            background: linear-gradient(135deg, #2a2838 0%, #1f1d2b 100%);
+            border: 2px solid #d1a65d;
+            border-radius: 12px;
+            padding: 30px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .detail-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        .detail-icon { font-size: 4em; }
+        .detail-name { font-size: 1.8em; color: #d1a65d; font-weight: bold; }
+        .detail-category { color: #a89c8f; font-size: 0.9em; margin-top: 5px; }
+        
+        .affixes {
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+        }
+        .affix-title { color: #d1a65d; font-weight: bold; margin-bottom: 10px; }
+        .affix-list { font-size: 0.95em; line-height: 1.8; color: #c5c1d0; }
+        .affix-list li { margin-left: 20px; }
+        
+        .decision-guide {
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            border-left: 4px solid #d1a65d;
+        }
+        .decision-title { color: #d1a65d; font-weight: bold; margin-bottom: 10px; }
+        .decision-text { color: #c5c1d0; line-height: 1.6; }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+        .action-btn {
+            flex: 1;
+            min-width: 100px;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.95em;
+            transition: all 0.3s ease;
+        }
+        .stash-btn { background: #2d5a3d; color: #7dd77d; }
+        .stash-btn:hover { background: #3a7a4a; box-shadow: 0 0 15px rgba(125, 215, 125, 0.3); }
+        .compare-btn { background: #3d4f7a; color: #7db8ff; }
+        .compare-btn:hover { background: #4a5f8a; box-shadow: 0 0 15px rgba(125, 184, 255, 0.3); }
+        .sell-btn { background: #5a3d3d; color: #ff9999; }
+        .sell-btn:hover { background: #7a4a4a; box-shadow: 0 0 15px rgba(255, 153, 153, 0.3); }
+        
+        .back-btn {
+            background: #d1a65d;
+            color: #0f0e17;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        .back-btn:hover { background: #e8bb6f; }
+        
+        .info-box {
+            background: rgba(0,0,0,0.3);
+            border-left: 4px solid #d1a65d;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚔️ PoE2 Loot Helper</h1>
+            <p class="subtitle">Quick decisions for league start drops</p>
+        </header>
+        
+        <!-- Category Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" data-category="all">All Items</button>
+            <button class="tab-btn" data-category="gems">Gems</button>
+            <button class="tab-btn" data-category="armor">Armor</button>
+            <button class="tab-btn" data-category="weapons">Weapons</button>
+            <button class="tab-btn" data-category="jewelry">Jewelry</button>
+            <button class="tab-btn" data-category="orbs">Orbs</button>
+            <button class="tab-btn" data-category="runes">Runes</button>
+            <button class="tab-btn" data-category="charms">Charms</button>
+        </div>
+        
+        <!-- Grid View -->
+        <div id="gridView" class="content active">
+            <div class="grid" id="itemGrid"></div>
+        </div>
+        
+        <!-- Detail View -->
+        <div id="detailView" class="content">
+            <button class="back-btn" onclick="showGrid()">← Back to Items</button>
+            <div class="detail-view">
+                <div class="detail-header">
+                    <div class="detail-icon" id="detailIcon"></div>
+                    <div>
+                        <div class="detail-name" id="detailName"></div>
+                        <div class="detail-category" id="detailCategory"></div>
+                    </div>
+                </div>
+                
+                <div id="detailAffixes"></div>
+                <div id="detailDecision"></div>
+                
+                <div class="action-buttons">
+                    <button class="action-btn stash-btn" onclick="log('Stashed')">✓ Stash</button>
+                    <button class="action-btn compare-btn" onclick="log('Compared')">⚖ Compare</button>
+                    <button class="action-btn sell-btn" onclick="log('Sold')">✕ Sell</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const itemDatabase = {
+            gems: [
+                { id: 'fireball', name: 'Fireball', icon: '🔥', rarity: 'Common', affixes: ['+1 Projectile', 'AoE scaling'], decision: 'Early spell damage for damage builds. Keep if you need spell links.', action: 'stash' },
+                { id: 'freezepulse', name: 'Freeze Pulse', icon: '❄️', rarity: 'Common', affixes: ['Cold damage', 'Chain'], decision: 'Chain scaling makes this valuable for chain builds. Stash if running cold.', action: 'stash' },
+                { id: 'infernal', name: 'Infernal Blow', icon: '💥', rarity: 'Common', affixes: ['Melee AoE', 'Fire scaling'], decision: 'Niche melee gem. Sell unless building fire attack.', action: 'sell' },
+                { id: 'puritylight', name: 'Purity of Light', icon: '☀️', rarity: 'Uncommon', affixes: ['+Ele Res', 'Aura'], decision: 'Essential aura for resists. Always stash.', action: 'stash' },
+                { id: 'purityfire', name: 'Purity of Fire', icon: '🌋', rarity: 'Uncommon', affixes: ['+Fire Res', 'Aura'], decision: 'Key for fire resist. Stash early.', action: 'stash' },
+                { id: 'clarity', name: 'Clarity', icon: '💧', rarity: 'Uncommon', affixes: ['Mana Regen', 'Aura'], decision: 'Mana sustain is valuable. Stash if mana-hungry build.', action: 'stash' },
+            ],
+            armor: [
+                { id: 'clotharmor', name: 'Cloth Armor', icon: '👕', rarity: 'Common', affixes: ['Evasion', 'Life'], decision: 'Early game base. Sell unless linked with good gems.', action: 'sell' },
+                { id: 'platemail', name: 'Plate Mail', icon: '🛡️', rarity: 'Common', affixes: ['Armor', 'High def'], decision: 'Tank base for armor builds. Keep if running armor scaling.', action: 'compare' },
+                { id: 'silkrobe', name: 'Silk Robe', icon: '🎩', rarity: 'Uncommon', affixes: ['Evasion', '+Int'], decision: 'Int scaling piece for spellcasters. Stash early.', action: 'stash' },
+                { id: 'glint', name: 'Glint (Helmet)', icon: '👑', rarity: 'Uncommon', affixes: ['+Life', 'Ele Res'], decision: 'Early resists + life. Stash for survivability.', action: 'stash' },
+            ],
+            weapons: [
+                { id: 'dagger', name: 'Dagger', icon: '🗡️', rarity: 'Common', affixes: ['Phys dmg', 'Attack speed'], decision: 'Fast attack base. Good for spell-scaling attacks. Compare for crit builds.', action: 'compare' },
+                { id: 'wand', name: 'Wand', icon: '✨', rarity: 'Common', affixes: ['+Spell dmg', 'Cast speed'], decision: 'Spell damage scaling weapon. Stash if you have spell links.', action: 'stash' },
+                { id: 'axe', name: 'Axe', icon: '🪓', rarity: 'Uncommon', affixes: ['Phys dmg', 'Bleed'], decision: 'High damage but slow. Stash for 2H bleed builds.', action: 'stash' },
+                { id: 'bow', name: 'Bow', icon: '🏹', rarity: 'Uncommon', affixes: ['Proj dmg', 'Attack speed'], decision: 'Range scaling base. Keep for archer builds.', action: 'stash' },
+            ],
+            jewelry: [
+                { id: 'ring1', name: 'Iron Ring', icon: '💍', rarity: 'Common', affixes: ['+Phys dmg', 'Stat'], decision: 'Basic ring. Sell unless has good stats/resists.', action: 'sell' },
+                { id: 'ring2', name: 'Ruby Ring', icon: '💎', rarity: 'Uncommon', affixes: ['+Fire Res', 'Life'], decision: 'Fire resist ring. Stash for resist gaps.', action: 'stash' },
+                { id: 'ring3', name: 'Sapphire Ring', icon: '💙', rarity: 'Uncommon', affixes: ['+Cold Res', 'Life'], decision: 'Cold resist ring. Essential for resists.', action: 'stash' },
+                { id: 'amulet', name: 'Amber Amulet', icon: '🔗', rarity: 'Uncommon', affixes: ['+Stat', '+Life'], decision: 'Stat scaling amulet. Stash if fills gaps.', action: 'stash' },
+            ],
+            orbs: [
+                { id: 'chromatic', name: 'Chromatic Orb', icon: '🎨', rarity: 'Common', affixes: ['Recolors sockets'], decision: 'Early socket coloring. Stash for linking gear.', action: 'stash' },
+                { id: 'alchemy', name: 'Orb of Alchemy', icon: '⚗️', rarity: 'Uncommon', affixes: ['Makes rare', 'RNG upgrade'], decision: 'Craft upgrades. Use on good bases or stash.', action: 'stash' },
+                { id: 'alteration', name: 'Orb of Alteration', icon: '🔄', rarity: 'Common', affixes: ['Rerolls mods'], decision: 'Craft tool. Stash for crafting.', action: 'stash' },
+                { id: 'exalted', name: 'Exalted Orb', icon: '👑', rarity: 'Rare', affixes: ['+1 Mod', 'Valuable'], decision: 'Premium crafting orb. ALWAYS STASH - valuable for trading!', action: 'stash' },
+            ],
+            runes: [
+                { id: 'rune1', name: 'Lesser Rune', icon: '📜', rarity: 'Common', affixes: ['Basic craft'], decision: 'Basic crafting material. Stash for recipes.', action: 'stash' },
+                { id: 'rune2', name: 'Greater Rune', icon: '📖', rarity: 'Uncommon', affixes: ['Better craft'], decision: 'Stronger craft rune. Keep for important builds.', action: 'stash' },
+            ],
+            charms: [
+                { id: 'charm1', name: 'Small Charm', icon: '✨', rarity: 'Common', affixes: ['+Stat small'], decision: 'Basic stat charm. Sell unless has great rolls.', action: 'sell' },
+                { id: 'charm2', name: 'Grand Charm', icon: '⭐', rarity: 'Uncommon', affixes: ['+Stat big'], decision: 'Major stat boost. Stash with good mods.', action: 'stash' },
+            ]
+        };
+        
+        let currentCategory = 'all';
+        
+        function getItems() {
+            if (currentCategory === 'all') {
+                return Object.values(itemDatabase).flat();
+            }
+            return itemDatabase[currentCategory] || [];
+        }
+        
+        function renderGrid() {
+            const grid = document.getElementById('itemGrid');
+            grid.innerHTML = '';
+            const items = getItems();
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                card.onclick = () => showDetail(item);
+                card.innerHTML = `
+                    <div class="item-icon">${item.icon}</div>
+                    <div class="item-name">${item.name}</div>
+                    <div class="item-rarity">${item.rarity}</div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+        
+        function showDetail(item) {
+            document.getElementById('gridView').classList.remove('active');
+            document.getElementById('detailView').classList.add('active');
+            
+            document.getElementById('detailIcon').textContent = item.icon;
+            document.getElementById('detailName').textContent = item.name;
+            document.getElementById('detailCategory').textContent = item.id.toUpperCase();
+            
+            const affixesHtml = `
+                <div class="affixes">
+                    <div class="affix-title">Properties</div>
+                    <ul class="affix-list">
+                        ${item.affixes.map(a => `<li>${a}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+            document.getElementById('detailAffixes').innerHTML = affixesHtml;
+            
+            const decisionHtml = `
+                <div class="decision-guide">
+                    <div class="decision-title">Decision</div>
+                    <div class="decision-text">${item.decision}</div>
+                </div>
+            `;
+            document.getElementById('detailDecision').innerHTML = decisionHtml;
+        }
+        
+        function showGrid() {
+            document.getElementById('detailView').classList.remove('active');
+            document.getElementById('gridView').classList.add('active');
+        }
+        
+        function log(action) {
+            console.log(`Action: ${action}`);
+        }
+        
+        // Tab switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentCategory = e.target.dataset.category;
+                renderGrid();
+            });
+        });
+        
+        renderGrid();
+    </script>
+</body>
+</html>
