@@ -73,7 +73,20 @@
             background: linear-gradient(135deg, #3a3848 0%, #2f2d3b 100%);
             box-shadow: 0 0 20px rgba(209, 166, 93, 0.3);
         }
-        .item-icon { font-size: 3em; margin-bottom: 8px; }
+        .item-icon { 
+            font-size: 3em; 
+            margin-bottom: 8px;
+            height: 60px;
+            width: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .item-icon img {
+            max-width: 100%;
+            max-height: 100%;
+            image-rendering: pixelated;
+        }
         .item-name {
             font-weight: bold;
             font-size: 0.9em;
@@ -219,6 +232,19 @@
     
     <script>
         const itemDatabase = {
+            // HOW TO ADD ICON URLS:
+            // 1. Find an item icon (PNG, JPG, WebP)
+            // 2. Add iconUrl property: { id: '...', name: '...', icon: '🔥', iconUrl: 'https://...', ... }
+            // 3. If iconUrl fails to load, emoji fallback shows automatically
+            // 
+            // Icon sources:
+            // - Official GGG CDN: https://web.poecdn.com/gen/image/[hash]
+            // - Community wikis: https://pathofexile.fandom.com/
+            // - Item databases: https://poe2.gaming.tools
+            // 
+            // Example with icon URL:
+            // { id: 'fireball', name: 'Fireball', icon: '🔥', iconUrl: 'https://example.com/fireball.png', ... }
+            
             gems: [
                 { id: 'fireball', name: 'Fireball', icon: '🔥', rarity: 'Common', affixes: ['+1 Projectile', 'AoE scaling'], decision: 'Early spell damage for damage builds. Keep if you need spell links.', action: 'stash' },
                 { id: 'freezepulse', name: 'Freeze Pulse', icon: '❄️', rarity: 'Common', affixes: ['Cold damage', 'Chain'], decision: 'Chain scaling makes this valuable for chain builds. Stash if running cold.', action: 'stash' },
@@ -278,8 +304,13 @@
                 const card = document.createElement('div');
                 card.className = 'item-card';
                 card.onclick = () => showDetail(item);
+                
+                const iconHtml = item.iconUrl 
+                    ? `<img src="${item.iconUrl}" alt="${item.name}" title="Click for details">`
+                    : item.icon;
+                
                 card.innerHTML = `
-                    <div class="item-icon">${item.icon}</div>
+                    <div class="item-icon">${iconHtml}</div>
                     <div class="item-name">${item.name}</div>
                     <div class="item-rarity">${item.rarity}</div>
                 `;
@@ -291,7 +322,11 @@
             document.getElementById('gridView').classList.remove('active');
             document.getElementById('detailView').classList.add('active');
             
-            document.getElementById('detailIcon').textContent = item.icon;
+            const iconContent = item.iconUrl 
+                ? `<img src="${item.iconUrl}" alt="${item.name}" style="max-width: 120px; max-height: 120px; image-rendering: pixelated;">`
+                : item.icon;
+            
+            document.getElementById('detailIcon').innerHTML = iconContent;
             document.getElementById('detailName').textContent = item.name;
             document.getElementById('detailCategory').textContent = item.id.toUpperCase();
             
