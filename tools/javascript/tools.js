@@ -60,3 +60,17 @@ clearInterval(repeatedFunction) // Stops interval
 // CHANGING DOM ELEMENT STYLES WITH JS
 document.body.style.backgroundColor = 'red'
 selectedElement.style.backgroundColor = 'blue'
+
+// BINDING ADDITIONAL KEY CLICKS TO BUTTONS
+// User can use spacebar aswell as click for this game
+document.addEventListener("keydown", (event) => {
+  if (event.code !== "Space" || event.repeat) return;
+
+  event.preventDefault();
+
+  if (!startBtn.hidden) {
+    startBtn.click();
+  } else {
+    pointBtn.click();
+  }
+});

@@ -116,6 +116,11 @@ button:disabled {
   transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
 }
 
+[hidden] {
+  display: none
+  !important;
+}
+
 #reset-btn:hover {
   background-color: #2563eb;
   transform: translateY(-1px);
@@ -158,6 +163,10 @@ footer span {
     "Courier New", Courier, monospace; /* Monospace prevents numbers from jittering */
   font-size: 1.25rem;
   color: #d8b4fe; /* High-contrast gold accent for scores */
+}
+
+#timer-display {
+  color:white;
 }
 
 #reaction-time-display {
