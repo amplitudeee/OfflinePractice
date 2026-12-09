@@ -1,0 +1,44 @@
+Step 1: One-Time Windows Clipboard Setup
+
+  • Press Win + V and click "Turn on" (or go to Windows Settings > System > Clipboard and toggle Clipboard history On).
+  • Highlight String #1 below and press Ctrl + C once.
+  • Highlight String #2 below and press Ctrl + C once.
+  • Press Win + V and click the Pin icon next to both strings so they stay saved at the top even after a PC restart.
+
+Step 2: Your 2 Master Search Strings
+  (To paste in-game: click the vendor search bar, press Win + V, and click the string you want—do not press Ctrl + V afterward.)
+
+  String #1 — Weapons & Armor (Both Characters):
+  "armour.*evasion.*(life|resistance|movement speed)|bombard crossbow|two-handed sword|(crossbow|sword).*(physical damage|adds .* damage|attack speed|projectile skills|melee skills|sockets)"
+
+  String #2 — Rings, Amulets & Belts (Both Characters):
+  "to spirit|charm slot|to fire res|to cold res|to lightning res|all elemental res|maximum life|adds .* damage to attacks"
+
+Step 3: Fast Town Routine (Every Level-Up)
+
+  1. Paste String #1 into both your Weapon/Armor shop and hers (buy upgrades from either shop and trade them over).
+    • Crossbows (Her): Look for a Bombard Crossbow (+1 grenade) or the highest-level crossbow base, even if white or blue. Craft it with Transmutation + Augmentation (use a Regal Orb if it hits Physical or Flat Elemental damage), add sockets with Artificer's Orbs, and slot Iron Runes.
+    • Swords (You): Grab high-level Two-Handed Swords with % Physical Damage, Attack Speed, or +Melee Skills, and slot Iron Runes.
+    • Armor (Both): Buy glowing Armour/Evasion pieces with Life/Resistances and Movement Speed boots. Slot Elemental Runes into empty armor sockets to cap missing resistances.
+  2. Paste String #2 into the Jewelry/Belt shop for both characters.
+    • Amulets & Belts: Prioritize +Spirit (Amulets) and +Charm Slots (Belts).
+    • Rings: Prioritize Elemental Resistances, +Maximum Life, and +Flat Attack Damage.
+
+  EXTRA STRONG WEAPON TIP***********
+  CROSSBOW:
+  1. Bombard Crossbow || highest-level crossbow base available
+  2. White ? Alchemy
+  3. If physical or flat elemental damage, regal
+  4. Artificer's Orbs to punch sockets into it
+  5. Drop in Iron Runes
+
+  2H SWORD
+  1. Highest-level Two-Handed Sword
+  2. White ? Alchemy
+  3. if 2 of 4 below options, regal
+      % Increased Physical Damage
+      Adds # to # Physical Damage
+      Attack Speed
+      +Level to Melee Skills.
+  3. Artificer's Orbs to punch sockets into it
+  4. Drop in Iron Runes

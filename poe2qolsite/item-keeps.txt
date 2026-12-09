@@ -1,0 +1,32 @@
+
+1. Must-Have Crafting Orbs (For Crossbows & Armour/Evasion Gear)
+
+• Artificer's Orbs & Shards (#1 Priority): Adds a Rune Socket to a weapon or armor piece. Always pick up any random socketed white/blue drops and break them down at the town Salvage Bench for shards so she always has sockets for her Crossbow and Chest.
+• Orbs of Transmutation & Augmentation: Turns white (normal) Bombard Crossbows and Armour/Evasion vendor bases into 2-mod magic items. Use these constantly while leveling.
+• Regal Orbs & Shards: Upgrades a 2-mod magic item into a 3-mod rare. Save these for crossbows or boots that already hit % Physical Damage, Flat Damage, or Movement Speed. (Disenchant unwanted rare/yellow items at town vendors for Regal Shards!)
+• Exalted Orbs: Adds a random modifier (up to 6) onto a good rare crossbow, ring, or Armour/Evasion chest when she needs an extra damage or life/resistance boost before a tough boss.
+• Orb of Alchemy: Instantly turns a white (normal) high-level Bombard Crossbow or Armour/Evasion chest into a 4-mod rare (yellow) item in one click.
+• Chaos Orbs / Vaal Orbs (Save for Later): Hold onto Chaos Orbs for endgame trading/crafting; only use Vaal Orbs on spare gear you are willing to risk bricking.
+
+2. Must-Have Runes (Never Pass These Up)
+
+• Iron Runes (Top Priority): Slot into her Crossbow for +% Physical Damage (scales all grenade explosions) or into her Chest for +% Armour and Evasion.
+• Glacial Runes: Slot into her armor sockets for +Cold Resistance (especially crucial in Act 1).
+• Storm Runes: Slot into armor for +Lightning Resistance (crucial in Act 2), or into a backup crossbow for flat lightning damage.
+• Desert Runes: Slot into armor for +Fire Resistance (crucial in Act 3), or into a backup crossbow for flat fire damage.
+• Body Runes: Slot into armor for +Maximum Life once her elemental resistances are already capped.
+
+3. Must-Have Quality & Gem Items
+
+• Blacksmith's Whetstones: Raises Crossbow quality up to 20%, directly boosting its base physical damage. (Salvage random quality weapons at the Salvage Bench to farm these.)
+• Armourer's Scraps: Raises Armour/Evasion gear quality up to 20%, boosting her Evasion, Armour, and Deflection all at once. (Salvage random quality armor at the Salvage Bench.)
+• Lesser Jeweller's Orbs: Adds a 3rd Support Gem socket to her main skills (Explosive Grenade, Cluster Grenade, and Gas Grenade)—huge damage spike as soon as the first ones drop in Act 2/3.
+• Gemcutter's Prisms: Adds quality to her main Skill Gems (Explosive Grenade / Cluster Grenade) for extra area/damage.
+• Uncut Skill, Support & Spirit Gems: Always pick up every uncut gem that drops—even lower-level ones can be cut into utility skills or stashed for alts.
+
+4. Must-Have Charms & Flask Upgrades (Belt Slots)
+
+• Thawing Charm (#1 Survival Charm): Automatically prevents her from getting frozen and killed by stray hits.
+• Stone Charm (2nd Charm Slot): Prevents random heavy hits from stunning her mid-throw.
+• Sapphire / Topaz / Ruby Charms: Keep one of each in your stash to swap into her belt before big elemental Act bosses (Cold for Act 1, Lightning for Act 2, Fire for Act 3).
+• Glassblower's Baubles: Adds quality to her Life and Mana Flasks so they heal faster and recover more per sip.
