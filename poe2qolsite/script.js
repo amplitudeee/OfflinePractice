@@ -1,13 +1,304 @@
-
 let playerLevel = 20;
 let currentDetailItem = null;
 
-document.getElementById('playerLevel').addEventListener('change', (e) => {
-    playerLevel = parseInt(e.target.value) || 20;
-    if (currentDetailItem) {
-        showDetail(currentDetailItem);
+const cardHistory = [];
+
+/* ==========================================================================
+   NEW GUY CARD DATA
+   ========================================================================== */
+
+const newGuyCards = {
+    armourEvasion: {
+        question: "Does this piece have Armour AND Evasion on it?",
+        image: "./images/armour-evasion-example.png",
+        yes: "colour",
+        no: "garbage"
+    },
+
+    colour: {
+        question: "What colour is this item?",
+        image: "./images/colour-example.png",
+        buttons: [
+            {
+                text: "White",
+                class: "white-btn",
+                next: "whiteItem"
+            },
+            {
+                text: "Blue",
+                class: "blue-btn",
+                next: "blueItem"
+            },
+            {
+                text: "Yellow",
+                class: "yellow-btn",
+                next: "yellowItem"
+            }
+        ]
+    },
+
+    whiteItem: {
+        question: "Is the item level 50+?",
+        yes: "valuable",
+        no: "garbage"
+    },
+
+    blueItem: {
+        question: "Is the item level 50+?",
+        yes: "valuable",
+        no: "garbage"
+    },
+
+    yellowItem: {
+        question: "Is the item level 50+?",
+        yes: "valuable",
+        no: "garbage"
     }
-});
+};
+
+/* ==========================================================================
+   PLAYER LEVEL
+   ========================================================================== */
+
+const playerLevelInput = document.getElementById("playerLevel");
+
+if (playerLevelInput) {
+    playerLevelInput.addEventListener("change", (e) => {
+        playerLevel = parseInt(e.target.value) || 20;
+
+        if (currentDetailItem) {
+            showDetail(currentDetailItem);
+        }
+    });
+}
+
+/* ==========================================================================
+   CARD RENDERING
+   ========================================================================== */
+
+function renderCard(cardId) {
+
+    const card = newGuyCards[cardId];
+
+    if (!card) {
+        console.error(`Card "${cardId}" not found.`);
+        return;
+    }
+
+    const container = document.getElementById("decisionCardContainer");
+
+    let html = `
+        <div class="decision-card" id="${cardId}">
+            <h2 class="decision-question">
+                ${card.question}
+            </h2>
+    `;
+
+    if (card.image) {
+        html += `
+            <img
+                src="${card.image}"
+                alt=""
+                class="decision-image">
+        `;
+    }
+
+    html += `<div class="decision-buttons">`;
+
+    if (card.buttons) {
+
+        card.buttons.forEach(button => {
+
+            html += `
+                <button
+                    class="decision-btn ${button.class}"
+                    onclick="navigateTo('${button.next}')">
+
+                    ${button.text}
+
+                </button>
+            `;
+        });
+
+    } else {
+
+        html += `
+            <button
+                class="decision-btn yes-btn"
+                onclick="navigateTo('${card.yes}')">
+
+                YES
+
+            </button>
+
+            <button
+                class="decision-btn no-btn"
+                onclick="navigateTo('${card.no}')">
+
+                NO
+
+            </button>
+        `;
+    }
+
+    html += `
+            </div>
+
+            <button
+                class="back-card-btn"
+                onclick="goBack()">
+
+                ← Back
+
+            </button>
+
+        </div>
+    `;
+
+    container.innerHTML = html;
+}
+
+/* ==========================================================================
+   NAVIGATION
+   ========================================================================== */
+
+function navigateTo(cardId) {
+
+    const currentCard =
+        document.querySelector("#decisionCardContainer .decision-card");
+
+    if (currentCard) {
+        cardHistory.push(currentCard.id);
+    }
+
+    if (cardId === "garbage") {
+
+        document.getElementById("decisionCardContainer").innerHTML = "";
+
+        document.getElementById("garbageCard").style.display = "block";
+
+        return;
+    }
+
+    document.getElementById("garbageCard").style.display = "none";
+
+    renderCard(cardId);
+}
+
+function goBack() {
+
+    const previousCard = cardHistory.pop();
+
+    if (!previousCard) {
+        backToCategoryCard();
+        return;
+    }
+
+  if (newGuyCards[previousCard]) {
+    renderCard(previousCard);
+  } else {
+    backToCategoryCard();
+  }
+}
+
+function goBackFromGarbage() {
+
+    document.getElementById("garbageCard").style.display = "none";
+
+    goBack();
+}
+
+/* ==========================================================================
+   CATEGORY SELECTION
+   ========================================================================== */
+
+function startTree(category) {
+
+    hideAllNewGuyCards();
+
+    cardHistory.length = 0;
+
+    switch (category) {
+
+        case "armour":
+            renderCard("armourEvasion");
+            break;
+
+        case "weapons":
+            // renderCard("weaponStart");
+            break;
+
+        case "jewelry":
+            // renderCard("jewelryStart");
+            break;
+
+        case "jewels":
+            // renderCard("jewelStart");
+            break;
+
+        case "misc":
+            // renderCard("miscStart");
+            break;
+    }
+}
+
+function backToCategoryCard() {
+
+    hideAllNewGuyCards();
+
+    document.getElementById("newGuyCategoryCard").style.display = "block";
+}
+
+function hideAllNewGuyCards() {
+
+    document.querySelectorAll("#newGuyMode .decision-card")
+        .forEach(card => {
+            card.style.display = "none";
+        });
+
+    document.getElementById("decisionCardContainer").innerHTML = "";
+}
+
+/* ==========================================================================
+   RESET
+   ========================================================================== */
+
+function resetNewGuyGuide() {
+
+    cardHistory.length = 0;
+
+    document.getElementById("garbageCard").style.display = "none";
+
+    backToCategoryCard();
+}
+
+/* ==========================================================================
+   MODE SWITCHING
+   ========================================================================== */
+
+function showMode(mode, button) {
+
+    document.querySelectorAll(".mode-content")
+        .forEach(section => section.classList.remove("active"));
+
+    document.querySelectorAll(".mode-btn")
+        .forEach(btn => btn.classList.remove("active"));
+
+    button.classList.add("active");
+
+    if (mode === "notNewGuy") {
+
+        document
+            .getElementById("notNewGuyMode")
+            .classList.add("active");
+
+    } else {
+
+        document
+            .getElementById("newGuyMode")
+            .classList.add("active");
+    }
+}
 
 const getWeaponStats = (weaponType, level) => {
     // Real PoE2 weapon base stats by level (from poe2db.tw)

@@ -7,77 +7,127 @@
     <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>⚔️ PoE2 Loot Helper</h1>
-            <p class="subtitle">Quick decisions for league start drops</p>
-            
-            <div class="filter-buttons">
-                <button class="filter-btn active" id="runeforgedBtn" onclick="toggleRuneforged()">Hide Runeforged</button>
-                <button class="filter-btn active" id="runemasteredBtn" onclick="toggleRunemastered()">Hide Runemastered</button>
-            </div>
-            
-            <div class="header-content">
-                <label style="font-size: 1.1em; color: #d1a65d; font-weight: bold;">Your Level:</label>
-                <div class="level-controls">
-                    <button class="level-btn" onclick="decreaseLevel()">−</button>
-                    <div class="level-display" id="levelDisplay">20</div>
-                    <button class="level-btn" onclick="increaseLevel()">+</button>
-                </div>
-                <input 
-                    type="number" 
-                    id="playerLevel" 
-                    value="20" 
-                    min="1" 
-                    max="82"
-                    style="display: none;"
-                />
-            </div>
-        </header>
-        
-        <div style="margin: 20px 0; text-align: center;">
-            <input 
-                type="text" 
-                id="searchInput" 
-                placeholder="🔍 Search items..."
-                style="width: 300px; padding: 12px 16px; border: 2px solid #d1a65d; border-radius: 8px; background: #1a1927; color: #e8e6f1; font-size: 1em;"
-            />
-            <button onclick="performSearch()" style="margin-left: 10px; padding: 12px 24px; border: 2px solid #d1a65d; background: #d1a65d; color: #0f0e17; cursor: pointer; font-size: 1em; border-radius: 8px; font-weight: bold;">Search</button>
+  <main class="container">
+    <!-----------------------------------------------------------HEADER-->
+    <header>
+      <h1>⚔️ PoE2 Loot Helper</h1>
+      <p class="subtitle">Quick decisions for league start drops</p>
+
+      <div class="header-content">
+        <label class="level-label">Your Level:</label>
+
+        <div class="level-controls">
+          <button class="level-btn" onclick="decreaseLevel()">−</button>
+          <div class="level-display" id="levelDisplay">20</div>
+            <button class="level-btn" onclick="increaseLevel()">+</button>
+          </div>
+
+            <input
+              type="number"
+              id="playerLevel"
+              value="20"
+              min="1"
+              max="82"
+              class="hidden-level-input"/>
+      </div>
+    </header>
+    <!------------------------------------------------------------------------------------------------------------------------------------------MODE TABS-->
+    <nav class="mode-tabs">
+      <button class="mode-btn active" onclick="showMode('newGuy', this)">
+        New Guy
+      </button>
+      <button class="mode-btn" onclick="showMode('notNewGuy', this)">
+        Not New Guy
+      </button>
+    </nav>
+
+    <section id="newGuyMode" class="mode-content active">
+
+    <!---------------------------------------------------------------------------------------- Main Category Selection -->
+      <div class="decision-card" id="newGuyCategoryCard">
+          <h2 class="decision-question">
+              What type of item are you checking?
+          </h2>
+
+          <div class="decision-buttons category-buttons">
+              <button class="tab-btn" onclick="startTree('armour')">Armour</button>
+              <button class="tab-btn" onclick="startTree('weapons')">Weapons</button>
+              <button class="tab-btn" onclick="startTree('jewelry')">Jewelry</button>
+              <button class="tab-btn" onclick="startTree('jewels')">Jewels</button>
+              <button class="tab-btn" onclick="startTree('misc')">Misc</button>
+          </div>
+      </div>
+
+    <!--------------------------------------------------------------------------- Dynamic Decision Cards Render Here -->
+      <div id="decisionCardContainer"></div>
+
+    <!------------------------------------------------------------------------------------------------- Garbage Card -->
+      <div class="decision-card garbage-card" id="garbageCard" style="display:none;">
+        <div class="garbage-title">
+            🗑️ GARBAGE!! 🗑️
         </div>
-        
-        <div class="tabs">
-            <button class="tab-btn" data-category="armor">Armor</button>
-            <button class="tab-btn" data-category="weapons">Weapons</button>
-            <button class="tab-btn" data-category="jewelry">Jewelry</button>
-            <button class="tab-btn" data-category="jewels">Jewels</button>
-            <button class="tab-btn" data-category="misc">Misc</button>
+
+        <div class="garbage-subtitle">
+            Leave it on the ground or SELL SELL SELL.
         </div>
-        
-        <div id="armorSubtabs" class="armor-subtabs" style="display: none; margin-bottom: 20px;">
-            <button class="armor-subtab-btn" data-armor-type="helmets">Helmets</button>
-            <button class="armor-subtab-btn" data-armor-type="gloves">Gloves</button>
-            <button class="armor-subtab-btn" data-armor-type="chests">Chests</button>
-            <button class="armor-subtab-btn" data-armor-type="boots">Boots</button>
+
+        <div class="decision-buttons">
+            <button class="back-card-btn" onclick="goBackFromGarbage()">← Back</button>
+            <button class="reset-card-btn" onclick="resetNewGuyGuide()">↺ Start Over</button>
         </div>
-        
-        <div id="gridView" class="content active">
-            <div id="itemGrid"></div>
-        </div>
-        
-        <div id="detailView" class="content">
-            <button class="back-btn" onclick="showGrid()">← Back to Items</button>
-            <div class="detail-view">
-                <div class="detail-header">
-                    <div class="detail-icon" id="detailIcon"></div>
-                    <div>
-                        <div class="detail-name" id="detailName"></div>
-                        <div class="detail-category" id="detailCategory"></div>
-                    </div>
-                </div>
-                <div id="detailAffixes"></div>
-            </div>
-        </div>
-    </div>
+      </div>
+    </section>
+    <!------------------------------------------------------NOT NEW GUY MODE-->
+    <section id="notNewGuyMode" class="mode-content">
+      <section class="search-section">
+          <input
+              type="text"
+              id="searchInput"
+              placeholder="🔍 Search items..."
+              class="search-input"
+          />
+          <button onclick="performSearch()" class="search-btn action-btn">Search</button>
+          <button class="action-btn filter-btn active" id="runeforgedBtn" onclick="toggleRuneforged()">Hide Runeforged</button>
+          <button class="action-btn filter-btn active" id="runemasteredBtn" onclick="toggleRunemastered()">Hide Runemastered</button>
+      </section>
+
+      <nav class="tabs">
+          <button class="tab-btn" data-category="armor">Armor</button>
+          <button class="tab-btn" data-category="weapons">Weapons</button>
+          <button class="tab-btn" data-category="jewelry">Jewelry</button>
+          <button class="tab-btn" data-category="jewels">Jewels</button>
+          <button class="tab-btn" data-category="misc">Misc</button>
+      </nav>
+
+      <nav id="armorSubtabs" class="armor-subtabs">
+          <button class="armor-subtab-btn" data-armor-type="helmets">Helmets</button>
+          <button class="armor-subtab-btn" data-armor-type="gloves">Gloves</button>
+          <button class="armor-subtab-btn" data-armor-type="chests">Chests</button>
+          <button class="armor-subtab-btn" data-armor-type="boots">Boots</button>
+      </nav>
+
+      <section id="gridView" class="content active">
+          <div id="itemGrid"></div>
+      </section>
+
+      <section id="detailView" class="content">
+          <button class="back-btn" onclick="showGrid()">← Back to Items</button>
+
+          <div class="detail-view">
+              <div class="detail-header">
+                  <div class="detail-icon" id="detailIcon"></div>
+
+                  <div>
+                      <div class="detail-name" id="detailName"></div>
+                      <div class="detail-category" id="detailCategory"></div>
+                  </div>
+              </div>
+
+              <div id="detailAffixes"></div>
+          </div>
+      </section>
+    </section>
+  </main>
 </body>
 <script src="./script.js"></script>
 </html>
