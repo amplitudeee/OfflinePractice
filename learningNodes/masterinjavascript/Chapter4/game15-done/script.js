@@ -7,12 +7,12 @@ const scoreDisplay = document.querySelector('#score-display')
 const bonusPointsDisplay = document.querySelector('#bonus-points')
 
 const totalTime = 10;
-const fastThreshold = 1000
-const mediumThreshold = 2000
-const slowThreshold = 3000
-const bonusPointsHigh = 10
-const bonusPointsMed = 5
-const bonusPointsLow = 0
+const fastThreshold = 100
+const mediumThreshold = 105
+const slowThreshold = 110
+const bonusPointsHigh = 3
+const bonusPointsMed = 2
+const bonusPointsLow = 1
 let score = 0;
 let totalScore = 0;
 let timeLeft = 0
@@ -26,6 +26,7 @@ let bonusPoints = 0
 
 function endGame() {
   
+  score += score + bonusPoints
   // disable point button
   pointBtn.disabled = true
 
@@ -41,13 +42,12 @@ function endGame() {
 
 function calcBonusPoints(){
   clickTimeNew = performance.now()
-
   // If not first click calc bonus points between clicks
   if(clickTimeOld!==0){
 
     clickTimeDiff = clickTimeNew - clickTimeOld
 
-    bonusPoints = clickTimeDiff < fastThreshold
+    bonusPoints += clickTimeDiff < fastThreshold
     ? bonusPointsHigh
     : clickTimeDiff < mediumThreshold
       ? bonusPointsMed
@@ -110,6 +110,7 @@ resetBtn.addEventListener('click', ()=>{
   scoreDisplay.textContent = ''
   bonusPointsDisplay = ''
   score = 0
+  bonusPoints = 0
 })
 
 // User can use spacebar aswell as click for this game

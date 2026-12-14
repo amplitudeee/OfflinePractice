@@ -6,7 +6,25 @@
   <title>Document</title>
 </head>
 <body>
-  
+  <header>  
+    <h1>Stop the Timer Game!</h1>
+    <p>Stop the timer as close to the target as possible</p>
+  </header>
+  <main>
+    <h2 id="timer-display">0:00</h2>
+    <button id="start-btn">START</button>
+    <button id="stop-btn">STOP</button>
+    <button id="reset-btn">RESET</button>
+  </main>
+  <footer>
+    <p>Target Time: <span id="target-time-display"></span></p>
+    <p>Stop Time: <span id="stop-time"></span></p>
+    <p>Points: <span id="points-display"></span></p>
+    <p>Bonus: <span id="bonus-points-display"></span></p>
+    <hr>
+    <p>Total: <span id="total-points-display"></span></p>
+    <p>Record: <span id="record-display"></span></p>
+  </footer>
 </body>
 <script src="./script.js"></script>
 </html>
