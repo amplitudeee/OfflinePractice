@@ -45,17 +45,17 @@
 
     <!---------------------------------------------------------------------------------------- Main Category Selection -->
       <div class="decision-card" id="newGuyCategoryCard">
-          <h2 class="decision-question">
-              What type of item are you checking?
-          </h2>
+        <h2 class="decision-question">
+          What type of item are you checking?
+        </h2>
 
-          <div class="decision-buttons category-buttons">
-              <button class="tab-btn" onclick="startTree('armour')">Armour</button>
-              <button class="tab-btn" onclick="startTree('weapons')">Weapons</button>
-              <button class="tab-btn" onclick="startTree('jewelry')">Jewelry</button>
-              <button class="tab-btn" onclick="startTree('jewels')">Jewels</button>
-              <button class="tab-btn" onclick="startTree('misc')">Misc</button>
-          </div>
+        <div class="decision-buttons category-buttons">
+          <button class="tab-btn" onclick="startTree('armour')">Armour</button>
+          <button class="tab-btn" onclick="startTree('weapons')">Weapons</button>
+          <button class="tab-btn" onclick="startTree('jewelry')">Jewelry</button>
+          <button class="tab-btn" onclick="startTree('jewels')">Jewels</button>
+          <button class="tab-btn" onclick="startTree('misc')">Misc</button>
+        </div>
       </div>
 
     <!--------------------------------------------------------------------------- Dynamic Decision Cards Render Here -->
@@ -64,16 +64,16 @@
     <!------------------------------------------------------------------------------------------------- Garbage Card -->
       <div class="decision-card garbage-card" id="garbageCard" style="display:none;">
         <div class="garbage-title">
-            🗑️ GARBAGE!! 🗑️
+          🗑️ GARBAGE!! 🗑️
         </div>
 
         <div class="garbage-subtitle">
-            Leave it on the ground or SELL SELL SELL.
+          Leave it on the ground or SELL SELL SELL.
         </div>
 
         <div class="decision-buttons">
-            <button class="back-card-btn" onclick="goBackFromGarbage()">← Back</button>
-            <button class="reset-card-btn" onclick="resetNewGuyGuide()">↺ Start Over</button>
+          <button class="back-card-btn" onclick="goBackFromGarbage()">← Back</button>
+          <button class="reset-card-btn" onclick="resetNewGuyGuide()">↺ Start Over</button>
         </div>
       </div>
     </section>

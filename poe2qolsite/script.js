@@ -373,23 +373,19 @@ const getQuiverStats = (quiverType, level) => {
 const getArmorStats = (armorType, level) => {
     const baseArmor = {
         'helmet': { 
-            life: (level) => Math.floor(10 + level * 0.8),
             armor: (level) => Math.floor(5 + level * 0.6),
             evasion: (level) => Math.floor(5 + level * 0.5)
         },
         'gloves': {
-            life: (level) => Math.floor(8 + level * 0.5),
             armor: (level) => Math.floor(4 + level * 0.5),
             evasion: (level) => Math.floor(4 + level * 0.4)
         },
         'chest': {
-            life: (level) => Math.floor(15 + level * 1.2),
             armor: (level) => Math.floor(10 + level * 1),
             evasion: (level) => Math.floor(10 + level * 0.8),
             sockets: 3
         },
         'boots': {
-            moveSpeed: (level) => Math.floor(10 + Math.min(5, level / 10)),
             armor: (level) => Math.floor(3 + level * 0.4),
             evasion: (level) => Math.floor(3 + level * 0.3)
         }
@@ -398,20 +394,17 @@ const getArmorStats = (armorType, level) => {
     const armor = baseArmor[armorType];
     if (armorType === 'boots') {
         return {
-            moveSpeed: `+${armor.moveSpeed(level)}%`,
             armor: `${armor.armor(level)}-${Math.floor(armor.armor(level) * 1.3)}`,
             evasion: `${armor.evasion(level)}-${Math.floor(armor.evasion(level) * 1.4)}`
         };
     } else if (armorType === 'chest') {
         return {
-            life: `+${armor.life(level)}-${Math.floor(armor.life(level) * 1.2)}`,
             armor: `${armor.armor(level)}-${Math.floor(armor.armor(level) * 1.3)}`,
             evasion: `${armor.evasion(level)}-${Math.floor(armor.evasion(level) * 1.3)}`,
             sockets: 3
         };
     } else {
         return {
-            life: `+${armor.life(level)}-${Math.floor(armor.life(level) * 1.1)}`,
             armor: `${armor.armor(level)}-${Math.floor(armor.armor(level) * 1.3)}`,
             evasion: `${armor.evasion(level)}-${Math.floor(armor.evasion(level) * 1.4)}`
         };
