@@ -1,0 +1,596 @@
+# ========================================================
+# POE 2 - DUELIST & SORCERESS LOOT FILTER
+# INVENTORY-MATCHING COLORS + SALVAGE PRIORITY FIX
+# ========================================================
+#
+# TEXT COLOR = ITEM RARITY
+# BORDER COLOR = ITEM PRIORITY / PURPOSE
+#
+# NORMAL WEAPONS  = WHITE TEXT / GREEN BORDER
+# MAGIC WEAPONS   = BLUE TEXT / ORANGE BORDER
+# RARE WEAPONS    = YELLOW TEXT / ORANGE BORDER
+# COMPACT RARES   = YELLOW TEXT / GOLD BORDER
+# SALVAGE ITEMS   = RARITY TEXT / CYAN BORDER
+# UNIQUE ITEMS    = BROWN TEXT / BROWN BORDER
+# GOLD PILES      = GREY TEXT / GREY BORDER
+#
+# IMPORTANT:
+# Filter rules are evaluated from top to bottom.
+# The first matching rule determines the result.
+#
+# Salvage rules are intentionally placed AFTER
+# valuable weapons and compact rares.
+#
+# Outdated weapons are hidden only when they
+# have NO sockets and NO quality.
+#
+# ========================================================
+
+
+# ========================================================
+# 1. GOLD PILES
+# ========================================================
+#
+# Gold should be visible without distracting
+# from valuable equipment.
+#
+# Show piles of 250 or more.
+# Hide smaller piles.
+#
+# ========================================================
+
+Show
+    BaseType == "Gold"
+    StackSize >= 250
+    SetTextColor 180 180 180 255
+    SetBorderColor 100 100 100 180
+    SetBackgroundColor 20 20 20 200
+
+Hide
+    BaseType == "Gold"
+
+
+# ========================================================
+# 2. HIDE SCROLLS OF WISDOM
+# ========================================================
+
+Hide
+    BaseType == "Scroll of Wisdom"
+
+
+# ========================================================
+# 3. SPECIAL REFORGING MATERIALS
+# ========================================================
+#
+# Forgemarks and Bloodvials
+#
+# RED = HIGH PRIORITY
+#
+# ========================================================
+
+Show
+    Class == "Stackable Currency"
+    BaseType "Iron" "Copper" "Hide" "Leather" "Gold" "Silver" "Bloodstone" "Bloodvial" "Mark of Silas"
+    SetTextColor 255 90 90 255
+    SetBorderColor 255 50 50 255
+    SetBackgroundColor 45 0 0 240
+    SetFontSize 42
+    PlayAlertSound 6 250
+
+
+# ========================================================
+# 4. ALL OTHER CURRENCY, RUNES, CHARMS,
+# UNCUT GEMS, JEWELS & KEYS
+# ========================================================
+
+Show
+    Class == "Stackable Currency" "Uncut Skill Gems" "Uncut Support Gems" "Uncut Spirit Gems" "Jewels" "Inscribed Ultimatum" "Trial Coins" "Waystones" "Pinnacle Keys" "Relics" "Charms"
+    SetTextColor 255 207 132 255
+    SetBorderColor 255 207 132 255
+    SetFontSize 40
+    PlayAlertSound 2 200
+
+
+# ========================================================
+# 5. UNIQUE ITEMS
+# ========================================================
+#
+# Unique items always take priority over salvage.
+#
+# BROWN TEXT
+# BROWN BORDER
+#
+# ========================================================
+
+Show
+    Rarity Unique
+    SetTextColor 175 96 37 255
+    SetBorderColor 175 96 37 255
+    SetBackgroundColor 36 19 7 230
+    SetFontSize 42
+    PlayAlertSound 3 250
+
+
+# ========================================================
+# 6. SELF-UPDATING WEAPONS
+# DUELIST & SORCERESS
+# ========================================================
+#
+# One Hand Swords
+# Two Hand Swords
+# Wands
+# Staves
+# Foci
+#
+# Weapon selection changes automatically
+# according to the current area level.
+#
+# ========================================================
+
+
+# ========================================================
+# STEP 1: HIGHLIGHT ON-LEVEL NORMAL WEAPON BASES
+# ========================================================
+#
+# WHITE TEXT = NORMAL ITEM
+# GREEN BORDER = POTENTIAL WEAPON UPGRADE
+#
+# These are useful candidates for crafting.
+#
+# ========================================================
+
+
+# AREA LEVEL 65+
+
+Show
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity == Normal
+    AreaLevel >= 65
+    DropLevel >= 65
+    SetTextColor 255 255 255 255
+    SetBorderColor 0 255 100 255
+    SetBackgroundColor 15 25 15 230
+    SetFontSize 40
+    MinimapIcon 1 Green Triangle
+
+
+# AREA LEVEL 56-64
+
+Show
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity == Normal
+    AreaLevel >= 56
+    AreaLevel < 65
+    DropLevel >= 56
+    SetTextColor 255 255 255 255
+    SetBorderColor 0 255 100 255
+    SetBackgroundColor 15 25 15 230
+    SetFontSize 40
+    MinimapIcon 1 Green Triangle
+
+
+# AREA LEVEL 45-55
+
+Show
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity == Normal
+    AreaLevel >= 45
+    AreaLevel < 56
+    DropLevel >= 45
+    SetTextColor 255 255 255 255
+    SetBorderColor 0 255 100 255
+    SetBackgroundColor 15 25 15 230
+    SetFontSize 40
+    MinimapIcon 1 Green Triangle
+
+
+# AREA LEVEL 33-44
+
+Show
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity == Normal
+    AreaLevel >= 33
+    AreaLevel < 45
+    DropLevel >= 33
+    SetTextColor 255 255 255 255
+    SetBorderColor 0 255 100 255
+    SetBackgroundColor 15 25 15 230
+    SetFontSize 40
+    MinimapIcon 1 Green Triangle
+
+
+# AREA LEVEL 22-32
+
+Show
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity == Normal
+    AreaLevel >= 22
+    AreaLevel < 33
+    DropLevel >= 22
+    SetTextColor 255 255 255 255
+    SetBorderColor 0 255 100 255
+    SetBackgroundColor 15 25 15 230
+    SetFontSize 40
+    MinimapIcon 1 Green Triangle
+
+
+# AREA LEVEL BELOW 22
+
+Show
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity == Normal
+    AreaLevel < 22
+    DropLevel >= 16
+    SetTextColor 255 255 255 255
+    SetBorderColor 0 255 100 255
+    SetBackgroundColor 15 25 15 230
+    SetFontSize 40
+    MinimapIcon 1 Green Triangle
+
+# ========================================================
+# STEP 2: SALVAGEABLE WEAPONS
+# ========================================================
+#
+# CYAN BORDER = SALVAGE CANDIDATE
+#
+# Preserve inventory rarity colours:
+# Normal = White
+# Magic  = Blue
+# Rare   = Yellow
+#
+# On-level normal weapon upgrades are already handled
+# by the green rules above.
+#
+# ========================================================
+
+
+# NORMAL WEAPONS WITH SOCKETS
+
+Show
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity == Normal
+    Sockets >= 1
+    SetTextColor 255 255 255 255
+    SetBorderColor 0 255 255 255
+    SetBackgroundColor 7 34 39 230
+    SetFontSize 36
+
+
+# MAGIC WEAPONS WITH SOCKETS
+
+Show
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity == Magic
+    Sockets >= 1
+    SetTextColor 136 136 255 255
+    SetBorderColor 0 255 255 255
+    SetBackgroundColor 7 34 39 230
+    SetFontSize 36
+
+
+# RARE WEAPONS WITH SOCKETS
+
+Show
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity == Rare
+    Sockets >= 1
+    SetTextColor 255 255 119 255
+    SetBorderColor 0 255 255 255
+    SetBackgroundColor 7 34 39 230
+    SetFontSize 36
+
+
+# NORMAL WEAPONS WITH QUALITY
+
+Show
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity == Normal
+    Quality >= 1
+    SetTextColor 255 255 255 255
+    SetBorderColor 0 255 255 255
+    SetBackgroundColor 7 34 39 230
+    SetFontSize 36
+
+
+# MAGIC WEAPONS WITH QUALITY
+
+Show
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity == Magic
+    Quality >= 1
+    SetTextColor 136 136 255 255
+    SetBorderColor 0 255 255 255
+    SetBackgroundColor 7 34 39 230
+    SetFontSize 36
+
+
+# RARE WEAPONS WITH QUALITY
+
+Show
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity == Rare
+    Quality >= 1
+    SetTextColor 255 255 119 255
+    SetBorderColor 0 255 255 255
+    SetBackgroundColor 7 34 39 230
+    SetFontSize 36
+
+# ========================================================
+# STEP 2: HIDE OUTDATED NORMAL/MAGIC WEAPONS
+# ========================================================
+#
+# IMPORTANT SALVAGE FIX:
+#
+# Sockets == 0
+# Quality == 0
+#
+# Both conditions must be true for the weapon
+# to be hidden.
+#
+# Weapons with sockets OR quality remain eligible
+# for the salvage rules further down.
+#
+# ========================================================
+
+
+# AREA LEVEL 65+
+
+Hide
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity <= Magic
+    AreaLevel >= 65
+    DropLevel < 56
+    Sockets == 0
+    Quality == 0
+
+
+# AREA LEVEL 56+
+
+Hide
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity <= Magic
+    AreaLevel >= 56
+    DropLevel < 48
+    Sockets == 0
+    Quality == 0
+
+
+# AREA LEVEL 45+
+
+Hide
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity <= Magic
+    AreaLevel >= 45
+    DropLevel < 35
+    Sockets == 0
+    Quality == 0
+
+
+# AREA LEVEL 33+
+
+Hide
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity <= Magic
+    AreaLevel >= 33
+    DropLevel < 25
+    Sockets == 0
+    Quality == 0
+
+
+# AREA LEVEL 22+
+
+Hide
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity <= Magic
+    AreaLevel >= 22
+    DropLevel < 16
+    Sockets == 0
+    Quality == 0
+
+
+# AREA LEVEL 16+
+
+Hide
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity <= Magic
+    AreaLevel >= 16
+    DropLevel < 10
+    Sockets == 0
+    Quality == 0
+
+
+# ========================================================
+# STEP 3: MAGIC WEAPONS
+# ========================================================
+#
+# BLUE TEXT = MAGIC RARITY
+# ORANGE BORDER = WEAPON WORTH CHECKING
+#
+# ========================================================
+
+Show
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity == Magic
+    SetTextColor 136 136 255 255
+    SetBorderColor 255 165 0 255
+    SetBackgroundColor 25 20 10 230
+    SetFontSize 36
+
+
+# ========================================================
+# STEP 4: RARE WEAPONS
+# ========================================================
+#
+# YELLOW TEXT = RARE RARITY
+# ORANGE BORDER = WEAPON WORTH CHECKING
+#
+# Rare weapons take priority over salvage.
+#
+# ========================================================
+
+Show
+    Class == "One Hand Swords" "Two Hand Swords" "Wands" "Staves" "Foci"
+    Rarity == Rare
+    SetTextColor 255 255 119 255
+    SetBorderColor 255 165 0 255
+    SetBackgroundColor 38 24 8 230
+    SetFontSize 36
+
+
+# ========================================================
+# 7. COMPACT RARES FOR GOLD & QUICK CHECKS
+# ========================================================
+#
+# YELLOW TEXT = RARE RARITY
+# GOLD BORDER = COMPACT RARE ITEM
+#
+# Maximum 4 inventory slots.
+#
+# These items take priority over salvage.
+#
+# ========================================================
+
+
+# COMPACT RARES: UP TO 2x2
+
+Show
+    Rarity Rare
+    Width <= 2
+    Height <= 2
+    SetTextColor 255 255 119 255
+    SetBorderColor 255 215 0 255
+    SetFontSize 38
+
+
+# TALL, NARROW RARES: UP TO 1x3
+
+Show
+    Rarity Rare
+    Width == 1
+    Height <= 3
+    SetTextColor 255 255 119 255
+    SetBorderColor 255 215 0 255
+    SetFontSize 38
+
+
+# ========================================================
+# 8. SALVAGEABLE EQUIPMENT
+# ========================================================
+#
+# SALVAGE PRIORITY FIX
+#
+# These rules appear AFTER:
+#
+# - Unique items
+# - Normal weapon upgrades
+# - Magic weapons
+# - Rare weapons
+# - Compact rares
+#
+# Therefore, valuable equipment keeps its
+# higher-priority border colour.
+#
+# Remaining equipment with sockets or quality
+# receives a CYAN border.
+#
+# Text colour continues to represent rarity.
+#
+# ========================================================
+
+
+# ========================================================
+# NORMAL EQUIPMENT WITH SOCKETS
+# ========================================================
+
+Show
+    Rarity == Normal
+    Sockets >= 1
+    SetTextColor 255 255 255 255
+    SetBorderColor 0 255 255 255
+    SetFontSize 36
+
+
+# ========================================================
+# MAGIC EQUIPMENT WITH SOCKETS
+# ========================================================
+
+Show
+    Rarity == Magic
+    Sockets >= 1
+    SetTextColor 136 136 255 255
+    SetBorderColor 0 255 255 255
+    SetFontSize 36
+
+
+# ========================================================
+# RARE EQUIPMENT WITH SOCKETS
+# ========================================================
+
+Show
+    Rarity == Rare
+    Sockets >= 1
+    SetTextColor 255 255 119 255
+    SetBorderColor 0 255 255 255
+    SetFontSize 36
+
+
+# ========================================================
+# NORMAL EQUIPMENT WITH QUALITY
+# ========================================================
+
+Show
+    Rarity == Normal
+    Quality >= 1
+    SetTextColor 255 255 255 255
+    SetBorderColor 0 255 255 255
+    SetFontSize 36
+
+
+# ========================================================
+# MAGIC EQUIPMENT WITH QUALITY
+# ========================================================
+
+Show
+    Rarity == Magic
+    Quality >= 1
+    SetTextColor 136 136 255 255
+    SetBorderColor 0 255 255 255
+    SetFontSize 36
+
+
+# ========================================================
+# RARE EQUIPMENT WITH QUALITY
+# ========================================================
+
+Show
+    Rarity == Rare
+    Quality >= 1
+    SetTextColor 255 255 119 255
+    SetBorderColor 0 255 255 255
+    SetFontSize 36
+
+
+# ========================================================
+# 9. HIDE ALL OTHER CLUTTER
+# ========================================================
+#
+# Items not matched by earlier rules are hidden.
+#
+# Press Alt to temporarily view hidden items.
+#
+# ========================================================
+
+Hide
+    SetFontSize 24
+
+
+# ========================================================
+# VENDOR SEARCH REGEX
+# REFERENCE ONLY
+# ========================================================
+#
+# nne|ege|s\s+st|ts\s+of|ed\s+g|nt\s+sp|um\s+l|\+\d+\s+to\s+l|Adds\s+\d+|% increased (Physical|Spell|Cast|Attack)|to Maximum Life|to Spirit|to (Fire|Cold|Lightning) Resistance
+#
+# ========================================================
+# END OF FILTER
+# ========================================================

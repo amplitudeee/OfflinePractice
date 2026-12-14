@@ -23,7 +23,7 @@ function createTarget() {
 }
 
 function calculatePoints() {
-  
+
 }
 
 createTarget()
@@ -56,6 +56,7 @@ stopBtn.addEventListener('click', ()=>{
   timerDisplay.textContent = stoppedTime
   clearTimeout(timerId)
   clearInterval(intervalId)
+  
 })
 
 resetBtn.addEventListener('click', ()=> {

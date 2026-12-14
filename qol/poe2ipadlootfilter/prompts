@@ -1,0 +1,2962 @@
+THIS IS WHERE WE STARTED WORKING
+Absolutely, Matt. We're going to work through the design, identify potential problems, and figure out the logic before writing any code.
+
+And I think choosing C is the right direction for what you're building.
+
+The goal is to create a PoE 2 campaign companion that remembers the player's character, understands their build, and helps them make quick loot decisions without constantly returning to town.
+
+How we're going to approach this
+
+I want to separate the project into five systems.
+
+System	Purpose
+1. Build Setup	Understand the player's character and playstyle
+2. Modifier Relevance	Determine which modifiers benefit that build
+3. Equipment Tracking	Remember what the player currently has equipped
+4. Loot Evaluation	Compare new items against their equipment
+5. Town Management	Minimize unnecessary trips and inventory management
+
+Each system will depend on the previous one.
+
+Phase 1: Build Setup
+
+This is where we'll start.
+
+We'll work through questions such as:
+
+Should we ask for class or primary skill first?
+What happens when someone changes their main skill?
+How do we support hybrid builds?
+How do we identify useful defensive modifiers?
+Should players choose their own priorities?
+How much information can we reasonably expect a beginner to provide?
+
+The biggest challenge is getting enough information to understand the build without overwhelming a new player.
+
+For example, asking someone whether they're using an armour/evasion hybrid might not mean anything to them.
+
+We might instead ask what equipment they're wearing and determine their defensive preferences from that.
+
+Phase 2: Modifier Relevance
+
+Once we understand the build, we'll establish modifier priorities.
+
+Importantly, I don't want to hardcode a completely separate modifier list for every class.
+
+Instead, we should develop a reusable system where skills, damage types, equipment, and defensive needs determine relevance.
+
+That will make the website easier to maintain.
+
+Phase 3: Equipment Tracking
+
+We'll determine what information needs to be saved.
+
+For a GitHub-hosted website, browser localStorage is a reasonable starting point.
+
+It would allow players to return to the website without setting up accounts, although their data wouldn't automatically follow them between devices.
+
+Phase 4: Loot Evaluation
+
+We'll establish the rules for deciding whether something is:
+
+An upgrade
+Worth keeping
+Worth salvaging
+Worth selling
+
+We'll also address exceptions so the website doesn't recommend throwing away something valuable.
+
+Phase 5: Town Management
+
+Finally, we'll use everything we've developed to streamline the player's town routine.
+
+Ideally, they'll spend less time deciding what to do with items and more time progressing through the campaign.
+
+How we'll work through design problems
+
+I suggest we follow this process for each feature:
+
+Define what the feature needs to accomplish.
+Identify situations where the logic might fail.
+Walk through examples using actual PoE 2 mechanics.
+Agree on the decision-making rules.
+Design the JavaScript data structure.
+Write the code only after the logic makes sense.
+
+We can also revisit decisions as we discover new complications.
+
+That doesn't mean we need to design every tiny detail before coding. We just need to establish a solid foundation so we're not constantly rewriting everything.
+
+Let's start with one important design decision
+
+I think we should make the build setup progressive rather than asking everything at once.
+
+For example:
+
+Initial setup
+
+Choose your class.
+Choose your primary skill.
+Choose your main weapon type.
+
+As the player progresses
+
+Update their skills.
+Record equipment upgrades.
+Adjust modifier priorities.
+Track changing defensive needs.
+
+This would allow the website to grow alongside the character.
+
+My first question
+
+Should our website assume that the player already knows what build they want to play?
+
+A. Beginner-friendly: The player chooses a class and skills, and our website helps determine which modifiers are useful.
+
+B. Build-following: The player selects a predefined build, and our website knows which modifiers to prioritize.
+
+C. Both: Beginners can build their character naturally, while players following a guide can select a predefined build.
+
+My recommendation is C, but with A as the default experience.
+
+This decision matters because it determines how we design the entire modifier relevance database.
+
+//////////////////////////////////////////////////////////////////
+
+Perfect, Matt. We'll go with Option A: Beginner-Friendly Build Setup.
+
+This means the player doesn't need to understand builds, damage scaling, or modifier priorities. Our website will help them figure those things out as they progress through the PoE 2 campaign.
+
+And we're still designing the logic, not writing code yet.
+
+1. Our Build Setup Philosophy
+
+I want to establish three rules:
+
+Never ask beginners questions they can't reasonably answer.
+Only ask for information when we actually need it.
+Let the website determine modifier relevance whenever possible.
+
+For example, we shouldn't ask:
+
+Are you scaling physical damage, elemental damage, or critical strike chance?
+
+Instead, we ask:
+
+What skill are you using to deal most of your damage?
+
+If they select Spark, our database can recognize that it's a lightning spell and identify relevant modifiers.
+
+The player doesn't need to understand why those modifiers matter immediately. We can explain that as they encounter them.
+
+2. Proposed Initial Build Setup
+
+I suggest keeping the initial setup to three questions.
+
+Step	Question	Purpose
+1	What class are you playing?	Establish character information
+2	What is your main damage skill?	Identify relevant offensive modifiers
+3	What weapon are you using?	Establish weapon compatibility
+
+After those questions, the player can begin using the loot guide.
+
+We shouldn't require them to enter all their equipment immediately.
+
+Instead, we'll gradually build their equipment profile as they find upgrades.
+
+3. An Important Problem We Need to Solve
+
+A skill alone doesn't always tell us which modifiers are useful.
+
+For example, a character using a physical attack skill might eventually convert damage to an elemental type.
+
+Similarly, two players using the same skill could prioritize different modifiers depending on their passive skills and equipment.
+
+So our relevance system should have three levels:
+
+🟢 Confirmed relevant: We know the modifier benefits the character.
+🟡 Potentially relevant: It depends on something we haven't established.
+🔴 Not relevant: It doesn't benefit the character's current setup.
+
+We should never automatically recommend selling an item simply because we haven't gathered enough information.
+
+That will be particularly important for new players experimenting with their characters.
+
+4. The Next Design Decision: Main Skills
+
+Here's where I see our first major complication.
+
+A beginner might use several damage skills rather than one.
+
+For example:
+
+One skill for clearing groups of enemies.
+Another skill for fighting bosses.
+A third skill for applying an ailment or supporting their other attacks.
+
+If we only ask for one skill, we might incorrectly classify useful modifiers.
+
+We have three options:
+
+A. One primary skill
+
+The player selects their most-used damage skill.
+
+Simplest setup.
+Fastest to complete.
+Less accurate for builds using multiple skills.
+
+B. Multiple skills
+
+The player selects all the skills they regularly use.
+
+More accurate modifier recommendations.
+More complicated initial setup.
+Potentially overwhelming for beginners.
+
+C. One primary skill, with optional additional skills
+
+The player selects their main skill first.
+
+Later, they can add other skills as they unlock them.
+
+Simple initial setup.
+Supports builds that evolve.
+Allows modifier relevance to improve over time.
+My recommendation: C
+
+This fits our goal of having the website grow alongside the player's character.
+
+One important distinction: Additional skills shouldn't automatically receive equal importance. A boss-damage skill might deserve more weight than a utility skill.
+
+My question
+
+Should we use C: One primary skill with the ability to add additional skills later?
+
+If so, we'll lock that decision in and move on to how the website identifies relevant offensive modifiers.
+
+///////////////////////////////////////////////////////////////////////////////////////
+
+Lets use c
+
+///////////////////////////////////////////////////////////////////////////////
+
+Perfect, Matt! We'll lock in Option C: One primary skill with optional additional skills.
+
+✅ Build Setup Decisions So Far
+Feature	Decision
+Build setup	Beginner-friendly
+Class selection	Required
+Primary damage skill	Required
+Additional skills	Optional, added as the player progresses
+Weapon selection	Required initially, changeable later
+Modifier relevance	Automatically determined
+Character progression	Saved between visits
+Equipment tracking	Gradually updated
+
+We're still working through the design before writing code.
+
+Next: Identifying Relevant Offensive Modifiers
+
+Now we need to solve an important problem.
+
+How will our website know which modifiers actually improve a player's damage?
+
+Let's use a beginner playing a Sorceress with Spark.
+
+Spark is a lightning spell, so we can identify several potentially useful modifiers:
+
+Modifier	Relevance	Reason
+Increased Spell Damage	High	Improves applicable spell damage
+Increased Lightning Damage	High	Improves lightning damage
+Increased Cast Speed	High	Allows faster casting
++Levels to Spell Skills	High	Can improve Spark's damage
+Increased Physical Attack Damage	Irrelevant	Doesn't directly improve Spark
+Increased Attack Speed	Irrelevant	Doesn't increase Spark's casting speed
+Critical Strike Chance	Conditional	Depends on the build's critical strike mechanics
+
+These priorities are illustrative. We'll need to account for conversion, support gems, and other mechanics before finalizing them.
+
+Here's the complication
+
+Imagine the player has two skills:
+
+Spark: Primary damage skill.
+Flame Wall: Secondary skill.
+
+Now fire-related modifiers might also become useful.
+
+However, we don't want the website treating every modifier associated with Flame Wall as equally important as those associated with Spark.
+
+Otherwise, we'll end up recommending equipment that improves a secondary skill while weakening the player's primary damage.
+
+My Proposed Solution: Skill Roles
+
+When players add another skill, we ask what they use it for.
+
+Role	Description
+⭐ Primary Damage	Main skill for defeating enemies
+⚔️ Secondary Damage	Additional skill for bosses or clearing
+🛡️ Utility	Provides defensive or offensive support
+🔄 Setup	Prepares enemies for another skill
+
+The website can use these roles to determine modifier priorities.
+
+For example, a modifier benefiting Spark would generally receive more consideration than one benefiting only a minor utility skill.
+
+We should also allow players to change these roles as their builds evolve.
+
+One Design Decision Before We Continue
+
+Should beginners have to identify what role their additional skills serve?
+
+A. Automatic: The website assigns a role based on the skill. Players can change it if necessary.
+
+B. Manual: The website asks players what they use each additional skill for.
+
+C. Hybrid: The website suggests a role and asks the player to confirm it, using beginner-friendly descriptions.
+
+My recommendation is A.
+
+We want to reduce the number of decisions beginners need to make. We can assign sensible defaults and let experienced players override them.
+
+This also keeps the setup quick, which supports our original goal: less time managing loot and more time playing PoE 2.
+
+////////////////////////////////////////////////////////////////////////////////
+
+A
+
+////////////////////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ We'll use Option A: Automatic Skill Roles.
+
+The website will determine each skill's likely purpose, and players can manually change it if necessary.
+
+✅ Decision Locked In
+
+When a player adds a skill, our system will:
+
+Identify the skill and its properties.
+Suggest its role automatically.
+Determine which modifiers benefit that skill.
+Consider its importance relative to the primary skill.
+Update modifier recommendations when the player's skills change.
+
+Important: A skill's default role won't always reflect how someone uses it. We'll make changing roles optional and easy.
+
+Next Design Challenge: Defensive Modifiers
+
+We've established how offensive modifier relevance will work. Now we need to determine what makes defensive equipment worth keeping.
+
+Consider a beginner who finds a rare chest armour with:
+
++75 Maximum Life
++25% Fire Resistance
++20% Cold Resistance
++60 Armour
+
+All four modifiers could be useful, but their actual value depends on the character's existing equipment.
+
+For example, if the player already has sufficient fire resistance but very little cold resistance, the cold resistance modifier may deserve higher priority.
+
+Three Possible Approaches
+
+A. Simple Defensive Priorities
+
+The website automatically prioritizes:
+
+Maximum Life
+Elemental Resistances
+Movement Speed on boots
+Armour, Evasion, and Energy Shield
+
+Very beginner-friendly, but less accurate.
+
+B. Equipment-Based Priorities
+
+The website tracks equipped items and calculates what the character needs most.
+
+For example:
+
+Low fire resistance → Fire resistance becomes high priority.
+Low maximum life → Life modifiers become more important.
+Missing movement speed on boots → Movement speed becomes a priority.
+
+More accurate, but requires equipment information.
+
+C. Progressive Defensive Priorities
+
+Start with A, then gradually transition toward B as the player records equipment.
+
+This means:
+
+Beginners receive useful recommendations immediately.
+The website becomes smarter as they progress.
+Players don't need to enter their entire equipment setup before getting started.
+⭐ My Recommendation: C
+
+It fits our overall design philosophy: start simple, learn about the character, and improve recommendations automatically.
+
+One additional safeguard: we shouldn't recommend replacing equipment based only on individual modifier scores. Losing an important resistance or defensive mechanic could make an apparent upgrade worse.
+
+Which approach would you prefer: A, B, or C?
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+I want it to not require putting in any armor details as it will slow down the process. lets go for a
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ We'll lock in Option A: Simple Defensive Priorities.
+
+I agree with your reasoning. If players have to enter their equipment stats every time they find something, our website could end up taking longer than simply inspecting the item themselves.
+
+Our priority is speed, simplicity, and helping beginners recognize useful loot.
+
+✅ Defensive Modifier System
+
+We'll use general priorities without requiring players to enter their equipped armour.
+
+Modifier	Priority
+Maximum Life	⭐ High
+Fire Resistance	⭐ High
+Cold Resistance	⭐ High
+Lightning Resistance	⭐ High
+Movement Speed (Boots)	⭐ High
+Armour	Medium
+Evasion	Medium
+Energy Shield	Build-dependent
+Attributes	Build-dependent
+Chaos Resistance	Useful, priority varies
+
+These are starting priorities, not universal rules. We'll adjust them for builds that rely on Energy Shield or other defensive mechanics.
+
+How This Will Work
+
+Imagine a beginner finds rare gloves with:
+
++55 Maximum Life
++24% Fire Resistance
++18% Cold Resistance
++35 Accuracy Rating
+
+Our website recognizes three generally useful defensive modifiers.
+
+It could display:
+
+🟢 WORTH CHECKING
+
+✅ Maximum Life: Highly useful
+✅ Fire Resistance: Highly useful
+✅ Cold Resistance: Highly useful
+⚪ Accuracy Rating: Depends on your build
+
+Recommendation: Compare these gloves against your current pair.
+
+Notice that we're not telling them to equip the gloves automatically. Without knowing their current equipment, we can't reliably determine whether they're an upgrade.
+
+✅ Updated Design Decisions
+Feature	Decision
+Build setup	Beginner-friendly
+Primary skill	Required
+Additional skills	Optional
+Skill roles	Automatically assigned
+Offensive modifiers	Based on selected skills
+Defensive modifiers	Simple predefined priorities
+Equipment stat entry	Not required
+Item evaluation	Fast, beginner-friendly recommendations
+Next Design Decision: How Much Should Players Enter?
+
+Now we need to address something directly related to your goal of reducing time spent in town.
+
+When someone finds a rare item, how should they tell the website what modifiers it has?
+
+A. Select Modifiers
+
+The player chooses the item type, then checks off the modifiers appearing on it.
+
+Advantages:
+
+Straightforward to implement.
+Works with your existing modifier database.
+Allows accurate modifier identification.
+
+Disadvantage: Selecting several modifiers for every item could become tedious.
+
+B. Quick Visual Checklist
+
+The website displays the important modifiers for that equipment type.
+
+For example, selecting Rare Gloves displays:
+
+LOOK FOR:
+
+⭐ Maximum Life
+⭐ Elemental Resistances
+✓ Relevant attributes
+✓ Useful offensive modifiers
+
+Then the website asks:
+
+Does this item have at least two important modifiers?
+
+The player answers Yes or No.
+
+Advantages:
+
+Very fast.
+Minimal interaction.
+Helps beginners learn what to look for.
+
+Disadvantage: Less precise than entering individual modifiers.
+
+C. Hybrid
+
+Start with the quick visual checklist.
+
+If an item looks promising, offer an optional detailed evaluation showing individual modifiers and roll ranges.
+
+This means most items can be processed in seconds, while potentially valuable items receive more attention.
+
+⭐ My Recommendation: C
+
+I think this best matches what you're trying to accomplish.
+
+We could also make the website remember the selected equipment type, reducing unnecessary clicks when evaluating similar items.
+
+Which would you prefer: A, B, or C?
+
+///////////////////////////////////////////////////////////////////////
+
+C looks the best
+
+////////////////////////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ Option C: Hybrid Loot Evaluation is locked in.
+
+I think this is one of our most important decisions because it directly supports your goal of spending less time in town and more time playing PoE 2.
+
+✅ How Our Loot Evaluation Will Work
+
+We'll have two levels of evaluation.
+
+Level 1: Quick Evaluation
+
+The player selects an item type and rarity.
+
+For example: Rare Gloves
+
+The website displays the modifiers worth looking for:
+
+⭐ Maximum Life
+⭐ Elemental Resistances
+⭐ Build-relevant offensive modifiers
+✓ Useful attributes
+✓ Appropriate defensive stats
+
+Then asks:
+
+Does this item have at least two important modifiers?
+
+No: Recommend selling or salvaging, subject to exceptions.
+Yes: Recommend comparing it against equipped gloves.
+
+This should take only a few seconds.
+
+Level 2: Detailed Evaluation
+
+If the player wants more information, they can open an advanced comparison.
+
+Here they'll be able to:
+
+Select the modifiers on their item.
+Enter the modifier values.
+Compare those values against possible rolls.
+See which modifiers benefit their build.
+Receive an explanation of the item's strengths and weaknesses.
+
+Important: Detailed evaluation will always be optional.
+
+✅ Our Design Decisions So Far
+Feature	Decision
+Beginner-friendly setup	✅
+Primary skill selection	✅
+Optional additional skills	✅
+Automatic skill roles	✅
+Build-specific offensive modifiers	✅
+Simple defensive priorities	✅
+No equipment stat tracking	✅
+Quick loot evaluation	✅
+Optional detailed evaluation	✅
+Save character progression	✅
+
+We're establishing a solid foundation without unnecessarily complicating the experience.
+
+Next Design Challenge: Item Level
+
+This is something I want us to consider carefully because you've already put considerable work into your modifier tier database.
+
+How should item level influence our recommendations?
+
+Imagine a player is level 45 and finds two pairs of rare gloves.
+
+Gloves A: Item Level 35
+
++45 Maximum Life
++20% Fire Resistance
++18% Cold Resistance
+
+Gloves B: Item Level 45
+
++25 Maximum Life
++12% Fire Resistance
++15% Cold Resistance
+
+Gloves A have better modifiers despite their lower item level.
+
+However, Gloves B may have access to higher modifier tiers if the player wants to craft them further.
+
+Three Approaches
+
+A. Ignore Item Level During Quick Evaluation
+
+Only evaluate the modifiers currently on the item.
+
+Use item level for detailed roll comparisons.
+
+B. Include Item Level in Every Evaluation
+
+Consider both the current modifiers and the item's potential for improvement.
+
+C. Use Item Level Only When Crafting Matters
+
+Evaluate existing modifiers first.
+
+If an item is a potential crafting candidate, consider its item level and possible modifier tiers.
+
+⭐ My Recommendation: C
+
+I don't want beginners keeping weak equipment simply because it has a higher item level.
+
+We should distinguish between:
+
+Good equipment: Already has useful modifiers.
+Good crafting base: Has potential to become useful.
+Vendor or salvage: Neither is particularly valuable.
+
+This also helps prevent unnecessary hoarding.
+
+Would you prefer A, B, or C?
+
+//////////////////////////////////////////////////////////////////////////////
+
+Do not consider crafting as a candidate in the campaign. This is primary geared towards people running through on their first run and crafting is a little too complicated to learn before finishing. A is good
+
+//////////////////////////////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ Option A is locked in: Ignore Item Level During Quick Evaluation.
+
+And you've clarified something important about the entire project:
+
+This website is designed to help first-time PoE 2 players finish the campaign, not teach them advanced crafting or item optimization.
+
+That simplifies our design considerably.
+
+✅ Updated Item Evaluation Rules
+No crafting recommendations. We won't evaluate items based on their crafting potential.
+No item-level requirements for quick evaluation. We'll judge items by their existing modifiers.
+Item level is only used for optional detailed roll comparisons.
+No equipment stat entry. Players compare promising items themselves.
+Prioritize speed. The website should help players make decisions in seconds.
+
+We'll still distinguish between selling and salvaging because those are useful campaign inventory-management activities.
+
+Example: Rare Gloves
+
+A player finds gloves with:
+
++55 Maximum Life
++22% Fire Resistance
++18% Cold Resistance
+
+The website recognizes three useful modifiers.
+
+🟢 WORTH CHECKING
+
+The player compares them against their equipped gloves.
+
+We don't care whether the gloves are item level 25 or 45 during this initial evaluation.
+
+Our Next Design Decision: Loot Recommendations
+
+Now we need to determine how aggressively the website should recommend getting rid of items.
+
+This is particularly important because we don't want beginners wasting time examining every item, but we also don't want them accidentally discarding useful equipment.
+
+I see three approaches.
+
+A. Strict Filtering
+Magic items need at least one important modifier.
+Rare items need at least two important modifiers.
+Everything else is recommended for selling or salvaging.
+
+Advantage: Extremely fast.
+
+Disadvantage: Could overlook an item with one exceptionally valuable modifier.
+
+B. Flexible Filtering
+Magic items generally need one important modifier.
+Rare items generally need two important modifiers.
+Certain exceptional modifiers can make an item worth checking regardless of the count.
+
+For example, boots with a strong movement-speed modifier might deserve attention even without other useful modifiers.
+
+Advantage: Better at recognizing potentially useful equipment.
+
+Disadvantage: Slightly more complicated evaluation logic.
+
+C. Conservative Filtering
+Almost anything with a useful modifier gets recommended for comparison.
+Only obviously irrelevant items are discarded.
+
+Advantage: Lower risk of overlooking upgrades.
+
+Disadvantage: More time spent comparing equipment.
+
+⭐ My Recommendation: B
+
+We can use your existing one-modifier/two-modifier approach as the default, with a small list of exceptions for particularly valuable modifiers.
+
+That should provide a good balance between speed and accuracy.
+
+Which would you prefer: A, B, or C?
+
+//////////////////////////////////////////////////////////////////////
+
+B
+
+//////////////////////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ Option B: Flexible Filtering is locked in.
+
+This gives us a good balance between quickly identifying junk and avoiding missed upgrades.
+
+✅ Our Loot Filtering Rules
+Item rarity	Default requirement
+White (Normal)	Sell or salvage when applicable
+Blue (Magic)	At least 1 important modifier
+Yellow (Rare)	At least 2 important modifiers
+Orange (Unique)	Always inspect separately
+Exception System
+
+Certain modifiers can override the normal requirements.
+
+For example:
+
+Rare Boots
+
++25% Movement Speed
+Two irrelevant modifiers
+
+Normally, this item would fail our two-modifier requirement.
+
+However, movement speed is particularly valuable during the campaign.
+
+🟢 WORTH CHECKING
+
+The website explains:
+
+These boots have a valuable movement-speed modifier. Compare them against your current boots before selling.
+
+Other potential exceptions include:
+
++Levels to relevant skills
+Strong weapon damage modifiers
+Particularly valuable build-specific modifiers
+
+We'll define the exact exceptions when designing our modifier relevance database.
+
+✅ Next Design Challenge: Weapon Evaluation
+
+This is where things become more complicated.
+
+Unlike armour, weapons often need different evaluation rules depending on the player's skills.
+
+Consider two characters:
+
+Character 1: Physical Attack Build
+
+Weapon physical damage matters.
+Attack speed may matter.
+Relevant skill levels may matter.
+
+Character 2: Spellcaster
+
+Spell damage may matter.
+Cast speed may matter.
+Relevant skill levels may matter.
+Weapon attack damage may be largely irrelevant.
+
+If we use the same evaluation rules for both characters, we'll give beginners incorrect recommendations.
+
+Three Possible Approaches
+
+A. Treat Weapons Like Armour
+
+Use the same one-modifier/two-modifier system.
+
+Simple.
+Fast.
+Less accurate for weapon upgrades.
+
+B. Separate Weapon Evaluation
+
+Use different rules for attack-based and spell-based builds.
+
+For example:
+
+Attack-based weapons
+
+Evaluate relevant damage modifiers.
+Consider attack speed.
+Consider skill compatibility.
+
+Spell-based weapons
+
+Evaluate spell damage.
+Consider cast speed.
+Consider relevant skill levels.
+
+This would still use our quick checklist system.
+
+C. Detailed Weapon Evaluation
+
+Use weapon damage calculations and modifier rolls to estimate how much damage an item provides.
+
+Potentially more accurate.
+Requires more information.
+More complicated for beginners.
+⭐ My Recommendation: B
+
+We can automatically determine the appropriate weapon evaluation rules from the player's primary skill.
+
+That means beginners won't need to understand the difference between attack and spell scaling.
+
+We should also account for skills that use unusual damage mechanics rather than forcing every skill into one of those two categories.
+
+Which approach would you prefer: A, B, or C?
+
+////////////////////////////////////////////////////////////////////
+
+b
+
+////////////////////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ Option B: Separate Weapon Evaluation is locked in.
+
+We'll automatically determine how to evaluate weapons based on the player's selected skills.
+
+This keeps things simple for beginners while allowing us to recognize different types of upgrades.
+
+✅ Weapon Evaluation Rules
+1. Attack-Based Builds
+
+For characters using weapon attacks, we'll prioritize:
+
+Modifier	Priority
+Increased Physical Damage	High, if applicable
+Added Physical Damage	High, if applicable
+Added Elemental Damage	Build-dependent
+Attack Speed	High, if applicable
+Critical Strike Chance	Build-dependent
++Levels to Relevant Skills	High, where available
+
+Example: Rare Quarterstaff
+
++65% Increased Physical Damage
+Adds 8–15 Physical Damage
++12% Attack Speed
+
+🟢 WORTH CHECKING
+
+The website recognizes three potentially valuable offensive modifiers.
+
+2. Spell-Based Builds
+
+For characters using spells, we'll prioritize:
+
+Modifier	Priority
++Levels to Relevant Spell Skills	High
+Increased Spell Damage	High
+Increased Relevant Elemental Damage	High
+Cast Speed	High
+Critical Strike Chance for Spells	Build-dependent
+Physical Attack Damage	Usually irrelevant
+
+Example: Rare Wand
+
++2 to Level of Spell Skills
++45% Increased Spell Damage
++12% Cast Speed
+
+🟢 WORTH CHECKING
+
+The website identifies three useful modifiers without requiring the player to understand spell scaling.
+
+Important Exception
+
+Some skills have unusual mechanics, including damage conversion or interactions with other skills.
+
+Our database will need to recognize these rather than assuming every attack benefits equally from physical damage or every spell benefits equally from spell damage.
+
+✅ Updated Design Decisions
+
+We've now established:
+
+Beginner-friendly character setup.
+One primary skill with optional additional skills.
+Automatic skill roles.
+Build-specific offensive modifiers.
+Simple defensive priorities.
+No equipment stat tracking.
+Quick evaluation with optional detailed analysis.
+No crafting recommendations.
+Item level excluded from quick evaluation.
+Flexible filtering with exceptions.
+Separate attack and spell weapon evaluation.
+
+We're making good progress!
+
+Next Design Challenge: Salvaging vs. Selling
+
+This is particularly important because you already have salvage priorities incorporated into your loot filter.
+
+We need to determine how the website decides what happens to equipment that isn't worth keeping.
+
+Option A: Salvage First
+
+If an unwanted item is salvageable, recommend salvaging it.
+
+Otherwise, recommend selling it.
+
+Advantages:
+
+Easy for beginners to understand.
+Consistent rules.
+Minimal decision-making.
+
+Disadvantage: Players might spend unnecessary time salvaging low-value equipment.
+
+Option B: Prioritized Salvaging
+
+Use a priority system:
+
+Items with sockets: Salvage when eligible.
+Items with quality: Salvage when eligible.
+Other unwanted equipment: Sell.
+
+The website would explain why certain items are worth salvaging.
+
+Advantages:
+
+Helps players obtain useful salvage materials.
+Avoids unnecessary salvage interactions.
+Keeps town management efficient.
+Option C: Minimal Town Interaction
+
+Prioritize getting back into the campaign.
+
+Salvage only particularly worthwhile items.
+Sell everything else.
+Avoid unnecessary inventory sorting.
+
+Advantages:
+
+Fastest approach.
+Very beginner-friendly.
+
+Disadvantage: Players might miss useful salvage materials.
+
+⭐ My Recommendation: B
+
+Since your loot filter already highlights salvageable equipment, we can keep the website consistent with those colours.
+
+We should also make sure the website distinguishes between items highlighted by the loot filter on the ground and the item's appearance in the inventory, since the filter doesn't recolour inventory items.
+
+My question
+
+Should we use B: Prioritized Salvaging?
+
+This would let us build a simple, consistent town routine without introducing crafting mechanics.
+
+///////////////////////////////////////////////////////////////////////////////////////////
+
+lets go with c
+
+///////////////////////////////////////////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ Option C: Minimal Town Interaction is locked in.
+
+This fits our main goal: Help beginners spend less time managing inventory and more time progressing through the PoE 2 campaign.
+
+✅ Our Town Management Rules
+
+We'll keep the process extremely simple.
+
+Item condition	Recommendation
+Potential equipment upgrade	🟢 Compare
+Unwanted item with valuable salvage materials	🔵 Salvage
+Unwanted item without valuable salvage materials	🔴 Sell
+Currency and useful campaign resources	🟡 Keep
+Unique item	🟠 Inspect separately
+Important Design Decision
+
+We won't encourage players to pick up equipment just because it can be salvaged.
+
+Instead:
+
+The loot filter identifies worthwhile ground items.
+The inventory guide identifies potential upgrades.
+Unwanted items are quickly sold or salvaged.
+The player returns to the campaign.
+
+This avoids unnecessary trips to town.
+
+✅ Next Design Challenge: Unique Items
+
+Unique items are different from normal, magic, and rare equipment.
+
+They have predetermined modifier combinations and sometimes special mechanics that completely change how a character plays.
+
+Our normal modifier-counting system won't work reliably for them.
+
+Option A: Always Keep Uniques
+
+Whenever a unique drops, recommend keeping it.
+
+Advantage: Beginners won't accidentally discard something interesting.
+
+Disadvantage: Their stash could fill with equipment they'll never use.
+
+Option B: Build-Specific Unique Evaluation
+
+The website checks the unique against the player's selected skills.
+
+For example:
+
+Does it benefit their primary skill?
+Does it support their damage type?
+Does it provide useful defensive properties?
+Does it introduce a mechanic their build can use?
+
+Advantage: More useful recommendations.
+
+Disadvantage: Requires a database of unique items and their mechanics.
+
+Option C: Simple Unique Lookup
+
+When a unique drops, the player selects its name from a searchable list.
+
+The website explains:
+
+What the unique does.
+Which types of builds benefit from it.
+Whether it is useful during the campaign.
+Whether the player should consider equipping, keeping, or selling it.
+
+We can personalize the recommendation using the player's selected skills without requiring detailed equipment information.
+
+⭐ My Recommendation: C
+
+I think a searchable unique database would be particularly useful for beginners.
+
+It also keeps unique evaluation separate from our normal modifier system.
+
+Which approach would you prefer: A, B, or C?
+
+////////////////////////////////////////////////////////////////////////////////////
+
+oh c is cool
+
+///////////////////////////////////////////////////////////////////////////////////////////
+
+Awesome, Matt! 😁 Option C: Simple Unique Lookup is locked in!
+
+I think this will be a great feature for beginners, especially because unique items can have mechanics that aren't immediately obvious.
+
+✅ How Unique Lookup Will Work
+
+When a player finds a unique item:
+
+Select Unique Item in the inventory guide.
+Search for the item's name.
+The website identifies its special properties.
+It checks whether those properties benefit the player's selected skills.
+It provides a simple recommendation.
+Example Recommendation
+
+Unique Item: Example Gloves
+
+Hypothetical example
+
+🟢 POTENTIALLY USEFUL
+
+✅ Supports your primary damage type.
+✅ Provides a useful defensive bonus.
+⚠️ Has a special mechanic worth understanding.
+
+Recommendation: Compare against your current gloves.
+
+We'll also explain special mechanics in beginner-friendly language.
+
+Importantly, we won't automatically recommend selling an unknown unique. If our database doesn't recognize it, we'll recommend inspecting it.
+
+✅ Next Design Challenge: Character Progression
+
+Now we need to decide how the website should follow someone through the campaign.
+
+Remember, we've established that:
+
+Players select their class and primary skill.
+Additional skills can be added later.
+Modifier relevance updates automatically.
+We don't require equipment stat entry.
+We want minimal interaction during gameplay.
+
+I see three approaches.
+
+A. Manual Character Level
+
+The player enters their current level, and the website remembers it.
+
+They update it whenever they want.
+
+Advantages: Simple and reliable.
+
+Disadvantage: Players might forget to update it.
+
+B. Campaign Progression Milestones
+
+Instead of tracking every level, the website asks which campaign act the player is currently playing.
+
+For example:
+
+Act 1
+Act 2
+Act 3
+Later campaign progression
+
+We use this information to adjust beginner guidance and expectations.
+
+Advantages: Very little maintenance for the player.
+
+Disadvantage: Less precise for level-dependent information.
+
+C. Hybrid Progression
+
+The player selects their current campaign act and optionally enters their character level.
+
+The website remembers both.
+
+Campaign act determines general guidance.
+Character level helps personalize recommendations.
+Neither requires constant updating.
+⭐ My Recommendation: C
+
+We can make the campaign act the primary progression indicator and keep character level optional.
+
+This also gives us a foundation for adding campaign-specific advice later without complicating the initial setup.
+
+Which would you prefer: A, B, or C?
+
+///////////////////////////////////////////////////////////////////////////////////
+
+c
+
+////////////////////////////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ Option C: Hybrid Campaign Progression is locked in!
+
+This fits our goal of keeping the website simple while allowing it to adapt as players progress through the PoE 2 campaign.
+
+✅ How Character Progression Will Work
+
+During initial setup, players select:
+
+Current Campaign Act: Required.
+Character Level: Optional.
+
+The website remembers this information using localStorage.
+
+Players can update either whenever they want, without having to repeat the build setup.
+
+What Progression Will Affect
+Feature	How progression helps
+Modifier relevance	Adjust guidance as the character develops
+Item roll comparisons	Use item level when examining possible modifier ranges
+Campaign guidance	Provide advice appropriate to the current act
+Skill selection	Help players update their available skills
+Loot recommendations	Explain what matters at their stage of progression
+
+One important distinction: campaign act won't automatically make a modifier good or bad. The character's selected skills remain our primary source for offensive relevance.
+
+✅ Our Build Setup Is Taking Shape
+
+We've now decided:
+
+Beginner-friendly character setup.
+Primary skill with optional additional skills.
+Automatic skill roles.
+Build-specific offensive modifiers.
+Simple defensive priorities.
+No equipment stat tracking.
+Quick loot evaluation with optional detailed analysis.
+No crafting recommendations.
+Flexible filtering with important exceptions.
+Separate weapon evaluation.
+Minimal town interaction.
+Searchable unique item database.
+Campaign act with optional character level.
+
+We're getting close to having enough information to design the actual build setup flow.
+
+🎯 Next Design Decision: How Should Players Update Their Build?
+
+Here's a problem I want to address before we start coding.
+
+A beginner might start the campaign using Spark, then switch to a different primary skill later.
+
+We need to make sure changing skills doesn't become frustrating.
+
+A. Manual Build Updates
+
+Players open their character profile whenever they want to change skills.
+
+Advantages:
+
+Simple.
+No interruptions during gameplay.
+Easy to implement.
+
+Disadvantage: Players might forget to update their build.
+
+B. Progression Checkpoints
+
+When players advance to a new campaign act, the website asks:
+
+"Are you still using the same main skill?"
+
+They can confirm or select a new one.
+
+Advantages:
+
+Keeps modifier recommendations more accurate.
+Reminds beginners to update their build.
+
+Disadvantage: Adds an extra interaction.
+
+C. Hybrid Updates
+
+Players can change their build manually at any time.
+
+When they update their campaign act, the website displays a small, optional reminder:
+
+"Changed your main skill? Update your build to keep loot recommendations accurate."
+
+They can dismiss it immediately.
+
+Advantages:
+
+No forced interruptions.
+Helps prevent outdated recommendations.
+Keeps the website beginner-friendly.
+⭐ My Recommendation: C
+
+It preserves the fast workflow we're designing while reducing the chance of incorrect loot recommendations.
+
+Which would you prefer: A, B, or C?
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////
+
+c
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ Option C: Hybrid Build Updates is locked in!
+
+Players can update their skills whenever they want, and the website will provide an optional reminder when they advance to another campaign act.
+
+How It Will Work
+Player advances from Act 1 to Act 2.
+Website displays: "Changed your main skill? Update your build to keep loot recommendations accurate."
+Player selects:
+Update Build
+No Changes
+The reminder disappears, and they continue.
+
+No forced setup screens or interruptions.
+
+✅ Build Setup: Finalized Decisions
+Feature	Decision
+Character class	Required
+Primary skill	Required
+Additional skills	Optional
+Skill roles	Automatically assigned
+Weapon type	Required
+Campaign act	Required
+Character level	Optional
+Offensive modifiers	Automatically determined
+Defensive modifiers	Simple priorities
+Equipment stat entry	Not required
+Build updates	Manual with optional reminders
+Progress saving	Browser localStorage
+
+I think we've now established enough to design the initial build setup flow.
+
+Before coding, we'll map out exactly what players see, which selections depend on previous answers, and how those selections affect modifier relevance.
+
+🎯 Next Design Decision: Character Profiles
+
+There's one remaining issue worth addressing.
+
+Since the website remembers character progression, what happens if someone starts another character?
+
+A. One Character Profile
+
+The website remembers one character. Starting another replaces the previous profile.
+
+B. Multiple Character Profiles
+
+Players can create several characters and switch between them.
+
+For example:
+
+Sorceress: Spark, Act 3
+Monk: Tempest Flurry, Act 2
+Warrior: Rolling Slam, Act 1
+
+Each character has its own skills, weapon preferences, and progression.
+
+C. One Profile Initially, Multiple Later
+
+We build the underlying data structure to support multiple characters but initially expose only one.
+
+This keeps the first version simple without requiring a major rewrite later.
+
+⭐ My Recommendation: B
+
+Multiple profiles shouldn't add much complexity to the player's experience if we use a simple character selector.
+
+It also makes the website useful for beginners who restart or experiment with different classes.
+
+Would you prefer A, B, or C?
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////
+
+B
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+Perfect, Matt! ✅ Option B: Multiple Character Profiles is locked in!
+
+This means players can create multiple characters, each with their own build information and campaign progression.
+
+✅ How Character Profiles Will Work
+
+When players open the website, they'll see their saved characters.
+
+For example:
+
+Character	Class	Primary Skill	Progress
+LightningLady	Sorceress	Spark	Act 3
+BonkMaster	Warrior	Rolling Slam	Act 2
+SpeedyMonk	Monk	Tempest Flurry	Act 1
+
+Players can:
+
+Create a new character.
+Select an existing character.
+Edit their skills and progression.
+Delete characters they no longer need.
+Switch characters without losing their information.
+How We'll Save Everything
+
+Since you're hosting on GitHub Pages, we'll initially use browser localStorage.
+
+Each character will have its own:
+
+Character name and class.
+Primary and additional skills.
+Weapon type.
+Campaign act and optional level.
+Automatically calculated modifier priorities.
+
+One limitation: localStorage only saves information in that browser. Clearing browser data or switching devices could erase or hide saved profiles.
+
+We can eventually add an export/import feature so players can back up their characters without needing accounts.
+
+🎯 Next Step: Designing the Actual Build Setup
+
+I think we've now resolved the major design decisions.
+
+Rather than continuing indefinitely with A/B/C questions, I'd like to start mapping out the actual screens.
+
+Here's my proposed setup:
+
+Screen 1: Create Character
+Character name
+Class selection
+Screen 2: Choose Primary Skill
+Display skills relevant to the selected class.
+Allow searching for other skills.
+Automatically identify damage type and skill mechanics.
+Screen 3: Select Weapon
+Display compatible weapon types.
+Recommend appropriate options based on the primary skill.
+Screen 4: Campaign Progression
+Select current campaign act.
+Optionally enter character level.
+Screen 5: Character Summary
+
+Display:
+
+Character information.
+Primary skill.
+Weapon type.
+Important offensive modifiers.
+Important defensive modifiers.
+
+The player can then select Start Loot Guide.
+
+Additional skills can be added later from the character profile.
+
+One Improvement I'd Make
+
+We should show players why particular modifiers matter.
+
+For example, if someone selects Spark:
+
+Recommended: Increased Cast Speed
+
+Why? Cast speed allows you to cast Spark more frequently, helping you deal damage faster.
+
+This makes your website more than a loot filter. It gradually teaches beginners how their character works.
+
+One Final Setup Question
+
+Should we allow players to skip weapon selection during initial setup?
+
+I'm leaning toward yes, because some beginners may not understand which weapon types are appropriate for their skills.
+
+We could automatically suggest a weapon type based on their primary skill, then let them confirm or change it.
+
+That would make the initial setup even easier.
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+We should show players why particular modifiers matter, and we should allow them to skip weapon selection during initial setup
+
+////////////////////////////////////////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ Both decisions are locked in.
+
+Explain why modifiers matter: Players will learn which modifiers benefit their build and why.
+Optional weapon selection: Players can skip weapon selection during setup and choose one later.
+
+These decisions fit our main objective: make the website easy enough for someone playing PoE 2 for the first time.
+
+✅ Updated Build Setup Flow
+Screen	Information	Required?
+1. Create Character	Name and class	Yes
+2. Primary Skill	Main damage skill	Yes
+3. Weapon Selection	Current weapon type	No
+4. Campaign Progression	Current act	Yes
+5. Character Level	Current level	No
+6. Build Summary	Review modifier recommendations	Automatic
+How Modifier Explanations Will Work
+
+Suppose someone selects Spark as their primary skill.
+
+Their build summary could display:
+
+⚡ Your Important Offensive Modifiers
+
+Modifier	Priority	Why it matters
++Levels to Spell Skills	⭐ High	Improves the level of your spell skills, potentially increasing their damage.
+Increased Lightning Damage	⭐ High	Increases Spark's lightning damage.
+Increased Spell Damage	⭐ High	Increases damage dealt by applicable spells.
+Increased Cast Speed	⭐ High	Allows you to cast Spark more frequently.
+Increased Attack Speed	❌ Irrelevant	Spark is a spell, not a weapon attack.
+
+These explanations will also appear in the loot evaluation guide.
+
+That way, players learn naturally while examining equipment rather than having to read a separate tutorial.
+
+One Important Design Improvement
+
+Since we're allowing players to skip weapon selection, our modifier relevance system cannot depend entirely on knowing their weapon type.
+
+We'll establish relevance using:
+
+Primary skill: Determines the main offensive priorities.
+Additional skills: Identifies other potentially useful modifiers.
+Weapon type: Refines recommendations when known.
+Defensive priorities: Provides general survivability guidance.
+
+If the weapon type is unknown, the website can still evaluate most defensive equipment and explain which offensive modifiers benefit the selected skill.
+
+It should avoid making definitive weapon-upgrade recommendations until it has enough information.
+
+🎯 Next: How Should We Handle Skill Selection?
+
+There's one complication we should resolve before designing the JavaScript structure.
+
+In PoE 2, a character's class doesn't necessarily restrict them to a particular set of skills.
+
+For example, a Sorceress could potentially use skills normally associated with another class.
+
+We have three options:
+
+A. Class-Based Skill Lists
+
+Show only skills typically associated with the selected class.
+
+Simple for beginners.
+Could prevent unconventional builds.
+
+B. All Available Skills
+
+Show every skill in a searchable list.
+
+Maximum flexibility.
+Potentially overwhelming.
+
+C. Recommended Skills + Search
+
+Show skills commonly associated with the selected class first.
+
+Include a search option that allows players to select any other available skill.
+
+Beginner-friendly.
+Supports unconventional builds.
+Doesn't artificially restrict player choices.
+⭐ My Recommendation: C
+
+For example, selecting Sorceress would initially display commonly associated skills such as Spark, Frostbolt, and Flame Wall.
+
+A player could also search for a completely different skill.
+
+Would you prefer A, B, or C?
+
+Once we've settled skill selection, I think we should stop adding setup questions and start defining the actual modifier relevance data structure before writing the website code.
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+I dont want to allow them to skip, if they select a class and a skill, give them recommendations on weapon type suited for the role, maybe like some icons to select from to passively help them understand what is viable
+
+//////////////////////////////////////////////////////////////////////////////////////////
+
+I actually like this approach much better, Matt! Instead of letting beginners skip weapon selection, we'll use it as an opportunity to teach them which weapons work with their chosen skills.
+
+And importantly, we won't overwhelm them with every weapon type in PoE 2.
+
+✅ Updated Decision: Guided Weapon Selection
+
+Once the player selects their class and primary skill, the website will recommend suitable weapons.
+
+Example: Sorceress Using Spark
+
+Step 3: Choose Your Weapon
+
+Spark is a lightning spell. These weapons are suitable for your skill.
+
+Weapon	Recommendation	Explanation
+🪄 Wand	⭐ Recommended	Can provide useful spell-related modifiers.
+🦯 Staff	⭐ Recommended	Can provide powerful spell bonuses.
+🔮 Sceptre	Situational	Can support certain spellcasting setups, depending on its modifiers and equipment combination.
+
+These are illustrative recommendations. We'll validate the actual weapon compatibility and priorities against PoE 2 mechanics before implementing them.
+
+How the Interface Should Work
+
+I'm picturing selectable weapon cards with actual weapon icons, rather than a dropdown menu.
+
+Each card would contain:
+
+An image of the weapon type.
+The weapon's name.
+A recommendation indicator.
+A short explanation of why it works with their skill.
+
+Players would select one card to continue.
+
+✅ Three Important Rules
+
+1. Recommendations depend on the skill, not just the class.
+
+A Sorceress using Spark should receive different recommendations than one using a weapon-based attack.
+
+2. Don't hide alternative weapons.
+
+We should highlight recommended weapons but still allow players to select other compatible types.
+
+This prevents us from restricting experimentation.
+
+3. Explain the consequences of their choice.
+
+If someone selects a weapon that doesn't directly support their primary skill, we can explain why another weapon might be more effective.
+
+We shouldn't prevent them from continuing.
+
+One More Improvement I'd Suggest
+
+Let's distinguish between two types of recommendations:
+
+⭐ Best suited: Weapon types that naturally support the selected skill.
+✓ Viable alternative: Weapons that can work but may require particular modifiers or setups.
+
+For skills requiring a specific weapon category, we'll make that requirement clear.
+
+This distinction is especially important for beginners because a weapon being usable doesn't necessarily mean it's effective.
+
+✅ Our Updated Build Setup
+Character Name and Class
+Primary Skill Selection
+Guided Weapon Selection with Icons
+Campaign Act and Optional Level
+Build Summary with Modifier Explanations
+Start Loot Guide
+
+Every character profile will remember their selected weapon type.
+
+What I'd do next
+
+I think we've made enough decisions about the setup screens.
+
+Our next step should be designing the modifier relevance database, starting with how a selected skill determines:
+
+Recommended weapon types.
+Important offensive modifiers.
+Irrelevant modifiers.
+Exceptional modifiers that override our normal loot filtering rules.
+Beginner-friendly explanations.
+
+That will become the foundation connecting your character setup to the loot evaluation system.
+
+And we'll continue working out the logic before writing code.
+
+/////////////////////////////////////////////////////////////
+
+for skill selection lets go with your recommendation c
+
+///////////////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ Option C: Recommended Skills + Search is locked in!
+
+This gives beginners helpful guidance without restricting their ability to experiment with different builds.
+
+✅ How Skill Selection Will Work
+Step 2: Choose Your Primary Skill
+
+After selecting a class, players will see:
+
+1. Recommended Skills
+
+Display skills commonly associated with their chosen class.
+Show each skill's icon and name.
+Include a short, beginner-friendly description.
+Highlight the skill's primary damage type and mechanics.
+
+2. Search All Skills
+
+Searchable list of available PoE 2 skills.
+Players can choose skills outside their class's typical playstyle.
+No unnecessary class restrictions.
+
+3. Skill Information
+
+Selecting a skill displays:
+
+Damage type: Physical, Fire, Cold, Lightning, Chaos, etc.
+Skill type: Attack, Spell, Minion, etc.
+Playstyle: A simple explanation of how the skill works.
+Weapon compatibility: Which weapons are required or recommended.
+✅ Updated Character Setup Flow
+Step	Screen	Purpose
+1	Character Creation	Choose name and class
+2	Skill Selection	Recommended skills + searchable list
+3	Weapon Selection	Guided recommendations with weapon icons
+4	Campaign Progression	Select act and optional level
+5	Build Summary	Explain important modifiers
+6	Start Loot Guide	Begin evaluating items
+One Important Detail
+
+We should distinguish between skills a character can eventually use and skills available at their current progression.
+
+For example, we shouldn't recommend a skill to someone in Act 1 without explaining that they may need to progress further to unlock it.
+
+We can handle this through skill availability information in our database.
+
+🎯 Next: Modifier Relevance Database
+
+I think we've now made enough decisions about character setup.
+
+Rather than continuing with more setup questions, our next design task should be defining how the website connects:
+
+Selected Skill → Recommended Weapons → Relevant Modifiers → Loot Recommendations
+
+We'll start by designing the underlying data structure, including:
+
+Skill definitions: Damage types, mechanics, weapon requirements, and recommended weapons.
+Modifier definitions: Which skill mechanics each modifier benefits.
+Relevance rules: How primary and secondary skills influence modifier priorities.
+Exception rules: Which valuable modifiers override our normal magic/rare item thresholds.
+Explanations: Why a modifier matters, written for beginners.
+
+We'll also separate verified game mechanics from our own recommendation priorities so the system is easier to update.
+
+Our next step is to design this data structure using a few representative skills before expanding it to the full PoE 2 skill database. That will let us catch problems with the logic before writing the implementation.
+
+////////////////////////////////////////////////////////////////////////////
+
+work through spark as an example
+
+///////////////////////////////////////////////////////////////////
+
+Matt, let's use Spark on a Sorceress to work through the entire system, from character creation to deciding whether an item is worth keeping.
+
+I want to accomplish three things:
+
+Identify exactly which modifiers benefit Spark.
+Determine how the website should evaluate those modifiers.
+Find weaknesses in our logic before we start coding.
+
+The important distinction is that we're designing a campaign loot assistant, not a build optimizer.
+
+1. Understanding Spark
+
+First, we need to establish what Spark actually does.
+
+According to the PoE 2 Wiki, Spark has these properties:
+
+Property	Value
+Skill	Spark
+Skill type	Spell
+Damage type	Lightning
+Mechanics	Projectile, Duration
+Cast time	0.70 seconds
+Primary attribute	Intelligence
+Weapon attack required	No
+
+Spark launches lightning projectiles that move around until they hit enemies or expire. It also has a Cold Infusion interaction that can introduce cold damage.
+
+What does this tell our website?
+
+Spark is a spell, not an attack.
+
+Therefore:
+
+Spell damage is relevant.
+Lightning damage is relevant.
+Cast speed is relevant.
+Weapon physical attack damage is generally irrelevant.
+Weapon attack speed is generally irrelevant.
+
+We can determine these relationships automatically using Spark's skill properties.
+
+2. Character Setup
+
+Imagine someone opens your website for the first time.
+
+They create this character:
+
+Setting	Selection
+Character name	LightningLady
+Class	Sorceress
+Primary skill	Spark
+Weapon	Wand
+Campaign	Act 1
+Character level	12
+
+Once they select Spark, the website automatically identifies its offensive priorities.
+
+Guided Weapon Selection
+
+We could display three selectable weapon cards:
+
+⭐ Wand: Recommended
+
+A natural spellcasting option. Look for modifiers that improve spells, lightning damage, or cast speed.
+
+⭐ Staff: Recommended
+
+Another spellcasting option. Compare its spell-related bonuses against other available equipment.
+
+✓ Sceptre: Situational
+
+May support particular setups, but isn't automatically the best option for Spark.
+
+We should validate specific weapon-base recommendations and their available modifiers before implementing the final cards.
+
+Design decision: Weapon recommendations come from the selected skill's mechanics, not simply the character's class.
+
+3. Spark's Modifier Relevance Database
+
+This is the most important part.
+
+I suggest separating modifiers into four categories.
+
+⭐ Category 1: High Priority
+
+These are modifiers that directly improve Spark's primary function.
+
+Modifier	Why it's useful
++Levels to relevant Spell Skills	Can increase Spark's base damage
+Increased Spell Damage	Improves Spark's spell damage
+Increased Lightning Damage	Improves Spark's lightning damage
+Increased Cast Speed	Allows Spark to be cast more frequently
+Increased Elemental Damage	Improves applicable elemental damage
+
+These are all strong candidates for our beginner-friendly recommendations.
+
+However, we shouldn't assume they provide equal improvements.
+
+For example, +2 to spell skill levels and 20% increased spell damage aren't necessarily equivalent.
+
+✓ Category 2: Useful Secondary Modifiers
+
+These can benefit Spark but aren't necessarily our first priorities.
+
+Modifier	Why it's useful
+Critical Strike Chance for Spells	Increases the frequency of critical spell hits
+Critical Damage Bonus	Improves damage from critical hits
+Projectile Speed	Changes how quickly Spark's projectiles travel
+Skill Effect Duration	Allows projectiles to persist longer
+Mana Regeneration	Helps sustain repeated casting
+
+Projectile speed and duration are particularly interesting because they influence Spark's projectile behaviour.
+
+Potential problem: These modifiers might be more valuable than our basic priorities suggest.
+
+We should avoid automatically classifying them as weak just because they don't directly increase the displayed damage number.
+
+⚪ Category 3: Conditional Modifiers
+
+These require additional information.
+
+Examples include:
+
+Increased Cold Damage
+Increased Shock effectiveness
+Increased Critical Damage
+Increased Mana
+Increased Energy Shield
+
+Cold damage is particularly interesting because Spark can consume Cold Infusion to produce cold and lightning projectiles.
+
+Our system shouldn't automatically classify cold damage as completely irrelevant.
+
+Instead, it should recognize that cold damage may matter if the player is using that mechanic.
+
+❌ Category 4: Generally Irrelevant
+
+For a conventional Spark spellcasting setup:
+
+Increased Physical Attack Damage
+Increased Attack Speed
+Added Physical Damage to Attacks
+Accuracy Rating
+Melee Damage
+
+These don't directly improve Spark's normal spell hits.
+
+This gives us a reliable foundation for filtering equipment.
+
+4. Translating Relevance Into Loot Decisions
+
+Now let's test our system.
+
+Remember our agreed rules:
+
+Magic items generally need one important modifier.
+Rare items generally need two.
+Exceptional modifiers can override those requirements.
+No crafting evaluation.
+No equipment stat entry.
+Example A: Rare Wand
+
+A player finds a wand with:
+
++45% Increased Spell Damage
++18% Increased Cast Speed
++20 Maximum Mana
+
+Our system recognizes:
+
+Modifier	Relevance
+Spell Damage	⭐ High
+Cast Speed	⭐ High
+Maximum Mana	✓ Useful
+
+Recommendation: 🟢 WORTH COMPARING
+
+The wand has two high-priority offensive modifiers.
+
+The website explains why they're useful and tells the player to compare it against their current weapon.
+
+Example B: Rare Wand
+
+Another wand has:
+
++2 to Level of Spell Skills
++20 Maximum Mana
+An irrelevant modifier
+
+Our basic two-modifier rule might reject this item.
+
+But that would be a problem.
+
++2 to relevant spell skills could be extremely valuable.
+
+Therefore, we introduce an exception:
+
+Recommendation: 🟢 WORTH COMPARING
+
+Explanation:
+
+This wand increases the level of your spell skills. That can significantly improve Spark, even if its other modifiers aren't particularly useful.
+
+This demonstrates why our flexible filtering approach matters.
+
+Example C: Rare Gloves
+
+The player finds gloves with:
+
++55 Maximum Life
++22% Fire Resistance
++18% Cold Resistance
+
+Spark doesn't directly benefit from these modifiers offensively.
+
+However, they're useful for surviving the campaign.
+
+Recommendation: 🟢 WORTH COMPARING
+
+Our defensive priorities operate independently of offensive relevance.
+
+Example D: Rare Gloves
+
+Another pair has:
+
++35 Accuracy Rating
++12 Strength
++20 Armour
+
+For our example Spark character:
+
+Accuracy doesn't improve Spark's spell hits.
+Strength might help meet equipment requirements.
+Armour provides some defence.
+
+Recommendation: 🔴 LOW PRIORITY
+
+The website explains that these gloves don't contain enough clearly valuable modifiers to justify spending time comparing them.
+
+However, it shouldn't confidently claim they are worse than the player's equipped gloves.
+
+5. A Problem With Modifier Counting
+
+Here's something I think we should address before implementing the database.
+
+Consider these two hypothetical wands.
+
+Wand A
+
++2 to Spell Skills
+
+Wand B
+
++12% Spell Damage
++8% Cast Speed
++10 Maximum Mana
+
+Our current system sees:
+
+Wand A: One important modifier.
+Wand B: Two important modifiers and one useful modifier.
+
+Without exceptions, Wand B passes while Wand A fails.
+
+That isn't necessarily a good outcome.
+
+My Proposed Solution
+
+Rather than relying entirely on modifier counts, we could give certain modifiers special importance.
+
+For example:
+
+Modifier classification	Evaluation behaviour
+Exceptional	Can trigger comparison by itself
+High priority	Counts toward the normal threshold
+Useful	Supports a recommendation
+Conditional	Depends on known build mechanics
+Irrelevant	Doesn't count
+
+This avoids needing a complicated numerical scoring system.
+
+It also lets us keep the quick evaluation extremely simple.
+
+6. What the Beginner Actually Sees
+
+We don't need to show players all this underlying logic.
+
+Imagine they select Rare Wand.
+
+The website displays:
+
+🔍 What to Look For
+
+⭐ Most Important
+
++Levels to Spell Skills
+Increased Spell Damage
+Increased Lightning Damage
+Increased Cast Speed
+
+✓ Also Useful
+
+Maximum Mana
+Mana Regeneration
+Critical Strike Chance for Spells
+
+❌ Usually Ignore
+
+Physical Attack Damage
+Attack Speed
+Accuracy Rating
+
+Then asks:
+
+Does your wand have at least two important modifiers?
+
+Yes → Compare with equipped wand.
+No → Check whether it has an exceptional modifier.
+
+We could combine that exception check into the same screen to avoid unnecessary clicks.
+
+The detailed evaluation would remain optional.
+
+7. How This Becomes a Reusable Database
+
+I wouldn't create a completely separate list of modifiers for every skill.
+
+Instead, I would separate the information into three connected systems.
+
+Skill Database
+
+Spark would have properties such as:
+
+Spell
+Lightning
+Projectile
+Duration
+Intelligence
+Modifier Database
+
+Each modifier would define which mechanics it affects.
+
+For example:
+
+Increased Spell Damage
+
+Applies to: Spell damage
+Does not directly improve: Weapon attack damage
+
+Increased Lightning Damage
+
+Applies to: Lightning damage
+Does not directly improve: Physical damage
+Relevance Engine
+
+The website compares the skill's properties against the modifier's properties.
+
+For Spark:
+
+Spell + Lightning + Projectile + Duration
+
+The engine can identify matching modifiers automatically.
+
+This is much more scalable than manually writing every modifier recommendation for every skill.
+
+We would still need skill-specific exceptions for unusual mechanics.
+
+8. What We've Learned From Spark
+
+I think this example confirms that our overall approach can work.
+
+But we've also identified several important design requirements:
+
+Modifier relevance isn't binary. Some modifiers are useful only under certain conditions.
+Modifier count alone isn't sufficient. Exceptional modifiers need overrides.
+Defensive relevance must remain independent of offensive relevance.
+Skill tags provide a foundation, but don't explain every mechanic.
+The player should see simple recommendations, not complicated calculations.
+
+We should also keep the database versioned because PoE 2 mechanics can change between patches.
+
+🎯 One Decision I Think We Should Make Now
+
+We've established that +Levels to relevant Spell Skills can be exceptionally valuable.
+
+But what about modifiers such as spell damage and cast speed?
+
+I see two approaches.
+
+A. Exceptional Modifier List
+
+Only certain modifiers bypass the normal two-modifier requirement.
+
+For Spark, examples might include:
+
++Levels to relevant Spell Skills
+Particularly strong spell damage rolls
+Particularly strong cast speed rolls
+
+This would require us to define what qualifies as a strong roll.
+
+B. Exceptional Modifier Types
+
+Certain modifier types automatically trigger a comparison regardless of their numerical value.
+
+For Spark, +Levels to relevant Spell Skills might qualify, while ordinary spell damage and cast speed would still follow our normal filtering rules.
+
+My recommendation is B for the first version.
+
+It's easier to implement, doesn't require players to enter modifier values, and fits our campaign-focused design.
+
+We can make the rules more precise later if testing shows too many unnecessary comparisons.
+
+Would you prefer A or B?
+
+//////////////////////////////////////////////////////////////////////////
+
+B
+
+//////////////////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ Option B: Exceptional Modifier Types is locked in!
+
+This keeps our loot evaluation fast without requiring beginners to understand modifier tiers or enter numerical values.
+
+✅ How Exceptional Modifiers Will Work
+
+Certain modifier types will automatically make an item worth comparing, even if it doesn't meet our normal modifier-count requirement.
+
+Example: Spark Sorceress
+Modifier	Classification	Overrides normal rules?
++Levels to relevant Spell Skills	⭐ Exceptional	✅ Yes
+Increased Spell Damage	High Priority	❌ No
+Increased Lightning Damage	High Priority	❌ No
+Increased Cast Speed	High Priority	❌ No
+Maximum Mana	Useful	❌ No
+Physical Attack Damage	Irrelevant	❌ No
+
+These are our initial design classifications, not claims that every roll has equal value.
+
+Example: Rare Wand
+
+Modifiers:
+
++1 to Level of Spell Skills
++15 Maximum Mana
+One irrelevant modifier
+
+🟢 WORTH COMPARING
+
+Even though the wand only has one exceptional modifier, it passes our evaluation.
+
+The website explains:
+
+This wand increases the level of your spell skills, potentially improving Spark's damage. Compare it against your current weapon before selling.
+
+✅ Our Evaluation Logic
+
+We'll use this decision order:
+
+Does the item have an exceptional modifier relevant to the build?
+Yes → Worth comparing.
+Does it meet the normal modifier threshold?
+Magic: At least one important modifier.
+Rare: At least two important modifiers.
+Does it have useful defensive properties?
+Include those in the evaluation.
+Does it fail all checks?
+Recommend selling unless it qualifies for our limited salvage exceptions.
+
+Importantly, an exceptional modifier must actually benefit the player's selected skill.
+
+For example, +Levels to Minion Skills shouldn't automatically qualify for a character using only Spark.
+
+🎯 Next Design Challenge: Multiple Skills
+
+We've established how Spark works individually.
+
+Now imagine our Sorceress also uses Flame Wall.
+
+The website needs to recognize that Flame Wall introduces additional mechanics without treating every fire-related modifier as equally important as Spark's lightning modifiers.
+
+I recommend the following:
+
+Primary skill: Spark
+
+Lightning damage: High priority
+Spell damage: High priority
+Cast speed: High priority
+
+Additional skill: Flame Wall
+
+Fire damage: Conditional
+Skill duration: Potentially useful
+Relevant skill levels: Potentially useful
+My Recommendation
+
+Primary skills should determine the main offensive priorities. Additional skills should expand the list of potentially useful modifiers without automatically giving them equal importance.
+
+This would help us avoid recommending equipment that significantly improves a secondary skill but does little for the player's primary damage source.
+
+One exception: if an additional skill directly enhances the primary skill, we should recognize that interaction rather than evaluating the skills independently.
+
+Next Decision
+
+Should additional skills:
+
+A. Only introduce secondary modifier recommendations, never exceptional modifiers.
+
+B. Introduce exceptional modifiers when they directly enhance the primary skill.
+
+My recommendation is B. It gives us the flexibility to recognize important skill interactions without making the beginner's loot checklist unnecessarily complicated.
+
+/////////////////////////////////////////////////////////////////////
+
+B
+
+////////////////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ Option B: Secondary Skills Can Introduce Exceptional Modifiers is locked in!
+
+This gives us more accurate recommendations without making the website complicated for beginners.
+
+✅ How Multiple Skills Will Work
+
+Let's continue with our Spark Sorceress.
+
+Character Setup:
+
+Class: Sorceress
+Primary Skill: Spark
+Secondary Skill: Flame Wall
+Weapon: Wand
+
+Our modifier relevance system will consider three things:
+
+Modifiers that directly improve Spark.
+Modifiers that improve Flame Wall.
+Modifiers that improve the interaction between both skills.
+Proposed Modifier Priorities
+Modifier	Priority	Reason
++Levels to Spell Skills	⭐ Exceptional	Can benefit both skills
+Increased Lightning Damage	High	Improves Spark
+Increased Spell Damage	High	Improves applicable spell damage
+Increased Cast Speed	High	Supports repeated spellcasting
+Increased Fire Damage	Conditional	Benefits relevant fire damage
+Increased Skill Duration	Conditional	May benefit skill interactions
+Physical Attack Damage	Irrelevant	Doesn't directly improve either spell
+
+These are initial classifications. We'll validate specific skill interactions before assigning final priorities.
+
+An Important Safeguard
+
+Secondary skills should only introduce exceptional modifiers when they meaningfully support the primary skill.
+
+For example:
+
+A secondary skill that significantly improves Spark's damage could introduce an exceptional modifier.
+A utility skill used occasionally shouldn't make every modifier associated with it exceptional.
+
+This prevents our website from recommending too many mediocre items.
+
+✅ Our Modifier Relevance System Now Has Five Categories
+Category	Meaning
+⭐ Exceptional	Worth comparing even without other useful modifiers
+🟢 High	Strongly benefits the primary skill
+🔵 Useful	Provides a meaningful secondary benefit
+🟡 Conditional	Depends on additional mechanics or build choices
+⚪ Irrelevant	Doesn't meaningfully benefit the current setup
+
+These categories will power both the quick evaluation and the optional detailed analysis.
+
+🎯 Next Design Challenge: Defensive Equipment
+
+We've established how to evaluate offensive modifiers, but there's one issue we should resolve before designing the database.
+
+Consider a Spark Sorceress finding rare gloves with:
+
++55 Maximum Life
++20% Fire Resistance
++15% Cold Resistance
+
+We already agreed these are useful defensive modifiers.
+
+However, should they count toward the same two-modifier requirement as offensive modifiers?
+
+Option A: Combined Modifier Count
+
+Any two high-priority modifiers qualify.
+
+For example:
+
+Maximum Life + Fire Resistance = Worth comparing.
+Spell Damage + Maximum Life = Worth comparing.
+
+Advantage: Simple and fast.
+
+Option B: Equipment-Specific Modifier Count
+
+The website considers the equipment slot.
+
+For example:
+
+Gloves, Boots, Helmets, Chest Armour
+
+Prioritize defensive modifiers.
+Include relevant offensive modifiers where available.
+
+Weapons
+
+Prioritize offensive modifiers.
+Consider useful secondary properties.
+
+Rings and Amulets
+
+Consider both offensive and defensive modifiers.
+
+Advantage: More accurate recommendations without requiring additional player input.
+
+⭐ My Recommendation: B
+
+This is particularly important because a good pair of defensive gloves shouldn't be rejected simply because it doesn't improve Spark's damage.
+
+It also lets us tailor the beginner's checklist to the equipment they're examining.
+
+Would you prefer A or B?
+
+////////////////////////////////////////////////////////////////////////////////
+
+B
+
+//////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ Option B: Equipment-Specific Modifier Evaluation is locked in!
+
+This means our website will evaluate items differently depending on their equipment slot, while still considering the player's selected skills.
+
+1. Equipment-Specific Priorities
+
+Here's how I suggest organizing our evaluation system.
+
+Equipment	Primary Focus	Secondary Focus
+Helmet	Life, resistances	Relevant offensive modifiers
+Chest Armour	Life, resistances, defences	Build-specific bonuses
+Gloves	Life, resistances	Relevant offensive modifiers
+Boots	Movement speed, life, resistances	Other useful modifiers
+Belt	Life, resistances	Attributes and utility
+Rings	Life, resistances	Relevant offensive modifiers
+Amulet	Relevant skill levels, life, resistances	Offensive modifiers
+Weapons	Relevant offensive modifiers	Useful secondary properties
+Off-hand	Skill-compatible offensive or defensive bonuses	Utility
+
+These are our proposed campaign priorities, not fixed rules for every build.
+
+2. Example: Spark Sorceress
+
+Let's evaluate three items.
+
+Rare Gloves
++55 Maximum Life
++22% Fire Resistance
++18% Cold Resistance
+
+🟢 WORTH COMPARING
+
+Three important defensive modifiers.
+
+Rare Wand
++45% Spell Damage
++18% Cast Speed
++20 Maximum Mana
+
+🟢 WORTH COMPARING
+
+Two important offensive modifiers.
+
+Rare Boots
++25% Movement Speed
++15 Maximum Life
+One irrelevant modifier
+
+🟢 WORTH COMPARING
+
+Movement speed receives exceptional consideration on boots, so the item doesn't need two high-priority modifiers.
+
+Notice that the player never needs to enter their current equipment stats.
+
+3. An Important Improvement
+
+I think we should avoid applying the exact same threshold to every equipment slot.
+
+For example:
+
+Weapons: Offensive modifiers determine whether an item is worth comparing.
+
+Armour: Defensive modifiers determine whether an item is worth comparing.
+
+Jewellery: Both offensive and defensive modifiers matter.
+
+Boots: Movement speed can override the normal requirements.
+
+This keeps our system flexible without making it complicated for beginners.
+
+4. Updated Evaluation Process
+
+When a player finds an item, our website will:
+
+Identify its equipment slot.
+Identify its rarity.
+Load the appropriate modifier priorities.
+Adjust offensive relevance using their selected skills.
+Check for exceptional modifiers.
+Apply our one-modifier/two-modifier filtering rules.
+Recommend comparing, selling, or salvaging.
+
+All of this happens behind the scenes.
+
+🎯 Next Design Challenge: Armour, Evasion, and Energy Shield
+
+This is particularly important for your website because you've already worked extensively with armour and evasion values.
+
+Consider a Spark Sorceress who finds two chest pieces.
+
+Chest A
+
+150 Armour
++60 Maximum Life
++20% Fire Resistance
+
+Chest B
+
+150 Energy Shield
++45 Maximum Life
++20% Fire Resistance
+
+Without tracking equipped equipment or passive skills, we cannot reliably determine which is better.
+
+We have three options:
+
+A. Treat All Defence Types Equally
+
+Armour, Evasion, and Energy Shield receive equal consideration.
+
+Simple, but potentially misleading.
+
+B. Recommend Defences Based on Class
+
+For example:
+
+Sorceress: Energy Shield
+Warrior: Armour
+Ranger: Evasion
+
+Simple, but could incorrectly evaluate unconventional builds.
+
+C. Ask for Defensive Preference During Setup
+
+During character creation, show three selectable cards:
+
+🛡️ Armour: Reduces physical hit damage.
+💨 Evasion: Provides a chance to avoid attacks.
+🔮 Energy Shield: Provides an additional protective pool.
+
+Players can select one or more.
+
+We wouldn't ask for numerical equipment values.
+
+⭐ My Recommendation: C
+
+It adds one simple selection during setup and gives our system much better information.
+
+However, I would make the selection changeable at any time, since beginners may switch equipment types throughout the campaign.
+
+Would you prefer A, B, or C?
+
+///////////////////////////////////////////////////////
+
+Lets do B with the ability to change at any time
+
+//////////////////////////////////////////////
+
+Perfect, Matt! ✅ Option B: Class-Based Defensive Recommendations, with Manual Override, is locked in!
+
+This keeps character setup simple while allowing players to experiment with different equipment.
+
+✅ How Defensive Preferences Will Work
+
+When someone creates a character, the website automatically recommends a defensive style based on their class.
+
+Class	Default Defensive Preference
+Warrior	🛡️ Armour
+Sorceress	🔮 Energy Shield
+Ranger	💨 Evasion
+Monk	💨 Evasion / 🔮 Energy Shield
+Mercenary	🛡️ Armour / 💨 Evasion
+Witch	🔮 Energy Shield
+Huntress	💨 Evasion
+Druid	🛡️ Armour
+
+These are suggested starting preferences, not restrictions. We'll maintain the class mappings as the game evolves.
+
+1. How Players Change Their Preference
+
+Inside their character profile, we'll include:
+
+Defensive Preference
+
+Your class typically benefits from Energy Shield equipment.
+
+Currently selected: 🔮 Energy Shield
+
+Change Preference:
+
+🛡️ Armour
+💨 Evasion
+🔮 Energy Shield
+🛡️💨 Armour / Evasion
+🛡️🔮 Armour / Energy Shield
+💨🔮 Evasion / Energy Shield
+
+Players can change their selection whenever they want.
+
+No equipment stats or additional setup questions required.
+
+2. How This Affects Loot Evaluation
+
+Let's use our Spark Sorceress.
+
+Defensive Preference: Energy Shield
+
+She finds two rare chest pieces.
+
+Chest A
+150 Armour
++60 Maximum Life
++20% Fire Resistance
+Chest B
+150 Energy Shield
++45 Maximum Life
++20% Fire Resistance
+
+Both have useful defensive modifiers.
+
+However, Chest B matches her preferred defensive type.
+
+Our website would display:
+
+Chest A: 🟢 WORTH COMPARING
+
+Good life and resistance modifiers, but the base defence doesn't match your preferred type.
+
+Chest B: 🟢 WORTH COMPARING
+
+Good life and resistance modifiers, and the base defence matches your preference.
+
+Important: We won't automatically declare Chest B better. The player still needs to compare the equipment.
+
+3. An Important Rule
+
+Defensive preference should influence recommendations, not automatically reject equipment.
+
+A beginner shouldn't be told to sell excellent Armour gloves simply because they're playing a Sorceress.
+
+Life and resistances can still make those gloves useful.
+
+This prevents our class-based recommendations from becoming overly restrictive.
+
+✅ Updated Design Decisions
+
+We now have:
+
+Beginner-friendly character setup.
+Recommended skills with searchable alternatives.
+Guided weapon selection.
+Automatic skill roles.
+Build-specific offensive modifiers.
+Class-based defensive recommendations.
+Defensive preferences changeable at any time.
+Equipment-specific modifier evaluation.
+Exceptional modifier overrides.
+Quick evaluation with optional detailed analysis.
+No equipment stat tracking.
+No crafting recommendations.
+Minimal town interaction.
+Multiple character profiles.
+Saved campaign progression.
+🎯 Next Design Challenge: Base Defence vs. Modifiers
+
+There's one final issue I'd like us to resolve before building the modifier relevance data structure.
+
+Consider two rare Energy Shield helmets.
+
+Helmet A
+
+120 Energy Shield
++50 Maximum Life
++20% Fire Resistance
+
+Helmet B
+
+200 Energy Shield
++15 Maximum Life
+No resistances
+
+Helmet B has considerably more Energy Shield, but Helmet A has better additional modifiers.
+
+A. Prioritize Modifiers
+
+Evaluate life and resistances first. Base defence is secondary.
+
+B. Treat Base Defence as an Important Modifier
+
+A strong defensive base can count toward the item's usefulness, even without good additional modifiers.
+
+C. Use a Hybrid Approach
+
+Life and resistances remain important, but matching the player's preferred defence type gives an item additional consideration.
+
+This wouldn't require entering numerical defence values.
+
+⭐ My Recommendation: C
+
+It recognizes that base defences matter without forcing beginners to compare armour, evasion, or Energy Shield numbers.
+
+Would you prefer A, B, or C?
+
+////////////////////////////////////////////////////
+
+for the campaign we should automatically declare chest b better because a sorceress who uses strength is destinted to fail unless you know alot more about the game.
+
+///////////////////////////////////////////////////
+
+I agree with the direction you're taking, Matt. For a first-time player running through the campaign, we should prioritize straightforward, class-appropriate equipment rather than complicated hybrid builds.
+
+But I'd make one important distinction: we should strongly recommend Chest B because it matches the Sorceress's defensive preference, not automatically assume it's mathematically superior.
+
+✅ Updated Rule: Class-Based Defence Priority
+
+For our Spark Sorceress:
+
+Chest A
+120 Armour
++50 Maximum Life
++20% Fire Resistance
+Chest B
+200 Energy Shield
++15 Maximum Life
+No resistances
+
+Our website would display:
+
+⭐ RECOMMENDED: CHEST B
+
+✅ Matches your Energy Shield defensive preference.
+✅ Provides a larger pool of your preferred defence.
+✅ Supports the straightforward spellcaster setup we're encouraging.
+
+Chest A: Not Recommended
+
+⚠️ Armour doesn't match your selected defensive preference.
+✅ Maximum Life and Fire Resistance are still useful.
+
+Why I wouldn't completely ignore Chest A
+
+There's a distinction between Armour and Strength.
+
+Armour reduces physical hit damage.
+Strength is an attribute used for certain equipment and skill requirements.
+Wearing Armour doesn't necessarily mean a Sorceress is investing heavily in Strength.
+
+Also, Energy Shield doesn't replace the need for life and resistances.
+
+We don't want to accidentally teach beginners that resistance modifiers are unimportant.
+
+My Proposed Final Rule
+
+For campaign equipment, use this priority order:
+
+Preferred defence type: Strongly favour equipment matching the character's defensive preference.
+Exceptional defensive modifiers: Life and resistances remain valuable.
+Other defence types: Generally discourage them for beginners.
+Manual preference changes: Allow players to switch to Armour, Evasion, Energy Shield, or hybrids whenever they want.
+One safeguard
+
+If an item provides an important resistance the player desperately needs, we shouldn't confidently call the alternative better without knowing their resistance totals.
+
+Since we've agreed not to track equipment stats, the website can say:
+
+⭐ Recommended for your build: Chest B
+
+Rather than:
+
+Chest B is definitely stronger.
+
+That preserves your beginner-friendly approach without giving misleading advice.
+
+✅ Design Decision Locked In
+
+Class-based defensive preference will carry substantial weight in campaign loot recommendations.
+
+For our default Spark Sorceress, Energy Shield equipment will generally be recommended over Armour equipment, even when the Armour item has attractive modifiers.
+
+Players can override that preference at any time.
+
+This also gives us a useful principle for the rest of the website:
+
+We're not trying to identify the mathematically perfect item. We're helping beginners make sensible equipment choices quickly.
+
+////////////////////////////////////////////////////////////////
+
+good, for base defence vs modifiers we want a hybrid approach
+
+////////////////////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ Option C: Hybrid Base Defence and Modifier Evaluation is locked in!
+
+This fits our campaign-focused approach. We'll strongly favour equipment that matches the player's defensive preference while still recognizing valuable modifiers.
+
+✅ Final Defensive Evaluation Rules
+
+We'll evaluate defensive equipment using three priorities:
+
+Priority	Factor	Importance
+⭐ 1	Preferred Defence Type	Very High
+⭐ 2	Life and Resistances	High
+✓ 3	Base Defence Value	Moderate to High
+Example: Spark Sorceress
+
+Preferred Defence: Energy Shield
+
+Chest A
+
+120 Armour
++50 Maximum Life
++20% Fire Resistance
+
+Chest B
+
+200 Energy Shield
++15 Maximum Life
+
+Our recommendation: ⭐ Chest B
+
+Chest B matches the character's preferred defensive style.
+
+However, we'll include a short warning:
+
+Chest A provides more life and fire resistance. If you're struggling to survive or need fire resistance, consider those benefits before switching.
+
+This is a build-guided recommendation, not a definitive calculation of which chest provides more survivability.
+
+✅ Important Rules for Our Hybrid System
+
+1. Preferred defence is a strong advantage.
+
+For a beginner Sorceress, Energy Shield equipment receives priority over Armour equipment by default.
+
+2. Base defence alone can make an item worth checking.
+
+An Energy Shield chest with few useful modifiers shouldn't automatically be discarded.
+
+3. Life and resistances still matter.
+
+They can make an otherwise mediocre item worth comparing.
+
+4. No numerical defence entry required.
+
+The player won't need to enter Armour, Evasion, or Energy Shield values during quick evaluation.
+
+5. Defensive preferences remain changeable.
+
+If the player switches to an Armour/Evasion setup, the website immediately adjusts its recommendations.
+
+🎯 Next Design Challenge: Item Rarity vs. Base Defence
+
+Now we need to resolve an interesting situation.
+
+Imagine our Spark Sorceress finds:
+
+Item A: Magic Energy Shield Chest
+
+200 Energy Shield
++40 Maximum Life
+
+Item B: Rare Energy Shield Chest
+
+100 Energy Shield
++30 Maximum Life
++15% Fire Resistance
++12% Cold Resistance
+
+Both match the player's preferred defence.
+
+Option A: Prioritize Rarity
+
+Rare equipment receives preference because it can have more modifiers.
+
+Option B: Ignore Rarity When Comparing Quality
+
+Evaluate the item's actual defensive properties and useful modifiers.
+
+A magic item can be better than a rare item.
+
+Option C: Hybrid
+
+Use rarity to determine which items deserve inspection, but evaluate actual usefulness independently.
+
+For example:
+
+Magic items generally need one important modifier.
+Rare items generally need two.
+Once an item qualifies, rarity doesn't automatically make it better.
+⭐ My Recommendation: C
+
+This preserves our existing quick-filter rules while teaching beginners an important lesson:
+
+A rare item isn't automatically better than a magic item.
+
+It also avoids encouraging players to keep equipment simply because it's yellow.
+
+Would you prefer A, B, or C?
+
+/////////////////////////////////////////////////////
+
+C
+
+/////////////////////////////////////////////////////
+
+Perfect, Matt! ✅ Option C: Hybrid Rarity and Base Defence Evaluation is locked in!
+
+This reinforces one of our most important principles:
+
+An item's rarity determines how we initially filter it, but its actual usefulness determines whether it's worth keeping.
+
+✅ Final Item Rarity Rules
+Rarity	Quick Evaluation Requirement
+⚪ Normal	Generally ignore unless a specific exception applies
+🔵 Magic	At least 1 important modifier
+🟡 Rare	At least 2 important modifiers
+🟠 Unique	Evaluate through our unique lookup system
+
+Exceptional modifiers and strong preferred base defences can override these thresholds.
+
+Example: Spark Sorceress
+
+Item A: Magic Energy Shield Chest
+
+200 Energy Shield
++40 Maximum Life
+
+Item B: Rare Energy Shield Chest
+
+100 Energy Shield
++30 Maximum Life
++15% Fire Resistance
++12% Cold Resistance
+
+Both pass our initial evaluation.
+
+Our recommendation: Compare both.
+
+Item A has substantially more Energy Shield.
+Item B provides additional elemental resistances.
+Neither automatically wins because of rarity.
+
+Without knowing the player's current resistances, we shouldn't confidently declare one better.
+
+✅ Our Evaluation System Is Nearly Complete
+
+We've now established five factors that influence recommendations:
+
+Skill relevance: Does the modifier benefit the player's selected skills?
+Equipment slot: Is the modifier useful on this type of equipment?
+Defensive preference: Does the equipment match the character's preferred defence?
+Exceptional modifiers: Does the item contain something valuable enough to override normal filtering?
+Rarity: Does the item meet its initial inspection threshold?
+
+Importantly, we can evaluate these without requiring players to enter their equipped item statistics.
+
+🎯 Next: Designing the Actual Modifier Database
+
+I think we've reached the point where we should stop adding evaluation rules and organize everything we've decided.
+
+I suggest creating four connected JavaScript data structures:
+
+Database	Responsibility
+skillData	Skill mechanics, damage types, recommended weapons
+modifierData	Modifier properties, relevance conditions, explanations
+equipmentRules	Equipment-specific priorities and filtering thresholds
+classDefaults	Recommended defensive preferences
+
+Our relevance engine would combine these automatically.
+
+One Important Design Principle
+
+We shouldn't manually assign every modifier to every skill.
+
+Instead, skills and modifiers should share properties.
+
+For example:
+
+Spark
+
+Spell
+Lightning
+Projectile
+Duration
+
+Increased Spell Damage
+
+Benefits: Spell damage
+
+Increased Lightning Damage
+
+Benefits: Lightning damage
+
+The website identifies the relationships automatically.
+
+We can then add exceptions for unusual skill mechanics.
+
+My Recommendation
+
+Let's design these four data structures using Spark as our test case before expanding to other skills.
+
+We'll first establish the exact fields each structure needs, then test whether they produce the recommendations we've agreed on.
+
+That should expose any remaining logic problems before we begin rewriting your website.
+
+/////////////////////////////////////////////////////////
+
+Define the four data structures
+
+//////////////////////////////////////////////////////////
+
+
