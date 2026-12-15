@@ -1,37 +1,645 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My Offline Practice Projects</title>
-    <style>
-      body {
-        font-family: system-ui, sans-serif;
-        max-width: 600px;
-        margin: 2rem auto;
-        padding: 0 1rem;
-      }
-      li {
-        margin: 0.75rem 0;
-      }
-      a {
-        color: #0969da;
-        text-decoration: none;
-        font-weight: 500;
-      }
-      a:hover {
-        text-decoration: underline;
-      }
-    </style>
-  </head>
-  <body>
-    <h1>My Practice Projects</h1>
-    <ul>
-      <li>
-        <a href="./learningNodes/masterinjavascript/Chapter4/game14-Done/"
-          >Reaction Time Test</a
-        >
-      </li>
-    </ul>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090b0d">
+<title>Matt Salvadori | Project Terminal</title>
+<style>
+:root {
+  --bg: #090b0d;
+  --panel: #111417;
+  --raised: #1a1a19;
+  --border: #30302e;
+  --text: #e8e9e7;
+  --muted: #929a9f;
+  --accent: #c65a3d;
+  --gold: #eab308;
+  --green: #86efac;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  line-height: 1.55;
+}
+
+a { color: inherit; text-decoration: none; }
+
+a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+.shell {
+  max-width: 1160px;
+  margin: auto;
+  padding: 0 30px;
+}
+
+/* HEADER */
+header {
+  border-bottom: 1px solid var(--border);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 72px;
+}
+
+.brand {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+
+.brand span { color: var(--accent); }
+
+.brand small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  margin-left: 8px;
+  letter-spacing: .12em;
+}
+
+nav {
+  display: flex;
+  gap: 28px;
+}
+
+nav a {
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  padding: 25px 0;
+  border-bottom: 2px solid transparent;
+}
+
+nav a:hover,
+nav a.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+/* HERO */
+.hero {
+  padding: 88px 0 76px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.hero h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(60px, 11vw, 132px);
+  font-weight: 400;
+  line-height: .91;
+  letter-spacing: -.075em;
+  margin: 24px 0 30px;
+}
+
+.hero h1 em {
+  color: var(--accent);
+  font-style: normal;
+}
+
+.hero-description {
+  max-width: 500px;
+  color: var(--muted);
+  font-size: 15px;
+  margin-bottom: 34px;
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.meta-chip {
+  border: 1px solid var(--border);
+  padding: 8px 13px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.meta-chip strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* SECTION */
+.section {
+  padding: 65px 0 85px;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  color: var(--accent);
+}
+
+.section-heading h2 {
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -.045em;
+  margin: 8px 0 0;
+}
+
+.section-count {
+  color: var(--muted);
+  font-size: 11px;
+  font-family: monospace;
+}
+
+/* PROJECT GRID */
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+  transition: border-color .2s, transform .2s;
+}
+
+.project-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+}
+
+/* PROJECT VISUAL */
+.project-visual {
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(rgba(198,90,61,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(198,90,61,.035) 1px, transparent 1px),
+    #0d1012;
+  background-size: 26px 26px;
+  border-bottom: 1px solid var(--border);
+}
+
+.visual-corner {
+  position: absolute;
+  top: 17px;
+  left: 20px;
+  font-family: monospace;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+
+.visual-bottom {
+  position: absolute;
+  right: 20px;
+  bottom: 16px;
+  color: #666d70;
+  font-size: 9px;
+  font-family: monospace;
+  letter-spacing: .1em;
+}
+
+/* REACTION TEST GRAPHIC */
+.reaction-display {
+  text-align: center;
+}
+
+.reaction-number {
+  font-family: Georgia, serif;
+  font-size: 88px;
+  letter-spacing: -.07em;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.reaction-unit {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .18em;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+/* LOOT HELPER GRAPHIC */
+.loot-display {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.loot-symbol {
+  width: 92px;
+  height: 110px;
+  border: 1px solid #6b4928;
+  background: #1b1711;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.loot-symbol::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid #433422;
+}
+
+.loot-symbol span {
+  font-family: Georgia, serif;
+  font-size: 48px;
+  color: var(--gold);
+}
+
+.loot-data {
+  display: grid;
+  gap: 8px;
+}
+
+.loot-line {
+  width: 100px;
+  height: 5px;
+  background: #38352c;
+}
+
+.loot-line:nth-child(2) {
+  width: 75px;
+  background: #80622b;
+}
+
+.loot-line:nth-child(3) { width: 90px; }
+.loot-line:nth-child(4) { width: 55px; }
+
+/* PROJECT DETAILS */
+.project-body {
+  padding: 25px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.project-index {
+  color: var(--accent);
+  font-family: monospace;
+  font-size: 10px;
+  letter-spacing: .12em;
+  margin-bottom: 10px;
+}
+
+.project-title {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -.035em;
+  margin: 0 0 10px;
+}
+
+.project-description {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.75;
+  margin: 0 0 24px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  margin-bottom: 25px;
+}
+
+.tag {
+  border: 1px solid var(--border);
+  padding: 4px 9px;
+  font-size: 10px;
+  color: #b8bcbf;
+  font-family: monospace;
+}
+
+.project-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 17px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.project-link span:last-child {
+  color: var(--accent);
+  font-size: 20px;
+  transition: transform .2s;
+}
+
+.project-card:hover .project-link span:last-child {
+  transform: translateX(5px);
+}
+
+/* ABOUT */
+.about {
+  border-top: 1px solid var(--border);
+  padding: 55px 0 70px;
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 40px;
+}
+
+.about h2 {
+  font-size: 24px;
+  font-weight: 500;
+  margin: 8px 0;
+}
+
+.about p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.9;
+  margin: 0;
+}
+
+/* FOOTER */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 25px 0;
+}
+
+.footer-inner {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-family: monospace;
+  font-size: 10px;
+  letter-spacing: .06em;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status .dot { background: var(--green); }
+
+/* RESPONSIVE */
+@media (max-width: 650px) {
+  .shell { padding: 0 18px; }
+  .header-inner { min-height: 60px; }
+  nav { gap: 16px; }
+  nav a { font-size: 9px; padding: 20px 0; }
+  .brand small { display: none; }
+  .hero { padding: 65px 0 55px; }
+  .hero h1 { font-size: clamp(58px, 13vw, 90px); }
+  .project-grid { grid-template-columns: 1fr; }
+  .section { padding: 45px 0 65px; }
+  .about-grid { grid-template-columns: 1fr; gap: 10px; }
+  .project-visual { min-height: 190px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .project-card, .project-link span:last-child {
+    transition: none;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="shell header-inner">
+    <a class="brand" href="#top">
+      <span>MATT</span>  SALVADORI
+      <small>PROJECT TERMINAL</small>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#top" class="active">Overview</a>
+      <a href="#projects">Projects</a>
+      <a href="#about">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="shell">
+      <div class="eyebrow">
+        <span class="dot"></span>
+        Independent Development / Project Index
+      </div>
+
+      <h1>
+        BUILD.<br>
+        TEST.<br>
+        <em>REFINE.</em>
+      </h1>
+
+      <p class="hero-description">
+        A collection of interactive experiments, practical tools,
+        and programming projects. Built to learn, solve problems,
+        and improve through iteration.
+      </p>
+
+      <div class="hero-meta">
+        <div class="meta-chip">FOCUS <strong>/ WEB DEVELOPMENT</strong></div>
+        <div class="meta-chip">STACK <strong>/ HTML · CSS · JS</strong></div>
+        <div class="meta-chip">PROJECTS <strong>/ 02</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="projects">
+    <div class="shell">
+
+      <div class="section-heading">
+        <div>
+          <div class="section-label">01 / PROJECT DIRECTORY</div>
+          <h2>Selected Work</h2>
+        </div>
+        <span class="section-count">DISPLAYING 02 PROJECTS</span>
+      </div>
+
+      <div class="project-grid">
+
+        <!-- REACTION TIME TEST -->
+        <a class="project-card"
+           href="./learningNodes/masterinjavascript/Chapter4/game14-ext-done/">
+
+          <div class="project-visual">
+            <span class="visual-corner">MODULE / 001</span>
+
+            <div class="reaction-display">
+              <div class="reaction-number">247</div>
+              <div class="reaction-unit">MS / REACTION TIME</div>
+            </div>
+
+            <span class="visual-bottom">INPUT RESPONSE TEST</span>
+          </div>
+
+          <div class="project-body">
+            <div class="project-index">PROJECT 001 / INTERACTIVE</div>
+            <h3 class="project-title">Reaction Time Test</h3>
+            <p class="project-description">
+              An interactive JavaScript experiment designed to
+              measure reaction speed and practice event handling,
+              timing, and user interaction.
+            </p>
+
+            <div class="tags">
+              <span class="tag">JavaScript</span>
+              <span class="tag">HTML</span>
+              <span class="tag">Interactive</span>
+            </div>
+
+            <div class="project-link">
+              <span>Launch Project</span>
+              <span aria-hidden="true">→</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- POE2 LOOT HELPER -->
+        <a class="project-card"
+           href="https://amplitudeee.github.io/OfflinePractice/qol/poe2ipadlootfilter/">
+
+          <div class="project-visual">
+            <span class="visual-corner">MODULE / 002</span>
+
+            <div class="loot-display">
+              <div class="loot-symbol">
+                <span>✦</span>
+              </div>
+
+              <div class="loot-data" aria-hidden="true">
+                <div class="loot-line"></div>
+                <div class="loot-line"></div>
+                <div class="loot-line"></div>
+                <div class="loot-line"></div>
+              </div>
+            </div>
+
+            <span class="visual-bottom">EQUIPMENT ANALYSIS SYSTEM</span>
+          </div>
+
+          <div class="project-body">
+            <div class="project-index">PROJECT 002 / UTILITY</div>
+            <h3 class="project-title">PoE2 Loot Helper</h3>
+            <p class="project-description">
+              A companion tool for Path of Exile 2 that helps
+              players evaluate equipment, identify useful loot,
+              and manage inventory efficiently throughout the campaign.
+            </p>
+
+            <div class="tags">
+              <span class="tag">JavaScript</span>
+              <span class="tag">CSS</span>
+              <span class="tag">Game Utility</span>
+            </div>
+
+            <div class="project-link">
+              <span>Launch Project</span>
+              <span aria-hidden="true">→</span>
+            </div>
+          </div>
+        </a>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="about" id="about">
+    <div class="shell about-grid">
+      <div>
+        <div class="section-label">02 / ABOUT</div>
+        <h2>Behind the Projects</h2>
+      </div>
+      <p>
+        I'm Matt, a developer learning through hands-on projects
+        and experimentation. My focus is building practical applications,
+        understanding how they work, and continuously improving
+        their functionality and design.
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="shell footer-inner">
+    <span>© <span id="year">2026</span> MATT SALVADORI</span>
+    <span class="status">
+      <span class="dot"></span>
+      PROJECT TERMINAL / ONLINE
+    </span>
+  </div>
+</footer>
+
+<script>
+  document.getElementById("year").textContent =
+    new Date().getFullYear();
+</script>
+
+</body>
 </html>
