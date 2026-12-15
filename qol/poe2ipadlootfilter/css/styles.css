@@ -754,3 +754,5 @@ details.sum-block summary {
 .chip-btn.base-ok.selected {
   border-color: var(--accent);
 }
+
+.fit-spirit .fit-badge { background: #2a1f45; color: #c4b5fd; }

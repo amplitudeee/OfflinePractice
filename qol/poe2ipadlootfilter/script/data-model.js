@@ -408,23 +408,78 @@
       appearsOn: ["amulet", "helmet", "sceptre"],
       explain: t("Raises the level of {skill}, a big damage jump on its own.", "Sube el nivel de {skill}; por sí solo es un gran aumento de daño."),
     },
-    allyBuffs: {
+    // Sceptre Spirit, the one place a roll value matters: 40%+ increased Spirit
+    // (tier 4+, item level 33+) is worth comparing on its own. Sceptres have
+    // 100 base Spirit, so the item then shows Spirit 140+. Every build can
+    // spend Spirit on buffs, so these count for anyone who can hold a sceptre
+    // (needsFreeHand: not with a bow, crossbow, staff, quarterstaff or
+    // talisman); see sceptreUse().
+    sceptreSpiritHigh: {
+      kind: "offence", tier: "exceptional", match: NONE, needsFreeHand: true,
+      name: t("40% or more increased Spirit (item shows Spirit 140+)", "40% o más de espíritu aumentado (el objeto muestra 140+ de espíritu)"),
+      sources: ["#% increased Spirit"],
+      appearsOn: ["sceptre"],
+      explain: t("Lots of Spirit: room for more minions and buffs.", "Mucho espíritu: espacio para más esbirros y bonificaciones."),
+    },
+    sceptreSpirit: {
+      kind: "offence", tier: "high", match: NONE, needsFreeHand: true,
+      name: t("Increased Spirit, under 40%", "Espíritu aumentado, menos del 40%"),
+      sources: ["#% increased Spirit", "#% increased Spirit / +# to maximum Mana"],
+      appearsOn: ["sceptre"],
+      explain: t("More Spirit: room for more minions and buffs.", "Más espíritu: espacio para más esbirros y bonificaciones."),
+    },
+    // One entry per line that can roll, so a sceptre with three ally stats
+    // counts three good stats (they used to share one checkbox).
+    allyDamage: {
       kind: "offence", tier: "high", match: { all: ["minion"], any: [] },
-      name: t("Allies in your Presence … / Minion Life", "Aliados en tu presencia … / vida de esbirros"),
+      name: t("Allies in your Presence deal #% increased Damage", "Los aliados en tu presencia infligen #% de daño aumentado"),
+      sources: ["Allies in your Presence deal #% increased Damage"],
+      appearsOn: ["sceptre"],
+      explain: t("Your minions hit harder.", "Tus esbirros golpean más fuerte."),
+    },
+    allyAddedDamage: {
+      kind: "offence", tier: "high", match: { all: ["minion"], any: [] },
+      name: t("Allies in your Presence deal # to # added Attack Damage (any element)", "Los aliados en tu presencia infligen # a # de daño de ataque añadido (cualquier elemento)"),
       sources: [
-        "Allies in your Presence deal #% increased Damage", "Allies in your Presence have #% increased Attack Speed",
-        "Allies in your Presence have #% increased Cast Speed", "Allies in your Presence deal # to # added Attack Physical Damage",
-        "Allies in your Presence deal # to # added Attack Fire Damage", "Allies in your Presence deal # to # added Attack Cold Damage",
-        "Allies in your Presence deal # to # added Attack Lightning Damage", "Minions have #% increased maximum Life",
+        "Allies in your Presence deal # to # added Attack Physical Damage", "Allies in your Presence deal # to # added Attack Fire Damage",
+        "Allies in your Presence deal # to # added Attack Cold Damage", "Allies in your Presence deal # to # added Attack Lightning Damage",
       ],
       appearsOn: ["sceptre"],
-      explain: t("Makes your minions stronger.", "Hace más fuertes a tus esbirros."),
+      explain: t("Your minions hit harder.", "Tus esbirros golpean más fuerte."),
+    },
+    allySpeed: {
+      kind: "offence", tier: "high", match: { all: ["minion"], any: [] },
+      name: t("Allies in your Presence have #% increased Attack / Cast Speed", "Los aliados en tu presencia tienen #% de velocidad de ataque / lanzamiento aumentada"),
+      sources: ["Allies in your Presence have #% increased Attack Speed", "Allies in your Presence have #% increased Cast Speed"],
+      appearsOn: ["sceptre"],
+      explain: t("Your minions attack faster.", "Tus esbirros atacan más rápido."),
+    },
+    minionLife: {
+      kind: "offence", tier: "high", match: { all: ["minion"], any: [] },
+      name: t("Minions have #% increased maximum Life", "Los esbirros tienen #% de vida máxima aumentada"),
+      sources: ["Minions have #% increased maximum Life"],
+      appearsOn: ["sceptre"],
+      explain: t("Your minions die less often.", "Tus esbirros mueren menos."),
+    },
+    allyCritical: {
+      kind: "offence", tier: "useful", match: { all: ["minion"], any: [] },
+      name: t("Allies in your Presence: Critical Hit Chance / Critical Damage", "Aliados en tu presencia: probabilidad / daño de golpe crítico"),
+      sources: ["Allies in your Presence have #% increased Critical Hit Chance", "Allies in your Presence have #% increased Critical Damage Bonus"],
+      appearsOn: ["sceptre"],
+      explain: t("A little more minion damage.", "Un poco más de daño de esbirros."),
+    },
+    allyDefences: {
+      kind: "offence", tier: "useful", match: { all: ["minion"], any: [] },
+      name: t("Allies in your Presence: Resistances / Life Regeneration", "Aliados en tu presencia: resistencias / regeneración de vida"),
+      sources: ["Allies in your Presence have +#% to all Elemental Resistances", "Allies in your Presence Regenerate # Life per second"],
+      appearsOn: ["sceptre"],
+      explain: t("Your minions survive a bit longer.", "Tus esbirros sobreviven un poco más."),
     },
     spirit: {
       kind: "offence", tier: "conditional", match: NONE,
-      name: t("+# to Spirit / % increased Spirit", "+# de espíritu / % de espíritu aumentado"),
-      sources: ["+# to Spirit", "#% increased Spirit", "#% increased Spirit / +# to maximum Mana"],
-      appearsOn: ["amulet", "chest", "sceptre"],
+      name: t("+# to Spirit", "+# de espíritu"),
+      sources: ["+# to Spirit"],
+      appearsOn: ["amulet", "chest"],
       explain: t("Lets you keep more minions and buffs active.", "Te permite mantener más esbirros y bonificaciones activos."),
     },
 
@@ -769,6 +824,8 @@
   // Campaign acts by town, from the game data.
   const acts = generatedSkills?.acts || [];
   const weaponIcons = generatedSkills?.weaponIcons || {};
+  // "one" | "two" | "either" per main-hand weapon type, from the game data.
+  const weaponHands = generatedSkills?.weaponHands || {};
   // Game art copied into the repo by tools/fetch-icons.js (paths relative to
   // index.html); null when the game has no picture for it.
   const skillIconUrl = (skillId) => (skillData[skillId]?.icon ? `img/skills/${skillId}.webp` : null);
@@ -807,6 +864,15 @@
           };
     }
     if (mod.kind === "defence" || mod.kind === "utility") return { tier: mod.tier, reason: say(mod.explain), skillId: null };
+    if (mod.needsFreeHand) {
+      if (sceptreUse(profile)) return { tier: mod.tier, reason: say(mod.explain), skillId: null };
+      const weapon = pick(weaponNames[profile.weapon], lang);
+      return {
+        tier: "irrelevant",
+        reason: lang === "es" ? `Tu ${weapon} usa las dos manos: no puedes llevar un cetro.` : `Your ${weapon} needs both hands, so you can't hold a sceptre.`,
+        skillId: null,
+      };
+    }
     if (mod.kind === "attribute") {
       const tier = mod.attribute === "all" || profileAttributes(profile).includes(mod.attribute) ? "useful" : "conditional";
       return { tier, reason: say(mod.explain), skillId: null };
@@ -879,12 +945,27 @@
     return out;
   }
 
+  // How would this character hold a sceptre?
+  //   "main"  : as its weapon (it uses one, or it's the best weapon: minions)
+  //   "spirit": in the free hand next to a one-handed weapon, for its Spirit
+  //   null    : not at all, the main weapon needs both hands
+  // Maces, swords and axes come one- and two-handed; the profile doesn't say
+  // which, so they get the benefit of the doubt.
+  function sceptreUse(profile) {
+    const primary = profile.skills.find((s) => s.role === "primary")?.id;
+    const fit = getWeaponOptions(primary).find((o) => o.type === "sceptre")?.fit;
+    if (profile.weapon === "sceptre" || fit === "best") return "main";
+    return weaponHands[profile.weapon] === "two" ? null : "spirit";
+  }
+
   // How many good stats a magic/rare item needs for this character, slot
   // (slot id or weapon type) and rarity. null when rarity has no threshold.
   function requiredStats(profile, key, rarity) {
     const rarityRule = equipmentRules.rarity[rarity];
     const slotRule = equipmentRules.slots[equipmentRules.weaponTypes[key] || key];
     if (!rarityRule || rarityRule.action !== "threshold" || !slotRule) return null;
+    // A sceptre held only for Spirit has one stat that matters.
+    if (key === "sceptre" && sceptreUse(profile) === "spirit") return 1;
     const late = slotRule.stricterLate && !equipmentRules.lateExempt.includes(key) && (profile.act || 1) >= equipmentRules.lateFromAct;
     return late ? rarityRule.lateMinimum : rarityRule.minimum;
   }
@@ -916,8 +997,23 @@
       return out;
     }
 
+    // A sceptre for a non-minion build goes in the free hand for its Spirit;
+    // a two-handed main weapon leaves no hand free.
+    const sceptre = item.weaponType === "sceptre" ? sceptreUse(profile) : null;
+    if (item.weaponType === "sceptre" && sceptre !== "main") {
+      if (!sceptre) {
+        const weapon = pick(weaponNames[profile.weapon], lang);
+        out.reasons.push(
+          es ? `Tu ${weapon} usa las dos manos: no puedes llevar un cetro.` : `Your ${weapon} needs both hands, so you can't hold a sceptre.`,
+        );
+        return out;
+      }
+      out.reasons.push(
+        es ? "Llévalo en la otra mano por su espíritu (más bonificaciones activas)." : "Hold it in your other hand for its Spirit (more buffs active).",
+      );
+    }
     // A weapon the primary skill can't (or shouldn't) use is never an upgrade.
-    if (item.weaponType && slot === "weapon") {
+    else if (item.weaponType && slot === "weapon") {
       const primary = profile.skills.find((s) => s.role === "primary");
       const option = getWeaponOptions(primary?.id).find((o) => o.type === item.weaponType);
       if (option && (!option.allowed || option.fit === "other")) {
@@ -1017,6 +1113,8 @@
     getChecklist,
     evaluateItem,
     requiredStats,
+    sceptreUse,
+    weaponHands,
     getItemStats,
   };
 });

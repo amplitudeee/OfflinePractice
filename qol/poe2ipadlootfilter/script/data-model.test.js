@@ -265,8 +265,57 @@ test("Rolling Slam Warrior: maces compare, bows sell, +melee levels exceptional"
 test("Raise Zombie Witch: minion levels exceptional, spell damage not", () => {
   const witch = engine.createProfile({ classId: "witch", primarySkill: "raiseZombie", weapon: "sceptre" });
   assert.equal(tier(witch, "minionSkillLevels"), "exceptional");
-  assert.equal(tier(witch, "allyBuffs"), "high");
+  assert.equal(tier(witch, "allyDamage"), "high");
   assert.equal(tier(witch, "castSpeed"), "irrelevant");
+});
+
+test("sceptres: each ally stat counts on its own, so a minion sceptre can pass", () => {
+  const witch = engine.createProfile({ classId: "witch", primarySkill: "raiseZombie", weapon: "sceptre" });
+  const counted = engine.getItemStats(witch, "sceptre").filter((s) => !s.exceptional);
+  assert.ok(counted.length >= 4, counted.map((s) => s.id).join(", "));
+  const sceptre = (modifiers) => verdict(witch, { weaponType: "sceptre", rarity: "rare", modifiers });
+  assert.equal(sceptre(["allyDamage"]), "sell");
+  assert.equal(sceptre(["allyDamage", "minionLife"]), "compare");
+});
+
+test("sceptres: 40%+ Spirit passes alone for minion builds; under 40% is one good stat", () => {
+  const witch = engine.createProfile({ classId: "witch", primarySkill: "raiseZombie", weapon: "sceptre" });
+  const stats = engine.getItemStats(witch, "sceptre");
+  assert.ok(stats.find((s) => s.id === "sceptreSpiritHigh").exceptional);
+  assert.equal(verdict(witch, { weaponType: "sceptre", rarity: "magic", modifiers: ["sceptreSpiritHigh"] }), "compare");
+  assert.equal(verdict(witch, { weaponType: "sceptre", rarity: "rare", modifiers: ["sceptreSpirit"] }), "sell");
+  assert.equal(verdict(witch, { weaponType: "sceptre", rarity: "rare", modifiers: ["sceptreSpirit", "allyDamage"] }), "compare");
+  // Ally stats do nothing for a build without minions.
+  assert.equal(tier(sparkSorc, "allyDamage"), "irrelevant");
+});
+
+test("weapon hands come from the game data", () => {
+  assert.equal(engine.weaponHands.spear, "one");
+  assert.equal(engine.weaponHands.bow, "two");
+  assert.equal(engine.weaponHands.mace, "either");
+});
+
+test("spirit sceptre: any build with a free hand values it, two-handers can't hold one", () => {
+  const huntress = engine.createProfile({ classId: "huntress", primarySkill: "explosiveSpear", weapon: "spear" });
+  const witch = engine.createProfile({ classId: "witch", primarySkill: "raiseZombie", weapon: "sceptre" });
+  assert.equal(engine.sceptreUse(huntress), "spirit");
+  assert.equal(engine.sceptreUse(sparkSorc), "spirit");
+  assert.equal(engine.sceptreUse(witch), "main");
+  assert.equal(engine.sceptreUse(laRanger), null);
+
+  // Huntress: only Spirit counts, and one Spirit stat is enough.
+  assert.deepEqual(engine.getItemStats(huntress, "sceptre").map((s) => s.id), ["sceptreSpiritHigh", "sceptreSpirit"]);
+  const sceptre = (profile, rarity, modifiers) => engine.evaluateItem(profile, { weaponType: "sceptre", rarity, modifiers });
+  assert.equal(sceptre(huntress, "rare", ["sceptreSpirit"]).verdict, "compare");
+  assert.equal(sceptre(huntress, "rare", ["sceptreSpirit"]).needed, 1);
+  assert.equal(sceptre(huntress, "magic", ["sceptreSpiritHigh"]).verdict, "compare");
+  assert.equal(sceptre(huntress, "rare", ["allyDamage", "minionLife"]).verdict, "sell");
+
+  // Ranger with a bow: no free hand.
+  assert.equal(tier(laRanger, "sceptreSpiritHigh"), "irrelevant");
+  const ranger = sceptre(laRanger, "rare", ["sceptreSpiritHigh"]);
+  assert.equal(ranger.verdict, "sell");
+  assert.match(ranger.reasons[0], /both hands/);
 });
 
 test("class suggestions: hand-picked first, then attribute matches, exact matches before partial", () => {

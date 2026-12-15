@@ -65,6 +65,24 @@ async function main() {
     if (base) weaponIcons[type] = base.visual_identity.dds_file.replace(/\.dds$/, "");
   }
 
+  // Hands each main-hand weapon type needs: "one", "two" or "either" (maces,
+  // swords and axes come in both). A one-handed weapon leaves the other hand
+  // free for a sceptre, shield or focus.
+  const HAND_CLASSES = {
+    wand: ["Wand"], staff: ["Staff"], sceptre: ["Sceptre"], bow: ["Bow"], crossbow: ["Crossbow"], spear: ["Spear"],
+    mace: ["One Hand Mace", "Two Hand Mace"], quarterstaff: ["Warstaff"], sword: ["One Hand Sword", "Two Hand Sword"],
+    axe: ["One Hand Axe", "Two Hand Axe"], dagger: ["Dagger"], claw: ["Claw"], flail: ["Flail"], talisman: ["Talisman"],
+  };
+  const weaponHands = {};
+  for (const [type, classes] of Object.entries(HAND_CLASSES)) {
+    const found = new Set(
+      Object.values(bases)
+        .filter((b) => classes.includes(b.item_class) && b.release_state === "released" && b.domain === "item")
+        .map((b) => ((b.tags || []).includes("twohand") ? "two" : "one")),
+    );
+    weaponHands[type] = found.size > 1 ? "either" : [...found][0] || "two";
+  }
+
   const out = {};
   for (const [gemId, gem] of Object.entries(gems)) {
     // Only active gems a player can actually cut from an Uncut Skill Gem:
@@ -123,6 +141,7 @@ async function main() {
     meta: ${JSON.stringify({ source: SOURCE, gameVersion: version, generated, iconBase: `${SOURCE}/`, iconExt: ".webp" })},
     acts: ${JSON.stringify(acts)},
     weaponIcons: ${JSON.stringify(weaponIcons)},
+    weaponHands: ${JSON.stringify(weaponHands)},
     skills: {
 ${lines.join("\n")}
     },

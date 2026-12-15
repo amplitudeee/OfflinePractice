@@ -38,6 +38,7 @@ const checkI18n = {
     yours: "Yours",
     best: "⭐ Best",
     viable: "✓ Works",
+    spirit: "✦ Spirit",
     moreWeapons: "Other weapon types",
     baseTitle: "What defence does it have?",
     baseHelp: (d) => `Look at the base stats under the name. You use ${d}: anything with another defence is a sell.`,
@@ -74,6 +75,7 @@ const checkI18n = {
     yours: "La tuya",
     best: "⭐ Mejor",
     viable: "✓ Sirve",
+    spirit: "✦ Espíritu",
     moreWeapons: "Otros tipos de arma",
     baseTitle: "¿Qué defensa tiene?",
     baseHelp: (d) => `Mira las estadísticas base bajo el nombre. Usas ${d}: cualquier otra defensa se vende.`,
@@ -157,7 +159,7 @@ function slotButtons(p) {
 
 function typeCard(type, fit, p) {
   const t = kt();
-  const badge = type === p.weapon ? t.yours : { best: t.best, viable: t.viable }[fit] || "";
+  const badge = type === p.weapon ? t.yours : { best: t.best, viable: t.viable, spirit: t.spirit }[fit] || "";
   return `<button type="button" class="weapon-card fit-${type === p.weapon ? "best" : fit} ${checkItem.weaponType === type ? "selected" : ""}" data-action="check-type" data-id="${type}">
     ${icon(CharEngine.weaponIconUrl(type), "weapon-icon")}<strong>${weaponName(type)}</strong>${badge ? `<span class="fit-badge">${badge}</span>` : ""}</button>`;
 }
@@ -166,15 +168,21 @@ function typeButtons(p) {
   const t = kt();
   const types = CharEngine.equipmentRules.weaponTypes;
   if (checkItem.slot === "offhand") {
+    // A Spirit sceptre is held in the off-hand too, so offer it here as well.
     const list = Object.keys(types).filter((x) => types[x] === "offhand");
-    return `<h3>${t.offhandTitle}</h3><div class="card-grid">${list.map((x) => typeCard(x, "", p)).join("")}</div>`;
+    const spirit = CharEngine.sceptreUse(p) === "spirit" ? typeCard("sceptre", "spirit", p) : "";
+    return `<h3>${t.offhandTitle}</h3><div class="card-grid">${spirit}${list.map((x) => typeCard(x, "", p)).join("")}</div>`;
   }
   // Main-hand: the player's weapon and the ones that suit their skill first;
   // the rest behind a button (they are always "sell", but the player may still
   // want to tap one to see why).
   const primary = p.skills.find((s) => s.role === "primary")?.id;
-  const options = CharEngine.getWeaponOptions(primary).filter((o) => types[o.type] === "weapon");
-  const rank = (o) => (o.type === p.weapon ? 0 : o.fit === "best" ? 1 : o.fit === "viable" ? 2 : 3);
+  // A sceptre the character would hold for Spirit is shown as a Spirit pick.
+  const spiritSceptre = CharEngine.sceptreUse(p) === "spirit";
+  const options = CharEngine.getWeaponOptions(primary)
+    .filter((o) => types[o.type] === "weapon")
+    .map((o) => (o.type === "sceptre" && spiritSceptre ? { ...o, fit: "spirit", allowed: true } : o));
+  const rank = (o) => (o.type === p.weapon ? 0 : ({ best: 1, viable: 2, spirit: 3 })[o.fit] || 4);
   const good = (o) => o.allowed && (o.type === p.weapon || o.fit !== "other");
   const sorted = options.slice().sort((a, b) => rank(a) - rank(b));
   const main = sorted.filter(good);

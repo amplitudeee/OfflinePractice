@@ -25,6 +25,8 @@ Condensed from `prompts`. The engine in `script/data-model.js` implements these;
 - Comes from shared **tags** between skills and mods, with skill-specific exceptions (`conditionalTags`).
 - 5 tiers: ⭐ exceptional (passes the item alone) · high (counts toward the threshold) · useful · conditional · irrelevant.
 - Exceptional is decided by mod **type**, not roll value, and only when it benefits the player's skills.
+  - One exception, by the player's request: **sceptre Spirit**. 40%+ increased Spirit (the item shows Spirit 140+; tier 4+, item level 33+) is exceptional, and under 40% is a high stat. These are two checkboxes, so the player still only taps.
+  - Every build can spend Spirit on buffs, so sceptre Spirit counts for **any character with a free hand**. Minion builds hold the sceptre as their weapon. Anyone with a one-handed weapon (from the game data; maces, swords and axes count as one-handed because they come both ways) holds it in the other hand for Spirit, and then one Spirit stat is enough. Two-handed weapons (bow, crossbow, staff, quarterstaff, talisman) leave no hand free → sell.
 - Secondary skills are capped below the primary. Setup skills may introduce exceptional mods.
 - Defence: life, elemental resistances and movement speed (boots) are always high. The preferred AR/EV/ES type is high; other types are conditional.
 
