@@ -723,15 +723,63 @@ header {
   object-fit: contain;
 }
 
+/* Fold-out sections ("How to install it", "Other weapons", "Usually
+   ignore") look like a button, with an arrow that flips when open. */
 .other-weapons summary,
 details.sum-block summary,
 .filter-how summary {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   min-height: var(--touch);
-  color: var(--muted);
+  padding: 10px 14px;
+  background: var(--control);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text);
   font-weight: 700;
+  list-style: none;
   cursor: pointer;
+}
+
+.other-weapons summary::-webkit-details-marker,
+details.sum-block summary::-webkit-details-marker,
+.filter-how summary::-webkit-details-marker {
+  display: none;
+}
+
+.other-weapons summary::after,
+details.sum-block summary::after,
+.filter-how summary::after {
+  content: "▾";
+  flex: none;
+  font-size: 1.1em;
+  transition: transform 120ms ease;
+}
+
+.other-weapons[open] summary::after,
+details.sum-block[open] summary::after,
+.filter-how[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.other-weapons[open] summary,
+details.sum-block[open] summary,
+.filter-how[open] summary {
+  margin-bottom: 10px;
+}
+
+@media (hover: hover) {
+  .other-weapons summary:hover,
+  details.sum-block summary:hover,
+  .filter-how summary:hover {
+    background: var(--control-hover);
+  }
+}
+
+.offhand-row {
+  margin: 8px 0 4px;
 }
 
 .act-card strong {

@@ -644,3 +644,59 @@ test("loot filter: one key and file name per weapon + defence set", () => {
   assert.equal(engine.filterKey({ weapon: "sword", defences: ["evasion", "armour"] }), engine.filterKey({ weapon: "sword", defences: ["armour", "evasion"] }));
   assert.notEqual(engine.filterKey({ weapon: "sword", defences: ["armour"] }), engine.filterKey({ weapon: "mace", defences: ["armour"] }));
 });
+
+// --- Off-hand choice (profile.offhand) ---------------------------------------
+test("off-hand choices: one-handed weapons pick, bows and two-handers don't", () => {
+  assert.deepEqual(engine.offhandChoices(sparkSorc), ["towerShield", "buckler", "targe", "crestShield", "focus", "sceptre"]);
+  assert.deepEqual(engine.offhandChoices(laRanger), []);
+  const warrior = engine.createProfile({ classId: "warrior", primarySkill: "rollingSlam", weapon: "mace" });
+  assert.ok(engine.offhandChoices(warrior).includes("twoHanded"));
+  const staff = { ...sparkSorc, weapon: "staff" };
+  assert.deepEqual(engine.offhandChoices(staff), []);
+});
+
+test("no pick: the suggestion, unchanged (old saves)", () => {
+  const l = engine.recommendedLoadout(sparkSorc);
+  assert.equal(l.offhand, "sceptre");
+  assert.equal(l.chosen, false);
+  assert.equal(l.suggested, "sceptre");
+  assert.equal(engine.filterKey(engine.filterOptions(sparkSorc)), "wand|energyShield");
+});
+
+test("wand + Buckler: shield in the off-hand, no Spirit sceptre, own filter file", () => {
+  const p = { ...sparkSorc, offhand: "buckler" };
+  const l = engine.recommendedLoadout(p);
+  assert.equal(l.offhand, "shield");
+  assert.equal(l.shield, "buckler");
+  assert.equal(l.chosen, true);
+  assert.equal(l.suggested, "sceptre");
+  assert.equal(engine.sceptreUse(p), null);
+  const o = engine.filterOptions(p);
+  assert.deepEqual(engine.filterWeaponClasses(o), { main: ["Wands"], offhand: ["Bucklers"] });
+  assert.equal(engine.filterFileName(o), "poe2-helper-wand-buckler-es.filter");
+  assert.notEqual(engine.filterKey(o), engine.filterKey(engine.filterOptions(sparkSorc)));
+});
+
+test("wand + focus: Foci only", () => {
+  const o = engine.filterOptions({ ...sparkSorc, offhand: "focus" });
+  assert.deepEqual(engine.filterWeaponClasses(o), { main: ["Wands"], offhand: ["Foci"] });
+});
+
+test("two-handed sword: no off-hand, only Two Hand Swords, no Spirit sceptre", () => {
+  const duelist = { ...engine.createProfile({ classId: "duelist", primarySkill: "rollingSlam", weapon: "sword" }), offhand: "twoHanded" };
+  const l = engine.recommendedLoadout(duelist);
+  assert.equal(l.twoHandedGrip, true);
+  assert.equal(l.offhand, null);
+  assert.equal(engine.sceptreUse(duelist), null);
+  const o = engine.filterOptions(duelist);
+  assert.deepEqual(engine.filterWeaponClasses(o), { main: ["Two Hand Swords"], offhand: [] });
+  assert.match(engine.filterFileName(o), /^poe2-helper-sword-2h-/);
+});
+
+test("picking the suggestion changes nothing; an invalid pick falls back", () => {
+  const same = { ...sparkSorc, offhand: "sceptre" };
+  assert.equal(engine.filterKey(engine.filterOptions(same)), engine.filterKey(engine.filterOptions(sparkSorc)));
+  const bad = { ...laRanger, offhand: "buckler" };
+  assert.equal(engine.recommendedLoadout(bad).offhand, "quiver");
+  assert.equal(engine.recommendedLoadout({ ...sparkSorc, offhand: "twoHanded" }).chosen, false);
+});

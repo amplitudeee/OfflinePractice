@@ -236,7 +236,11 @@ const linkFilter = (() => {
     const weapon = q.get("filter");
     if (!weapon || CharEngine.equipmentRules.weaponTypes[weapon] !== "weapon") return null;
     const defences = (q.get("def") || "").split(".").filter((d) => d in CharEngine.defenceNames);
-    return { weapon, defences: defences.length ? defences : ["armour"], spiritSceptre: q.get("spirit") === "1" };
+    const o = { weapon, defences: defences.length ? defences : ["armour"], spiritSceptre: q.get("spirit") === "1" };
+    // A picked off-hand (shield kind, focus, sceptre, twoHanded) travels too.
+    const off = q.get("off");
+    if (off && (off in CharEngine.shieldNames || ["focus", "sceptre", "twoHanded"].includes(off))) o.offhand = off;
+    return o;
   } catch {
     return null;
   }
@@ -244,6 +248,7 @@ const linkFilter = (() => {
 function filterLink(o) {
   const q = new URLSearchParams({ filter: o.weapon, def: o.defences.join(".") });
   if (o.spiritSceptre) q.set("spirit", "1");
+  if (o.offhand) q.set("off", o.offhand);
   return `${location.origin}${location.pathname}?${q}`;
 }
 function currentFilter() {

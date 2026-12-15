@@ -958,14 +958,16 @@
   // How would this character hold a sceptre?
   //   "main"  : as its weapon (it uses one, or it's the best weapon: minions)
   //   "spirit": in the free hand next to a one-handed weapon, for its Spirit
-  //   null    : not at all, the main weapon needs both hands
-  // Maces, swords and axes come one- and two-handed; the profile doesn't say
-  // which, so they get the benefit of the doubt.
+  //   null    : not at all: the main weapon needs both hands, or the player
+  //             picked another off-hand (shield, focus, two-handed grip)
+  // With no off-hand picked, a free hand gets the benefit of the doubt.
   function sceptreUse(profile) {
     const primary = profile.skills.find((s) => s.role === "primary")?.id;
     const fit = getWeaponOptions(primary).find((o) => o.type === "sceptre")?.fit;
     if (profile.weapon === "sceptre" || fit === "best") return "main";
-    return weaponHands[profile.weapon] === "two" ? null : "spirit";
+    const l = recommendedLoadout(profile);
+    if (!l || l.twoHandedGrip || weaponHands[profile.weapon] === "two") return null;
+    return l.chosen && l.choice !== "sceptre" ? null : "spirit";
   }
 
   // One search for both town vendors: highlights items with the stats this
@@ -1331,20 +1333,63 @@
     crestShield: { en: "Crest Shield", es: "Escudo de blasón" },
   };
 
+  // Off-hand choices (profile.offhand): a shield kind, "focus", "sceptre", or
+  // "twoHanded" (a mace, sword or axe held in both hands). A bow always takes
+  // a quiver and a two-handed weapon nothing, so they have no choices; a skill
+  // that needs a shield only offers shields. Old profiles have no offhand:
+  // they get the suggestion, as before.
+  const SHIELD_KINDS = ["towerShield", "buckler", "targe", "crestShield"];
+  const needsShieldSkill = (profile) => {
+    const primary = profile.skills?.find((s) => s.role === "primary")?.id;
+    return (skillData[primary]?.weapons?.required || []).includes("shield");
+  };
+  function offhandChoices(profile) {
+    const main = profile.weapon;
+    if (!main || equipmentRules.weaponTypes[main] !== "weapon") return [];
+    const hands = weaponHands[main];
+    if (main === "bow" || hands === "two") return [];
+    if (needsShieldSkill(profile)) return [...SHIELD_KINDS];
+    const list = [...SHIELD_KINDS, "focus"];
+    if (main !== "sceptre") list.push("sceptre");
+    if (hands === "either") list.push("twoHanded");
+    return list;
+  }
+  // The choice id a suggestion stands for ("buckler", "focus"…).
+  const choiceOf = (l) => (l.offhand === "shield" ? l.shield : l.offhand);
+
+  // The loadout the character uses: their own off-hand pick if they made one,
+  // otherwise the suggestion.
   // → { main, offhand: "quiver"|"sceptre"|"focus"|"shield"|null, shield,
-  //     alternative, twoHandedToo, reason: "bow"|"twoHanded"|"wand"|"sceptre"|"shieldSkill"|"martial" }
-  // or null before a weapon is picked.
+  //     alternative, twoHandedToo, twoHandedGrip, chosen, choice, suggested,
+  //     reason: "bow"|"twoHanded"|"wand"|"sceptre"|"shieldSkill"|"martial"|
+  //             "chosenShield"|"chosenFocus"|"chosenSceptre"|"chosenTwoHanded" }
+  // or null before a weapon is picked. `suggested` is the suggestion's choice
+  // id (it gets the gold star), `chosen` says the player picked something else.
   function recommendedLoadout(profile) {
+    const rec = suggestedLoadout(profile);
+    if (!rec) return null;
+    const suggested = choiceOf(rec);
+    const pick = profile.offhand;
+    if (!pick || pick === suggested || !offhandChoices(profile).includes(pick)) {
+      return { ...rec, chosen: false, choice: suggested, suggested, twoHandedGrip: false };
+    }
+    const base = { main: rec.main, offhand: null, shield: null, alternative: null, twoHandedToo: false, twoHandedGrip: false, chosen: true, choice: pick, suggested };
+    if (pick === "twoHanded") return { ...base, twoHandedGrip: true, reason: "chosenTwoHanded" };
+    if (pick === "focus") return { ...base, offhand: "focus", reason: "chosenFocus" };
+    if (pick === "sceptre") return { ...base, offhand: "sceptre", reason: "chosenSceptre" };
+    return { ...base, offhand: "shield", shield: pick, reason: "chosenShield" };
+  }
+
+  // What the app suggests for the weapon, skill and defences.
+  function suggestedLoadout(profile) {
     const main = profile.weapon;
     if (!main || equipmentRules.weaponTypes[main] !== "weapon") return null;
     const hands = weaponHands[main];
     const defences = profile.defences?.length ? profile.defences : ["armour"];
-    const primary = profile.skills?.find((s) => s.role === "primary")?.id;
-    const needsShield = (skillData[primary]?.weapons?.required || []).includes("shield");
     const base = { main, offhand: null, shield: null, alternative: null, twoHandedToo: false };
     if (main === "bow") return { ...base, offhand: "quiver", reason: "bow" };
     if (hands === "two") return { ...base, reason: "twoHanded" };
-    if (needsShield) return { ...base, offhand: "shield", shield: shieldKind(defences), reason: "shieldSkill" };
+    if (needsShieldSkill(profile)) return { ...base, offhand: "shield", shield: shieldKind(defences), reason: "shieldSkill" };
     if (main === "wand") return { ...base, offhand: "sceptre", alternative: "focus", reason: "wand" };
     if (main === "sceptre") {
       const focus = defences.length === 1 && defences[0] === "energyShield";
@@ -1385,28 +1430,37 @@
     dagger: ["Daggers"], claw: ["Claws"], flail: ["Flails"], talisman: ["Talismans"],
   };
   const FILTER_ARMOUR_CLASSES = ["Body Armours", "Boots", "Gloves", "Helmets"];
-  // The shield that carries the character's defences (same as shieldKind).
-  function shieldClassFor(defences) {
-    const has = (d) => defences.includes(d);
-    if (has("armour") && has("evasion")) return "Targes";
-    if (has("armour") && has("energyShield")) return "Crest Shields";
-    if (has("armour")) return "Tower Shields";
-    if (has("evasion")) return "Bucklers";
-    return "Crest Shields";
-  }
+  const SHIELD_CLASSES = { towerShield: "Tower Shields", buckler: "Bucklers", targe: "Targes", crestShield: "Crest Shields" };
+  // The shield that carries the character's defences.
+  const shieldClassFor = (defences) => SHIELD_CLASSES[shieldKind(defences)];
 
-  // What the filter needs from a character: { weapon, defences, spiritSceptre }.
-  const filterOptions = (profile) => ({
-    weapon: profile.weapon,
-    defences: profile.defences?.length ? profile.defences : ["armour"],
-    spiritSceptre: profile.weapon !== "sceptre" && sceptreUse(profile) === "spirit",
-  });
+  // What the filter needs from a character:
+  // { weapon, defences, spiritSceptre, offhand? }. `offhand` is there only
+  // when the player picked something other than the suggestion (a shield
+  // kind, "focus", "sceptre" or "twoHanded"); then it gets its own file.
+  const filterOptions = (profile) => {
+    const o = {
+      weapon: profile.weapon,
+      defences: profile.defences?.length ? profile.defences : ["armour"],
+      spiritSceptre: profile.weapon !== "sceptre" && sceptreUse(profile) === "spirit",
+    };
+    const l = recommendedLoadout(profile);
+    if (l && l.chosen) o.offhand = l.choice;
+    return o;
+  };
 
   // → { main: [weapon classes], offhand: [off-hand classes] }
-  function filterWeaponClasses({ weapon, defences, spiritSceptre }) {
-    const main = FILTER_WEAPON_CLASSES[weapon] || [];
+  function filterWeaponClasses({ weapon, defences, spiritSceptre, offhand: pick }) {
+    const all = FILTER_WEAPON_CLASSES[weapon] || [];
+    // Two-handed mace / sword / axe: only the two-handed class, no off-hand.
+    const main = pick === "twoHanded" ? all.filter((c) => c.startsWith("Two Hand")) : all;
     const offhand = new Set();
-    if (weapon === "bow") offhand.add("Quivers");
+    if (pick === "focus") offhand.add("Foci");
+    else if (pick === "sceptre") offhand.add("Sceptres");
+    else if (SHIELD_CLASSES[pick]) offhand.add(SHIELD_CLASSES[pick]);
+    else if (pick === "twoHanded") {
+      // nothing in the other hand
+    } else if (weapon === "bow") offhand.add("Quivers");
     else if (["wand", "sceptre"].includes(weapon)) offhand.add("Foci");
     else if (["one", "either"].includes(weaponHands[weapon])) offhand.add(shieldClassFor(defences));
     if (spiritSceptre) offhand.add("Sceptres");
@@ -1420,9 +1474,13 @@
   const DEFENCE_ORDER = ["armour", "evasion", "energyShield"];
   const DEFENCE_SHORT = { armour: "ar", evasion: "ev", energyShield: "es" };
   const sortedDefences = (defences) => DEFENCE_ORDER.filter((d) => defences.includes(d));
-  const filterKey = ({ weapon, defences }) => `${weapon}|${sortedDefences(defences).join(",")}`;
-  const filterFileName = ({ weapon, defences }) =>
-    `poe2-helper-${weapon}-${sortedDefences(defences).map((d) => DEFENCE_SHORT[d]).join("-")}.filter`;
+  // A picked off-hand gets its own key and file ("sword-2h", "wand-buckler");
+  // the suggestion keeps the old ones, so existing confirmations still count.
+  const OFFHAND_SHORT = { towerShield: "tower", buckler: "buckler", targe: "targe", crestShield: "crest", focus: "focus", sceptre: "sceptre", twoHanded: "2h" };
+  const weaponPart = ({ weapon, offhand }) => (OFFHAND_SHORT[offhand] ? `${weapon}-${OFFHAND_SHORT[offhand]}` : weapon);
+  const filterKey = (o) => `${weaponPart(o)}|${sortedDefences(o.defences).join(",")}`;
+  const filterFileName = (o) =>
+    `poe2-helper-${weaponPart(o)}-${sortedDefences(o.defences).map((d) => DEFENCE_SHORT[d]).join("-")}.filter`;
 
   function buildLootFilter(options, label = "") {
     const { weapon, defences } = options;
@@ -1618,6 +1676,7 @@
     runeSockets,
     recommendedLoadout,
     shieldNames,
+    offhandChoices,
     levelCheck,
     FILTER_VERSION,
     filterKey,

@@ -108,9 +108,16 @@ const charI18n = {
       sceptre: (main, off) => `The sceptre gives Spirit for your minions and buffs. Hold a ${off} in the other hand for defence.`,
       shieldSkill: (main, off, skill) => `${skill} needs a shield in your other hand. A ${off} matches your defence.`,
       martial: (main, off) => `A one-handed ${main} leaves a hand free for a shield: more defence, and you can block. A ${off} matches your defence.`,
+      chosenShield: (main, off) => `Your pick: a ${off} for more defence, and you can block.`,
+      chosenFocus: () => "Your pick: a focus, for more energy shield and spell stats.",
+      chosenSceptre: () => "Your pick: a sceptre, for Spirit to power buffs and minions.",
+      chosenTwoHanded: (main) => `Your pick: a two-handed ${main}. Bigger hits, no off-hand.`,
     },
     loadoutAlt: (alt) => `Or a ${alt}: more energy shield and spell stats instead of Spirit.`,
-    loadoutTwoHanded: (main) => `Or a two-handed ${main} for bigger hits, with no off-hand.`,
+    offhandTitle: "Your off-hand",
+    offhandHelp: "★ is our suggestion. Pick another if you prefer: the advice and your loot filter follow it.",
+    offhandNames: { focus: "Focus", sceptre: "Sceptre (Spirit)", twoHanded: "Two-handed, no off-hand" },
+    twoHandedName: (main) => `Two-handed ${main.toLowerCase()}`,
     summaryTitle: "Your build",
     defence: "Your defence",
     defenceHelp: (cls, d) => `${cls} usually wears ${d}. Change it any time.`,
@@ -210,9 +217,16 @@ const charI18n = {
       sceptre: (main, off) => `El cetro da Espíritu para tus esbirros y mejoras. En la otra mano, para defenderte: ${off}.`,
       shieldSkill: (main, off, skill) => `${skill} necesita un escudo en la otra mano. El que encaja con tu defensa: ${off}.`,
       martial: (main, off) => `Un arma de una mano (${main}) deja libre la otra para un escudo: más defensa y puedes bloquear. El que encaja con tu defensa: ${off}.`,
+      chosenShield: (main, off) => `Tu elección: ${off}, para más defensa, y puedes bloquear.`,
+      chosenFocus: () => "Tu elección: un foco, para más escudo de energía y estadísticas de hechizo.",
+      chosenSceptre: () => "Tu elección: un cetro, para Espíritu que alimenta mejoras y esbirros.",
+      chosenTwoHanded: (main) => `Tu elección: ${main} a dos manos. Golpes más fuertes, sin mano secundaria.`,
     },
     loadoutAlt: (alt) => `O un ${alt}: más escudo de energía y estadísticas de hechizo en lugar de Espíritu.`,
-    loadoutTwoHanded: (main) => `O un arma a dos manos (${main}) para golpes más fuertes, sin mano secundaria.`,
+    offhandTitle: "Tu mano secundaria",
+    offhandHelp: "★ es nuestra sugerencia. Elige otra si prefieres: los consejos y tu filtro de botín la siguen.",
+    offhandNames: { focus: "Foco", sceptre: "Cetro (Espíritu)", twoHanded: "A dos manos, sin mano secundaria" },
+    twoHandedName: (main) => `${main} a dos manos`,
     summaryTitle: "Tu build",
     defence: "Tu defensa",
     defenceHelp: (cls, d) => `${cls} suele usar ${d}. Puedes cambiarlo cuando quieras.`,
@@ -299,11 +313,12 @@ function startWizard(existing = null, step = "class") {
           classId: existing.classId,
           skillId: existing.skills.find((s) => s.role === "primary")?.id || null,
           weapon: existing.weapon,
+          offhand: existing.offhand || null,
           act: existing.act,
           level: existing.level,
           defences: [...existing.defences],
         }
-      : { name: "", classId: null, skillId: null, weapon: null, act: 1, level: null, defences: null },
+      : { name: "", classId: null, skillId: null, weapon: null, offhand: null, act: 1, level: null, defences: null },
   };
   skillQuery = "";
   showAllSkills = false;
@@ -344,6 +359,7 @@ function draftProfile() {
     classId: d.classId,
     skills: [{ id: d.skillId, role: "primary" }, ...extras],
     weapon: d.weapon,
+    offhand: d.offhand || null,
     defences: draftDefences(),
     act: d.act,
     level: d.level,
@@ -355,13 +371,12 @@ function loadoutBox(profile) {
   const t = ct();
   const l = CharEngine.recommendedLoadout(profile);
   if (!l) return "";
-  const main = weaponName(l.main);
+  const main = l.twoHandedGrip ? t.twoHandedName(weaponName(l.main)) : weaponName(l.main);
   const offName = l.shield ? tr(CharEngine.shieldNames[l.shield]) : l.offhand ? weaponName(l.offhand) : "";
   const offIcon = l.offhand ? icon(CharEngine.weaponIconUrl(l.offhand), "loadout-icon") : "";
   const skill = skillName(profile.skills.find((s) => s.role === "primary")?.id);
-  const notes = [t.loadoutWhy[l.reason](main.toLowerCase(), offName, skill)];
+  const notes = [t.loadoutWhy[l.reason](weaponName(l.main).toLowerCase(), offName, skill)];
   if (l.alternative) notes.push(t.loadoutAlt(weaponName(l.alternative).toLowerCase()));
-  if (l.twoHandedToo) notes.push(t.loadoutTwoHanded(main.toLowerCase()));
   return `<section class="loadout" aria-label="${t.loadoutTitle}"><h3>${t.loadoutTitle}</h3>
     <div class="loadout-slots">
       <div class="loadout-slot">${icon(CharEngine.weaponIconUrl(l.main), "loadout-icon")}<span><small>${t.mainHand}</small> <strong>${main}</strong></span></div>
@@ -458,7 +473,24 @@ function renderWeaponStep() {
     <p class="note">${required.length ? t.needs(skill, required.map(weaponName).join(" / ")) : t.weaponHelp(skill)}</p>
     <div class="card-grid">${main.map((o) => weaponCard(o, skill)).join("")}</div>
     ${others.length ? `<details class="other-weapons" ${otherOpen}><summary>${t.otherWeapons} (${others.length})</summary><div class="card-grid">${others.map((o) => weaponCard(o, skill)).join("")}</div></details>` : ""}
-    ${wizard.draft.weapon ? loadoutBox(draftProfile()) : ""}`;
+    ${wizard.draft.weapon ? offhandPicker(draftProfile()) + loadoutBox(draftProfile()) : ""}`;
+}
+
+// Off-hand buttons for a one-handed weapon: the suggestion has the gold star,
+// the current one is selected. Nothing to pick for bows and two-handers.
+function offhandPicker(profile) {
+  const t = ct();
+  const choices = CharEngine.offhandChoices(profile);
+  const l = CharEngine.recommendedLoadout(profile);
+  if (!choices.length || !l) return "";
+  const label = (c) => (CharEngine.shieldNames[c] ? tr(CharEngine.shieldNames[c]) : t.offhandNames[c]);
+  const chips = choices
+    .map((c) => {
+      const on = c === l.choice;
+      return `<button type="button" class="chip-btn ${on ? "selected" : ""}" data-action="pick-offhand" data-id="${c}" aria-pressed="${on}">${label(c)}${c === l.suggested ? recStar() : ""}</button>`;
+    })
+    .join("");
+  return `<h3>${t.offhandTitle}</h3><p class="note">${t.offhandHelp}</p><div class="chip-row offhand-row">${chips}</div>`;
 }
 
 function actButtons(current) {
@@ -593,6 +625,7 @@ function reminderBlock() {
 function loadoutLabel(profile) {
   const l = CharEngine.recommendedLoadout(profile);
   if (!l) return weaponName(profile.weapon);
+  if (l.twoHandedGrip) return ct().twoHandedName(weaponName(l.main));
   const off = l.shield ? tr(CharEngine.shieldNames[l.shield]) : l.offhand ? weaponName(l.offhand) : "";
   return off ? `${weaponName(l.main)} + ${off}` : weaponName(l.main);
 }
@@ -687,6 +720,7 @@ function onCharacterClick(event) {
       d.defences = null; // follow the new class's default
       d.skillId = null;
       d.weapon = null;
+      d.offhand = null;
       skillQuery = "";
       showAllSkills = false;
     }
@@ -694,9 +728,15 @@ function onCharacterClick(event) {
   } else if (action === "pick-skill") {
     d.skillId = id;
     const option = CharEngine.getWeaponOptions(id).find((o) => o.type === d.weapon);
-    if (!option || !option.allowed) d.weapon = null;
+    if (!option || !option.allowed) {
+      d.weapon = null;
+      d.offhand = null;
+    }
   } else if (action === "show-all-skills") showAllSkills = true;
-  else if (action === "pick-weapon") d.weapon = id;
+  else if (action === "pick-weapon") {
+    if (d.weapon !== id) d.offhand = null;
+    d.weapon = id;
+  } else if (action === "pick-offhand") d.offhand = id;
   else if (action === "pick-act") {
     const act = Number(el.dataset.act);
     if (wizard) d.act = act;
