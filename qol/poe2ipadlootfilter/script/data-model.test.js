@@ -234,6 +234,36 @@ test("class suggestions: hand-picked first, then attribute matches, exact matche
   assert.notDeepEqual(engine.getSuggestedSkills("huntress").slice(0, 2), engine.getSuggestedSkills("ranger").slice(0, 2));
 });
 
+test("all 10 released classes, including Duelist and Shadow", () => {
+  const classes = Object.keys(engine.classDefaults);
+  assert.equal(classes.length, 10);
+  assert.deepEqual(engine.classDefaults.duelist.attributes, ["str", "dex"]);
+  assert.deepEqual(engine.classDefaults.duelist.defences, ["armour", "evasion"]);
+  assert.deepEqual(engine.classDefaults.shadow.attributes, ["dex", "int"]);
+  assert.deepEqual(engine.classDefaults.shadow.defences, ["evasion", "energyShield"]);
+  for (const id of classes) assert.ok(engine.getSuggestedSkills(id).length > 0, `${id} has suggestions`);
+});
+
+test("same-attribute classes are told apart by their signature weapon", () => {
+  const duelist = engine.getSuggestedSkills("duelist").slice(0, 3);
+  const mercenary = engine.getSuggestedSkills("mercenary").slice(0, 3);
+  assert.ok(duelist.every((id) => skill(id).tags.includes("sword")));
+  assert.ok(mercenary.every((id) => skill(id).tags.includes("crossbow")));
+});
+
+test("every skill and weapon picture is in img/ (run node tools/fetch-icons.js)", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const root = path.join(__dirname, "..");
+  for (const id of Object.keys(engine.skillData)) {
+    const url = engine.skillIconUrl(id);
+    if (url) assert.ok(fs.existsSync(path.join(root, url)), `missing ${url}`);
+  }
+  for (const type of Object.keys(engine.weaponIcons)) {
+    assert.ok(fs.existsSync(path.join(root, engine.weaponIconUrl(type))), `missing weapon ${type}`);
+  }
+});
+
 test("skill search finds by name, main skills first", () => {
   const hits = engine.searchSkills("arrow");
   assert.ok(hits.includes("lightningArrow"));

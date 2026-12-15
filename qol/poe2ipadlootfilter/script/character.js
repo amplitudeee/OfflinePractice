@@ -74,7 +74,7 @@ const charI18n = {
     noChanges: "No changes",
     edit: "Edit character",
     newChar: "New character",
-    openGuide: "Open loot guide",
+    openGuide: "Check an item",
     others: "Other characters",
     switchTo: "Switch",
     remove: "Delete",
@@ -132,7 +132,7 @@ const charI18n = {
     noChanges: "Sin cambios",
     edit: "Editar personaje",
     newChar: "Nuevo personaje",
-    openGuide: "Abrir guía de botín",
+    openGuide: "Revisar un objeto",
     others: "Otros personajes",
     switchTo: "Cambiar",
     remove: "Borrar",
@@ -154,8 +154,8 @@ const skillName = (id) => tr(CharEngine.skillData[id]?.name) || id;
 const className = (id) => tr(CharEngine.classDefaults[id]?.name) || id;
 const weaponName = (id) => tr(CharEngine.weaponNames[id]) || id;
 const defenceLabel = (list) => list.map((d) => tr(CharEngine.defenceNames[d])).join(" / ");
-const icon = (path, cls = "") => {
-  const url = CharEngine.iconUrl(path);
+// url from CharEngine.skillIconUrl / weaponIconUrl (pictures live in img/).
+const icon = (url, cls = "") => {
   return url ? `<img class="${cls}" src="${url}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : "";
 };
 const activeProfile = () => CharStore.getActive(charState);
@@ -244,7 +244,7 @@ function skillCard(id) {
   const s = CharEngine.skillData[id];
   const selected = wizard.draft.skillId === id;
   return `<button type="button" class="skill-card ${selected ? "selected" : ""}" data-action="pick-skill" data-id="${id}">
-    ${icon(s.icon, "skill-icon")}
+    ${icon(CharEngine.skillIconUrl(id), "skill-icon")}
     <span class="skill-text"><strong>${escapeHtml(skillName(id))}</strong>
     <span class="chips">${tagChips(s)}</span>
     <small>${ct().gemLevel(s.gemTier)}</small></span>
@@ -270,7 +270,7 @@ function renderSkillStep() {
   const t = ct();
   const s = CharEngine.skillData[wizard.draft.skillId];
   const info = s
-    ? `<div class="skill-info">${icon(s.icon, "skill-icon big")}<div><strong>${escapeHtml(skillName(s.id))}</strong><span class="chips">${tagChips(s)}</span><p>${escapeHtml(s.description)}</p></div></div>`
+    ? `<div class="skill-info">${icon(CharEngine.skillIconUrl(s.id), "skill-icon big")}<div><strong>${escapeHtml(skillName(s.id))}</strong><span class="chips">${tagChips(s)}</span><p>${escapeHtml(s.description)}</p></div></div>`
     : "";
   return `<h2>${t.skillTitle}</h2><p class="note">${t.skillHelp}</p>${info}
     <input id="skillSearch" class="search" type="search" autocomplete="off" placeholder="${t.search}" value="${escapeHtml(skillQuery)}">
@@ -285,7 +285,7 @@ function weaponCard(option, skill) {
     ? t.needs(skill, skill && CharEngine.skillData[wizard.draft.skillId].weapons.required.map(weaponName).join(" / "))
     : { best: t.explainBest, viable: t.explainViable, other: t.explainOther }[option.fit](skill);
   return `<button type="button" class="weapon-card fit-${option.fit} ${selected ? "selected" : ""}" data-action="pick-weapon" data-id="${option.type}" ${option.allowed ? "" : "disabled"}>
-    ${icon(CharEngine.weaponIcons[option.type], "weapon-icon")}
+    ${icon(CharEngine.weaponIconUrl(option.type), "weapon-icon")}
     <strong>${weaponName(option.type)}</strong>
     ${option.allowed ? `<span class="fit-badge">${label}</span>` : ""}
     <small>${explain}</small>
@@ -351,7 +351,7 @@ function renderSummary(profile) {
 function buildHeader(profile) {
   const skillId = profile.skills.find((s) => s.role === "primary")?.id;
   const s = CharEngine.skillData[skillId];
-  return `<div class="build-head">${icon(s?.icon, "skill-icon big")}<div>
+  return `<div class="build-head">${icon(CharEngine.skillIconUrl(skillId), "skill-icon big")}<div>
     <h2>${escapeHtml(profile.name)}</h2>
     <p>${className(profile.classId)} · ${escapeHtml(skillName(skillId))} · ${weaponName(profile.weapon)} · ${ct().act(profile.act)}${profile.level ? ` · Lv ${profile.level}` : ""}</p>
   </div></div>`;
@@ -470,7 +470,7 @@ function onCharacterClick(event) {
     startWizard(activeProfile(), "skill");
   } else if (action === "reminder-dismiss") actReminder = false;
   else if (action === "open-guide") {
-    tab = "inventory";
+    tab = "rares";
     render();
     return;
   }

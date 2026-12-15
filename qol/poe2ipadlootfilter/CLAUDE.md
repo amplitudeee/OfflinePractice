@@ -1,35 +1,26 @@
 # PoE 2 Loot & Town Helper
 
-Static, no-build web page (made for iPad) that helps beginner Path of Exile 2 players read loot-filter colours, manage inventory and town trips, and judge rare items. Bilingual: English (default) and Spanish. It is part of the `OfflinePractice` learning repo and is meant to be hosted on GitHub Pages.
+Static, no-build web page (made for iPad and phone) that helps beginner Path of Exile 2 players on their first campaign: set up a character, read loot-filter colours, plan town trips, and judge rare items. Bilingual: English (default) and Spanish. It is part of the `OfflinePractice` learning repo and is meant to be hosted on GitHub Pages.
 
 ## Files
 
-- `index.html`: the page shell. It holds only empty containers (`#appTitle`, the tab buttons, `#viewCharacter` / `#viewColors` / `#viewInventory` / `#viewTown` / `#viewRares`), and the JS fills them in. Scripts load in this order: `skill-data.js`, `data-model.js`, `profiles.js`, `character.js`, then `script.js`.
-- `script/script.js` (~2850 lines): all UI code. Plain globals, no modules.
+- `index.html`: the page shell. It holds only empty containers (`#appTitle`, the tab buttons, `#viewCharacter` / `#viewColors` / `#viewTown` / `#viewRares`), and the JS fills them in. Scripts load in this order: `skill-data.js`, `data-model.js`, `profiles.js`, `character.js`, then `script.js`.
+- `script/script.js` (~2580 lines): the older UI code. Plain globals, no modules.
   - Top: `lang`, `tab`, `lootData` (filter colour → meaning, with `es`/`en` text), `regexString`, and `copy` (all UI strings, keyed `copy.es` / `copy.en`).
-  - `render()` (~L307) is the single redraw entry point. It sets the tabs and visibility, syncs the Rares build panel from the active character (`syncBuildFromCharacter`), and then calls `renderCharacter`, `renderColors`, `renderTown`, `renderGuide` (Inventory tab) and `renderRareCheck`.
-  - Inventory guide: `renderGuide`, the stat picker, `getArmorRecommendedStats` and `getWeaponRecommendedStats`.
-  - `rareItemData` (~L801–2525) is a large data table. Search it; don't read it in full.
+  - `render()` (~L201) is the single redraw entry point. It sets the four tabs (Character, Ground, Town, Rares) and their visibility, syncs the Rares build panel from the active character (`syncBuildFromCharacter`), and then calls `renderCharacter`, `renderColors`, `renderTown` and `renderRareCheck`.
+  - `getArmorRecommendedStats` and `getWeaponRecommendedStats` are used by the Rares tab.
+  - `rareItemData` (~L530–2254) is a large data table. Search it; don't read it in full.
   - Rares tab: `rareI18n`, the roll-range helpers, and `renderBuildPanel` / `bindBuildPanel`, which call `window.PoeRecommendationEngine`.
-  - The bottom of the file wires up the language and tab buttons and calls `render()`.
-- `script/data-model.js`: the recommendation engine, wrapped in a UMD-style block so it works both in the browser (`window.PoeRecommendationEngine`) and in Node (`require`). It holds the four data structures (`skillData`, `modifierData`, `equipmentRules`, `classDefaults`) plus `createProfile`, `getModifierRelevance`, `getWeaponOptions`, `getChecklist`, `evaluateItem`, and a legacy `getRecommendations` adapter used by the current Rares-tab panel. Skills come from the generated `skill-data.js`; tests use Spark, Frostbolt, Lightning Arrow, Rolling Slam and Raise Zombie. Game data is marked `verified: false`.
+  - The bottom of the file wires up the language and tab buttons, opens the Character tab if no character is saved, and calls `render()`.
+- `script/data-model.js`: the recommendation engine, wrapped in a UMD-style block so it works both in the browser (`window.PoeRecommendationEngine`) and in Node (`require`). It holds the four data structures (`skillData`, `modifierData`, `equipmentRules`, `classDefaults`) plus `createProfile`, `getSuggestedSkills`, `searchSkills`, `getModifierRelevance`, `getWeaponOptions`, `getChecklist`, `getBuildSummary`, `evaluateItem`, and a legacy `getRecommendations` adapter used by the current Rares-tab panel. Skills come from the generated `skill-data.js`; tests use Spark, Frostbolt, Lightning Arrow, Rolling Slam and Raise Zombie. Game data is marked `verified: false`.
+  - `classDefaults` lists the 10 released classes. Marauder and Templar are left out because the game data only has unused placeholder ascendancies for them. Each class has default defences, attributes, `recommendedSkills` (shown first) and `signatureTags` (for example Duelist `sword`, Mercenary `crossbow`), which rank the rest of the suggested skills.
+  - Icons are local: `skillIconUrl(id)` → `img/skills/<id>.webp`, `weaponIconUrl(type)` → `img/weapons/<type>.webp`. A missing image hides itself.
+- `script/skill-data.js`: generated skill data (see Commands). Never edit it by hand.
 - `script/profiles.js`: saved characters in `localStorage` (key `poe2-helper.characters`). These are pure functions that return a new state object; only `loadState` and `saveState` touch storage. Loading never throws, so a broken save can't lock anyone out.
-- `script/character.js`: the Character tab, with the 5-step setup wizard (class → skill → weapon → act → summary) and the saved-characters screen. It uses one delegated click/input listener on `#viewCharacter`, its strings are in `charI18n`, and user text goes through `escapeHtml`. It loads before `script.js` and uses that file's globals (`lang`, `tab`, `# PoE 2 Loot & Town Helper
-
-Static, no-build web page (made for iPad) that helps beginner Path of Exile 2 players read loot-filter colours, manage inventory and town trips, and judge rare items. Bilingual: English (default) and Spanish. It is part of the `OfflinePractice` learning repo and is meant to be hosted on GitHub Pages.
-
-## Files
-
-- `index.html`: the page shell. It holds only empty containers (`#appTitle`, the tab buttons, `#viewCharacter` / `#viewColors` / `#viewInventory` / `#viewTown` / `#viewRares`), and the JS fills them in. Scripts load in this order: `skill-data.js`, `data-model.js`, `profiles.js`, `character.js`, then `script.js`.
-- `script/script.js` (~2850 lines): all UI code. Plain globals, no modules.
-  - Top: `lang`, `tab`, `lootData` (filter colour → meaning, with `es`/`en` text), `regexString`, and `copy` (all UI strings, keyed `copy.es` / `copy.en`).
-  - `render()` (~L307) is the single redraw entry point. It sets the tabs and visibility, syncs the Rares build panel from the active character (`syncBuildFromCharacter`), and then calls `renderCharacter`, `renderColors`, `renderTown`, `renderGuide` (Inventory tab) and `renderRareCheck`.
-  - Inventory guide: `renderGuide`, the stat picker, `getArmorRecommendedStats` and `getWeaponRecommendedStats`.
-  - `rareItemData` (~L801–2525) is a large data table. Search it; don't read it in full.
-  - Rares tab: `rareI18n`, the roll-range helpers, and `renderBuildPanel` / `bindBuildPanel`, which call `window.PoeRecommendationEngine`.
-  - The bottom of the file wires up the language and tab buttons and calls `render()`.
-- `script/data-model.js`: the recommendation engine, wrapped in a UMD-style block so it works both in the browser (`window.PoeRecommendationEngine`) and in Node (`require`). It holds the four data structures (`skillData`, `modifierData`, `equipmentRules`, `classDefaults`) plus `createProfile`, `getModifierRelevance`, `getWeaponOptions`, `getChecklist`, `evaluateItem`, and a legacy `getRecommendations` adapter used by the current Rares-tab panel. Skills come from the generated `skill-data.js`; tests use Spark, Frostbolt, Lightning Arrow, Rolling Slam and Raise Zombie. Game data is marked `verified: false`.
-, `render`) only inside functions.
+- `script/character.js`: the Character tab, with the 5-step setup wizard (class → skill → weapon → act → summary) and the saved-characters screen. It uses one delegated click/input listener on `#viewCharacter` (`data-action` attributes), its strings are in `charI18n`, and user text goes through `escapeHtml`. It loads before `script.js` and uses that file's globals (`lang`, `tab`, `$`, `render`) only inside functions.
+- `img/skills/` and `img/weapons/`: game icons downloaded by `tools/fetch-icons.js` (about 1.5 MB). They are committed so the page works without RePoE.
+- `data/slot-mods.json` and `data/slot-mods.md`: generated reference data (see Commands).
+- `tools/`: Node scripts that read the RePoE PoE2 export (`repoe.js` is the shared loader). They are not loaded by the page.
 - `DESIGN.md`: the locked design decisions in condensed form. Read this instead of `prompts`.
 - `script/data-model.test.js` and `script/profiles.test.js`: tests using Node's built-in test runner.
 - `css/styles.css`: all styles (dark theme, `#0f1115`). The `.hidden` class toggles views.
@@ -37,29 +28,37 @@ Static, no-build web page (made for iPad) that helps beginner Path of Exile 2 pl
 
 ## Commands
 
-- Run the tests: `node --test script/data-model.test.js script/profiles.test.js` (run from this folder). Running `node --test script/` fails because Node treats the folder as a single file.
-- Rebuild game data: `node tools/build-slot-mods.js` downloads the RePoE PoE2 export and writes `data/slot-mods.json` and `data/slot-mods.md`, which list every prefix and suffix that can roll on each slot and base type. These files are reference data for checking `modifierData`; the page doesn't load them.
-- Rebuild skills: `node tools/build-skill-data.js` writes `script/skill-data.js`, which holds every skill gem a player can cut (tags, attributes, gem tier, the weapon requirements the export has, icon path, description). The page loads it before `data-model.js`. It contains game facts only. Our advice lives in `data-model.js`: `defaultWeapons()` by skill type, `skillOverrides` for what the export lacks (melee weapon needs, Spark's Cold Infusion), and `classDefaults.recommendedSkills`. Never edit `skill-data.js` by hand.
-- After each game patch: run `node tools/build-skill-data.js` and `node tools/build-slot-mods.js`, then `node tools/sync-appears-on.js` (it rewrites every `appearsOn` in `data-model.js`; `--check` only reports), then the tests. A failing "sources exist" test means the patch renamed or removed a mod, so fix that entry's `sources`. `node tools/sync-appears-on.js --unmapped` lists campaign mods that no entry uses yet.
+- Run the tests: `node --test script/data-model.test.js script/profiles.test.js` (run from this folder). Running `node --test script/` fails because Node treats the folder as a single file. One test checks that every skill and weapon icon exists in `img/`.
+- Rebuild slot mods: `node tools/build-slot-mods.js` downloads the RePoE PoE2 export and writes `data/slot-mods.json` and `data/slot-mods.md`, which list every prefix and suffix that can roll on each slot and base type. These files are reference data for checking `modifierData`; the page doesn't load them.
+- Rebuild skills: `node tools/build-skill-data.js` writes `script/skill-data.js`, which holds every skill gem a player can cut (tags, attributes, gem tier, the weapon requirements the export has, icon path, description), plus the act list and weapon icon paths. It contains game facts only. Our advice lives in `data-model.js`: `defaultWeapons()` by skill type, `skillOverrides` for what the export lacks (melee weapon needs, Spark's Cold Infusion), and `classDefaults`.
+- Download icons: `node tools/fetch-icons.js` saves any missing icon into `img/`. `--force` downloads them all again; `--prune` deletes icons that no skill or weapon uses any more.
+- After each game patch, run in this order:
+  1. `node tools/build-skill-data.js`
+  2. `node tools/fetch-icons.js --prune`
+  3. `node tools/build-slot-mods.js`
+  4. `node tools/sync-appears-on.js` (it rewrites every `appearsOn` in `data-model.js`; `--check` only reports)
+  5. the tests
+  
+  A failing "sources exist" test means the patch renamed or removed a mod, so fix that entry's `sources`. `node tools/sync-appears-on.js --unmapped` lists campaign mods that no entry uses yet. If a new class is released, add it to `classDefaults`.
 - Each `modifierData` entry is one checkbox. Its `sources` are exact texts from `data/slot-mods.md`, and `appearsOn` is generated from them, so never edit `appearsOn` by hand.
 - Preview the page: open `index.html` in a browser. There is no build step and no dependencies.
 
 ## Conventions
 
 - Keep it vanilla HTML/CSS/JS, with no frameworks, bundlers or npm packages.
-- Every user-facing string needs both `es` and `en` versions (in `copy`, `rareI18n` or the data entries). English is the default (`let lang = "en"` at the top of `script.js`).
+- Every user-facing string needs both `es` and `en` versions (in `copy`, `rareI18n`, `charI18n` or the data entries). English is the default (`let lang = "en"` at the top of `script.js`). Skill names are English only for now.
 - UI changes follow the pattern of changing state and then calling `render()`. Get elements with `$(id)`.
-- Keep game logic and data in `data-model.js` so it stays testable in Node, and keep DOM code in `script.js`. Add or update a test when engine rules change.
-- The target device is an iPad, so use touch-friendly controls and no hover-only interactions.
+- Keep game logic and data in `data-model.js` so it stays testable in Node, and keep DOM code in `script.js` / `character.js`. Add or update a test when engine rules change.
+- The target devices are iPad and phone, so use touch-friendly controls and no hover-only interactions.
 
 ## Design direction (from `prompts`)
 
 The site is planned as five systems, each building on the one before:
 
-1. Build Setup
+1. Build Setup (done: Character tab)
 2. Modifier Relevance
 3. Equipment Tracking
 4. Loot Evaluation
 5. Town Management
 
-Modifier relevance should come from **shared tags** between skills and modifiers (for example, Spark has `spell` / `lightning` / `projectile` / `duration`), not from hand-made lists for each skill. Unusual skill mechanics are handled as exceptions. Characters are saved in `localStorage` (no accounts). Game art (skill and weapon icons) is linked from the RePoE site via `iconUrl()`, and a missing image hides itself. Next steps: an item-check screen built on `evaluateItem` to replace the Rares-tab logic, adding additional skills to a profile, and a unique lookup.
+Modifier relevance should come from **shared tags** between skills and modifiers (for example, Spark has `spell` / `lightning` / `projectile` / `duration`), not from hand-made lists for each skill. Unusual skill mechanics are handled as exceptions. Characters are saved in `localStorage` (no accounts). Next steps: an item-check screen built on `evaluateItem` to replace the Rares-tab logic, adding more skills to a profile, and a unique lookup.

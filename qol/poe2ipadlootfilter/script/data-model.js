@@ -31,7 +31,6 @@
   const meta = {
     dataVersion: 2,
     gameVersion: generatedSkills?.meta?.gameVersion || "unknown",
-    iconBase: generatedSkills?.meta?.iconBase || "",
   };
 
   // ---------------------------------------------------------------------------
@@ -673,15 +672,22 @@
   //                   characters.min.json: the highest base stats)
   // recommendedSkills: hand-picked skills shown first; getSuggestedSkills()
   //                   adds every main skill whose attributes fit the class
+  // signatureTags   : the class's signature weapon, so classes with the same
+  //                   attributes get different suggestions (Duelist swords,
+  //                   Mercenary crossbows)
+  // The 10 released classes. The game data also has Marauder and Templar, but
+  // only with unused placeholder ascendancies, so they're not playable yet.
   const classDefaults = {
-    warrior: { name: { en: "Warrior", es: "Guerrero" }, defences: ["armour"], attributes: ["str"], recommendedSkills: ["rollingSlam"] },
-    sorceress: { name: { en: "Sorceress", es: "Hechicera" }, defences: ["energyShield"], attributes: ["int"], recommendedSkills: ["spark", "frostbolt"] },
-    ranger: { name: { en: "Ranger", es: "Cazadora" }, defences: ["evasion"], attributes: ["dex"], recommendedSkills: ["lightningArrow"] },
-    monk: { name: { en: "Monk", es: "Monje" }, defences: ["evasion", "energyShield"], attributes: ["dex", "int"], recommendedSkills: ["tempestFlurry", "iceStrike"] },
-    mercenary: { name: { en: "Mercenary", es: "Mercenario" }, defences: ["armour", "evasion"], attributes: ["str", "dex"], recommendedSkills: [] },
-    witch: { name: { en: "Witch", es: "Bruja" }, defences: ["energyShield"], attributes: ["int"], recommendedSkills: ["raiseZombie"] },
-    huntress: { name: { en: "Huntress", es: "Cazadora" }, defences: ["evasion"], attributes: ["dex"], recommendedSkills: ["explosiveSpear", "fangsOfFrost"] },
-    druid: { name: { en: "Druid", es: "Druida" }, defences: ["armour", "energyShield"], attributes: ["str", "int"], recommendedSkills: [] },
+    warrior: { name: { en: "Warrior", es: "Guerrero" }, defences: ["armour"], attributes: ["str"], recommendedSkills: ["rollingSlam"], signatureTags: [] },
+    sorceress: { name: { en: "Sorceress", es: "Hechicera" }, defences: ["energyShield"], attributes: ["int"], recommendedSkills: ["spark", "frostbolt"], signatureTags: [] },
+    ranger: { name: { en: "Ranger", es: "Cazadora" }, defences: ["evasion"], attributes: ["dex"], recommendedSkills: ["lightningArrow"], signatureTags: ["bow"] },
+    huntress: { name: { en: "Huntress", es: "Cazadora" }, defences: ["evasion"], attributes: ["dex"], recommendedSkills: ["explosiveSpear", "fangsOfFrost"], signatureTags: ["spear"] },
+    monk: { name: { en: "Monk", es: "Monje" }, defences: ["evasion", "energyShield"], attributes: ["dex", "int"], recommendedSkills: ["tempestFlurry", "iceStrike"], signatureTags: [] },
+    mercenary: { name: { en: "Mercenary", es: "Mercenario" }, defences: ["armour", "evasion"], attributes: ["str", "dex"], recommendedSkills: [], signatureTags: ["crossbow"] },
+    duelist: { name: { en: "Duelist", es: "Duelista" }, defences: ["armour", "evasion"], attributes: ["str", "dex"], recommendedSkills: [], signatureTags: ["sword"] },
+    shadow: { name: { en: "Shadow", es: "Sombra" }, defences: ["evasion", "energyShield"], attributes: ["dex", "int"], recommendedSkills: [], signatureTags: [] },
+    witch: { name: { en: "Witch", es: "Bruja" }, defences: ["energyShield"], attributes: ["int"], recommendedSkills: ["raiseZombie"], signatureTags: [] },
+    druid: { name: { en: "Druid", es: "Druida" }, defences: ["armour", "energyShield"], attributes: ["str", "int"], recommendedSkills: [], signatureTags: [] },
   };
 
   // Skill picker list for a class: hand-picked first, then every main skill
@@ -691,11 +697,13 @@
     const cls = classDefaults[classId];
     if (!cls) return [];
     const fits = (s) => s.attributes.length > 0 && s.attributes.every((a) => cls.attributes.includes(a));
-    // Exact match first: a Dex/Int Monk sees Dex/Int skills before Dex-only ones.
+    // Signature-weapon skills first, then exact attribute matches: a Dex/Int
+    // Monk sees Dex/Int skills before Dex-only ones.
+    const signature = (s) => (s.tags.some((t) => cls.signatureTags.includes(t)) ? 0 : 1);
     const exact = (s) => (s.attributes.length === cls.attributes.length ? 0 : 1);
     const rest = Object.values(skillData)
       .filter((s) => s.canBePrimary && fits(s) && !cls.recommendedSkills.includes(s.id))
-      .sort((a, b) => exact(a) - exact(b) || a.gemTier - b.gemTier || a.name.en.localeCompare(b.name.en))
+      .sort((a, b) => signature(a) - signature(b) || exact(a) - exact(b) || a.gemTier - b.gemTier || a.name.en.localeCompare(b.name.en))
       .map((s) => s.id);
     return [...cls.recommendedSkills.filter((id) => skillData[id]), ...rest];
   }
@@ -754,8 +762,10 @@
   // Campaign acts by town, from the game data.
   const acts = generatedSkills?.acts || [];
   const weaponIcons = generatedSkills?.weaponIcons || {};
-  // Game art is served by the RePoE site; null when no picture is known.
-  const iconUrl = (artPath) => (artPath ? `${meta.iconBase}${artPath}${generatedSkills?.meta?.iconExt || ".webp"}` : null);
+  // Game art copied into the repo by tools/fetch-icons.js (paths relative to
+  // index.html); null when the game has no picture for it.
+  const skillIconUrl = (skillId) => (skillData[skillId]?.icon ? `img/skills/${skillId}.webp` : null);
+  const weaponIconUrl = (type) => (weaponIcons[type] ? `img/weapons/${type}.webp` : null);
 
   // ---------------------------------------------------------------------------
   // Engine
@@ -988,7 +998,8 @@
     attributeNames,
     acts,
     weaponIcons,
-    iconUrl,
+    skillIconUrl,
+    weaponIconUrl,
     searchSkills,
     getChecklist,
     evaluateItem,

@@ -153,7 +153,7 @@ const copy = {
   es: {
     title: "PoE 2 — Guía Visual de Botín",
     sub: "El filtro colorea el botín en el suelo, no en el inventario.",
-    tabs: ["🧙 Personaje", "🎨 Suelo", "🎒 Inventario", "🏘️ Pueblo", "🟡 Raros"],
+    tabs: ["🧙 Personaje", "🎨 Suelo", "🏘️ Pueblo", "🟡 Raros"],
     tap: "Toca para ver los pasos ▾",
     town: [
       [
@@ -172,64 +172,11 @@ const copy = {
     copy: "📋 Copiar código de tienda",
     copied: "✅ ¡Copiado!",
     failed: "❌ No se pudo copiar",
-    guide: "Guía interactiva de inventario",
-    step: "Pregunta",
-    back: "← Atrás",
-    reset: "Empezar de nuevo",
-    ground:
-      "En el suelo: cian = huecos/calidad, incluso en armas. En el inventario: mira rareza, huecos y calidad. Revisa mejoras antes de desguazar.",
-    choices: {
-      start: "¿Qué tipo de objeto tienes?",
-      currency: "Orbe, gema, runa, joya o llave",
-      equipment: "Arma, armadura o accesorio",
-      gold: "Oro",
-      rarity: "¿Qué rareza tiene el objeto?",
-      white: "⚪ Normal (blanco)",
-      blue: "🔵 Mágico (azul)",
-      yellow: "🟡 Raro (amarillo)",
-      unique: "🟠 Único",
-      salvage: "¿Tiene huecos o calidad?",
-      yes: "Sí",
-      no: "No",
-      upgrade: "¿Mejora tu equipo actual o lo necesitas para tu personaje?",
-      keep: "Sí, me sirve",
-      discard: "No, no me sirve",
-    },
-    results: {
-      stash: [
-        "GUARDAR",
-        "Guárdalo en tu baúl hasta que sepas cómo utilizarlo. Las gemas sin cortar se pueden usar para habilidades.",
-      ],
-      gold: [
-        "RECOGER",
-        "El oro se recoge al pasar por encima; no necesitas venderlo.",
-      ],
-      salvage: [
-        "DESGUAZAR",
-        "Si no lo necesitas como mejora, llévalo al Salvage Bench.",
-      ],
-      keep: [
-        "EQUIPAR O GUARDAR",
-        "Comprueba requisitos, atributos y resistencias. Equípalo si mejora tu personaje; si no, guárdalo.",
-      ],
-      vendor: [
-        "VENDER",
-        "Si no tiene huecos ni calidad aprovechables y no te sirve, véndelo a un comerciante.",
-      ],
-      unique: [
-        "REVISAR EL ÚNICO",
-        "Lee sus efectos. Guárdalo si podría servir a otro personaje; de lo contrario, puedes venderlo.",
-      ],
-    },
-    uniquePrompt:
-      "¿Quieres conservar este objeto único para usarlo ahora o después?",
-    uniqueYes: "Sí, conservar",
-    uniqueNo: "No, vender",
   },
   en: {
     title: "PoE 2 — Visual Loot Guide",
     sub: "Loot filters recolor ground drops, not inventory items.",
-    tabs: ["🧙 Character", "🎨 Ground", "🎒 Inventory", "🏘️ Town", "🟡 Rares"],
+    tabs: ["🧙 Character", "🎨 Ground", "🏘️ Town", "🟡 Rares"],
     tap: "Tap for steps ▾",
     town: [
       [
@@ -248,61 +195,8 @@ const copy = {
     copy: "📋 Copy vendor regex",
     copied: "✅ Copied!",
     failed: "❌ Copy failed",
-    guide: "Interactive inventory guide",
-    step: "Question",
-    back: "← Back",
-    reset: "Start over",
-    ground:
-      "On the ground: cyan = sockets/quality, including weapons. In inventory: inspect rarity, sockets and quality. Check for upgrades before salvaging.",
-    choices: {
-      start: "What kind of item is it?",
-      currency: "Orb, gem, rune, jewel or key",
-      equipment: "Weapon, armour or accessory",
-      gold: "Gold",
-      rarity: "What rarity is the item?",
-      white: "⚪ Normal (white)",
-      blue: "🔵 Magic (blue)",
-      yellow: "🟡 Rare (yellow)",
-      unique: "🟠 Unique",
-      salvage: "Does it have sockets or quality?",
-      yes: "Yes",
-      no: "No",
-      upgrade: "Is it an upgrade or useful for your character?",
-      keep: "Yes, useful",
-      discard: "No, not useful",
-    },
-    results: {
-      stash: [
-        "STASH",
-        "Store it until you know how you want to use it. Uncut Gems can unlock or upgrade skills.",
-      ],
-      gold: [
-        "PICK UP",
-        "Gold is collected by walking over it. No vendoring needed.",
-      ],
-      salvage: [
-        "SALVAGE",
-        "If you do not need it as an upgrade, take it to the Salvage Bench.",
-      ],
-      keep: [
-        "EQUIP OR STASH",
-        "Check requirements, stats and resistances. Equip it if it helps your character; otherwise stash it.",
-      ],
-      vendor: [
-        "SELL",
-        "If it has no useful sockets or quality and you do not need it, sell it to a vendor.",
-      ],
-      unique: [
-        "CHECK UNIQUE",
-        "Read its special effects. Stash it if it could help another character; otherwise you can sell it.",
-      ],
-    },
-    uniquePrompt: "Would you like to keep this unique for now or later?",
-    uniqueYes: "Yes, keep",
-    uniqueNo: "No, sell",
   },
 };
-let guideHistory = ["start"];
 const $ = (id) => document.getElementById(id);
 function render() {
   const t = copy[lang];
@@ -312,8 +206,8 @@ function render() {
   ["Es", "En"].forEach((x) =>
     $("btn" + x).classList.toggle("active", lang === x.toLowerCase()),
   );
-  const tabIds = ["character", "colors", "inventory", "town", "rares"];
-  ["Character", "Colors", "Inventory", "Town", "Rares"].forEach((name, i) => {
+  const tabIds = ["character", "colors", "town", "rares"];
+  ["Character", "Colors", "Town", "Rares"].forEach((name, i) => {
     const b = $("tab" + name);
     b.textContent = t.tabs[i];
     b.classList.toggle("active", tab === tabIds[i]);
@@ -323,7 +217,6 @@ function render() {
   renderCharacter();
   renderColors();
   renderTown();
-  renderGuide();
   renderRareCheck();
 }
 function renderColors() {
@@ -356,9 +249,6 @@ async function copyRegex() {
     btn.textContent = copy[lang].failed;
   }
 }
-let inventoryRarity = "Rare",
-  inventorySalvage = false,
-  inventoryChecker = false;
 let buildClass = "sorceress",
   buildSkill = "spark",
   buildDefence = "energyShield",
@@ -370,172 +260,6 @@ function syncBuildFromCharacter() {
   buildClass = p.classId;
   buildSkill = p.skills.find((s) => s.role === "primary")?.id || buildSkill;
   buildDefence = p.defences[0] || buildDefence;
-}
-function renderGuide() {
-  const t = copy[lang],
-    c = t.choices,
-    node = guideHistory.at(-1),
-    es = lang === "es";
-  let prompt = "",
-    options = [],
-    result = null;
-  if (node === "start") {
-    prompt = c.start;
-    options = [
-      ["currency", c.currency],
-      ["rarity", c.equipment],
-      ["goldResult", c.gold],
-    ];
-  } else if (node === "rarity") {
-    prompt = c.rarity;
-    options = [
-      ["salvage", c.white],
-      ["magicStats", c.blue],
-      ["rareStats", c.yellow],
-      ["uniqueQuestion", c.unique],
-    ];
-  } else if (node === "salvage") {
-    prompt = c.salvage;
-    options = [
-      ["whiteKeep", c.yes],
-      ["whiteKeep", c.no],
-    ];
-  } else if (node === "whiteKeep") {
-    prompt = c.upgrade;
-    options = [
-      ["keepResult", c.keep],
-      ["discardResult", c.discard],
-    ];
-  } else if (node === "magicStats" || node === "rareStats") {
-    inventoryRarity = node === "magicStats" ? "Magic" : "Rare";
-    prompt = es
-      ? `¿Tiene al menos ${inventoryRarity === "Magic" ? 1 : 2} atributo${inventoryRarity === "Magic" ? "" : "s"} relevante${inventoryRarity === "Magic" ? "" : "s"}?`
-      : `Does it have at least ${inventoryRarity === "Magic" ? 1 : 2} relevant modifier${inventoryRarity === "Magic" ? "" : "s"}?`;
-    options = [
-      [
-        "chooseType",
-        es
-          ? "Seleccionar tipo de equipo y atributos"
-          : "Choose equipment type and stats",
-      ],
-    ];
-  } else if (node === "chooseType") {
-    prompt = es
-      ? "Selecciona el tipo de equipo y sus atributos relevantes."
-      : "Choose the equipment type and relevant modifiers.";
-  } else if (node === "checkRolls") {
-    prompt = es
-      ? "Ahora comprueba los valores reales de sus atributos."
-      : "Now compare its actual modifier rolls.";
-    options = [
-      [
-        "launchChecker",
-        es ? "Abrir comparador de tiradas" : "Open roll checker",
-      ],
-    ];
-  } else if (node === "uniqueQuestion") {
-    prompt = t.uniquePrompt;
-    options = [
-      ["keepResult", t.uniqueYes],
-      ["uniqueResult", t.uniqueNo],
-    ];
-  } else if (node === "currency") result = t.results.stash;
-  else if (node === "goldResult") result = t.results.gold;
-  else if (node === "keepResult") result = t.results.keep;
-  else if (node === "uniqueResult") result = t.results.unique;
-  else if (node === "discardResult")
-    result = guideHistory.includes("salvage")
-      ? t.results.salvage
-      : t.results.vendor;
-  const body = result
-    ? `<div class="result" role="status"><h3>${result[0]}</h3><p>${result[1]}</p></div>`
-    : `<h2>${prompt}</h2><div class="choices">${options.map(([next, label]) => `<button class="choice" type="button" data-next="${next}">${label}</button>`).join("")}</div>`;
-  $("viewInventory").innerHTML =
-    `<div class="guide-panel"><div class="progress">${t.guide} · ${t.step} ${guideHistory.length}</div><p class="note">${t.ground}</p>${body}${node === "chooseType" ? renderInventoryStatPicker() : ""}<div class="actions"><button class="secondary" type="button" id="guideBack" ${guideHistory.length === 1 ? "disabled" : ""}>${t.back}</button><button class="primary" type="button" id="guideReset">${t.reset}</button></div></div>`;
-  $("viewInventory")
-    .querySelectorAll("[data-next]")
-    .forEach((btn) =>
-      btn.addEventListener("click", () => {
-        const next = btn.dataset.next;
-        if (next === "launchChecker") {
-          inventoryChecker = true;
-          rareRarity = inventoryRarity;
-          tab = "rares";
-          render();
-          return;
-        }
-        guideHistory.push(next);
-        renderGuide();
-      }),
-    );
-  if (node === "chooseType") bindInventoryStatPicker();
-  $("guideBack").addEventListener("click", () => {
-    if (guideHistory.length > 1) guideHistory.pop();
-    renderGuide();
-  });
-  $("guideReset").addEventListener("click", () => {
-    guideHistory = ["start"];
-    inventoryChecker = false;
-    renderGuide();
-  });
-}
-
-function renderInventoryStatPicker() {
-  const es = lang === "es",
-    items = rareItemData.filter(
-      (x) => x.category === rareCategory && x.level <= rareLevel,
-    ),
-    availableItems = items.length
-      ? items
-      : rareItemData.filter((x) => x.category === rareCategory);
-  const stats = rareOptions(),
-    needed = inventoryRarity === "Magic" ? 1 : 2;
-  const selected = stats.filter((x) => rareSelected.has(x));
-  return `<div class="rare-controls"><label>${es ? "Tipo de equipo" : "Equipment type"}<select id="invType">${rareCategories.map((x) => `<option value="${x}" ${rareCategory === x ? "selected" : ""}>${rareI18n[lang].cat[x]}</option>`).join("")}</select></label><label>${es ? "Base del objeto" : "Item base"}<select id="invBase"><option value="">${es ? "Lista general" : "General checklist"}</option>${availableItems.map((x) => `<option value="${x.name}" ${rareItemName === x.name ? "selected" : ""}>${x.name}</option>`).join("")}</select></label><label>${es ? "Nivel de referencia" : "Reference level"}<input id="invLevel" type="number" min="1" max="100" value="${rareLevel}"></label></div><p class="note">${es ? "Marca solo los atributos que aparecen realmente en el objeto." : "Check only the modifiers actually present on the item."}</p><div class="stat-checks">${stats.map((x, i) => `<label class="stat-check"><input type="checkbox" data-invstat="${i}" ${rareSelected.has(x) ? "checked" : ""}><span>${x}</span></label>`).join("")}</div><div class="rare-result" aria-live="polite"><strong>${selected.length}/${needed}</strong> ${es ? "atributos relevantes" : "relevant modifiers"}</div><button type="button" class="primary" id="invContinue" ${selected.length < needed ? "disabled" : ""}>${es ? "Comprobar tiradas →" : "Check actual rolls →"}</button>${selected.length < needed ? `<p class="note">${es ? "No alcanza el mínimo: compara igualmente si sospechas que es valioso, o véndelo/desguázalo si no lo necesitas." : "Below the target: still review if potentially valuable, otherwise sell or salvage if unwanted."}</p>` : ""}`;
-}
-function bindInventoryStatPicker() {
-  $("invType").addEventListener("change", (e) => {
-    rareCategory = e.target.value;
-    rareItemName = "";
-    rareSelected.clear();
-    rareRolls = {};
-    renderGuide();
-  });
-  $("invBase").addEventListener("change", (e) => {
-    rareItemName = e.target.value;
-    rareSelected.clear();
-    rareRolls = {};
-    renderGuide();
-  });
-  $("invLevel").addEventListener("change", (e) => {
-    rareLevel = Math.max(1, Math.min(100, Number(e.target.value) || 1));
-    rareItemName = "";
-    rareSelected.clear();
-    rareRolls = {};
-    renderGuide();
-  });
-  const stats = rareOptions();
-  $("viewInventory")
-    .querySelectorAll("[data-invstat]")
-    .forEach((input) =>
-      input.addEventListener("change", () => {
-        const stat = stats[Number(input.dataset.invstat)];
-        if (input.checked) rareSelected.add(stat);
-        else {
-          rareSelected.delete(stat);
-          delete rareRolls[stat];
-        }
-        renderGuide();
-      }),
-    );
-  const button = $("invContinue");
-  if (button)
-    button.addEventListener("click", () => {
-      inventoryChecker = true;
-      rareRarity = inventoryRarity;
-      tab = "rares";
-      render();
-    });
 }
 // Data imported from the attached script.js recommendedStats entries.
 const getArmorRecommendedStats = (armorType, level) => {
@@ -2767,13 +2491,7 @@ function renderRareCheck() {
     ? Math.round(scored.reduce((sum, x) => sum + x.pct, 0) / scored.length)
     : null;
   $("viewRares").innerHTML =
-    `<div class="guide-panel"><h2>${t.heading}</h2><p>${t.intro}</p>${renderBuildPanel()}<div class="rare-controls"><label>${t.rarity}<select id="rareRarity"><option value="Magic" ${rareRarity === "Magic" ? "selected" : ""}>🔵 Magic</option><option value="Rare" ${rareRarity === "Rare" ? "selected" : ""}>🟡 Rare</option></select></label><label>${t.type}<select id="rareCategory">${rareCategories.map((x) => `<option value="${x}" ${x === rareCategory ? "selected" : ""}>${t.cat[x]}</option>`).join("")}</select></label><label>${t.level}<input id="rareLevel" type="number" min="1" max="100" value="${rareLevel}"></label><label>${t.item}<select id="rareItem"><option value="">${t.any}</option>${candidates.map((x) => `<option value="${x.name}" ${x.name === rareItemName ? "selected" : ""}>${x.name}</option>`).join("")}</select></label></div><h3>${t.stats}</h3><div class="stat-checks">${options}</div><div class="rare-result" role="status"><strong>${count}/${needed} · ${count >= needed ? t.review : t.sell}</strong><div>${count} ${t.count}</div><div><strong>${decision}</strong></div><div>${spanish ? "Tiradas comparadas" : "Rolls compared"}: ${scored.length}${avg === null ? "" : ` · ${spanish ? "Promedio del máximo" : "Average of maximum"}: ${avg}%`}</div></div><h3>${t.ranges} (${referenceLevel})</h3><div class="range-grid">${available.map((stat) => `<div><span>${stat}</span><strong>${parseRollRange(ranges[stat]) ? `0-${parseRollRange(ranges[stat]).max}${String(ranges[stat]).trim().endsWith("%") ? "%" : ""}` : ranges[stat] || "—"}</strong></div>`).join("")}</div>${inventoryChecker ? `<div class="actions"><button type="button" class="primary" id="returnInventory">${spanish ? "← Volver a inventario" : "← Back to inventory"}</button></div>` : ""}<p class="rare-note">${spanish ? "Regla provisional: al menos " + needed + " atributo(s) relevante(s) con tiradas de 50% o más del máximo de referencia. No es una valoración de mercado." : "Provisional rule: at least " + needed + " relevant stat(s) rolled at 50% or more of their reference maximum. Not a market valuation."}</p><p class="rare-note">${t.rangeNote}</p><p class="rare-note">${spanish ? "El porcentaje compara el valor real con el máximo de referencia (de 0 al máximo), no la calidad total del objeto. No se puntúan valores fuera del rango ni estadísticas sin rango." : "The percentage compares the actual roll to the maximum available reference value (0 to maximum), not overall item quality. Out-of-range values and stats without a numeric range are not scored."}</p><p class="rare-note">${t.note}</p><button type="button" id="rareReset" class="secondary">${t.reset}</button></div>`;
-  if (inventoryChecker)
-    $("returnInventory").addEventListener("click", () => {
-      inventoryChecker = false;
-      tab = "inventory";
-      render();
-    });
+    `<div class="guide-panel"><h2>${t.heading}</h2><p>${t.intro}</p>${renderBuildPanel()}<div class="rare-controls"><label>${t.rarity}<select id="rareRarity"><option value="Magic" ${rareRarity === "Magic" ? "selected" : ""}>🔵 Magic</option><option value="Rare" ${rareRarity === "Rare" ? "selected" : ""}>🟡 Rare</option></select></label><label>${t.type}<select id="rareCategory">${rareCategories.map((x) => `<option value="${x}" ${x === rareCategory ? "selected" : ""}>${t.cat[x]}</option>`).join("")}</select></label><label>${t.level}<input id="rareLevel" type="number" min="1" max="100" value="${rareLevel}"></label><label>${t.item}<select id="rareItem"><option value="">${t.any}</option>${candidates.map((x) => `<option value="${x.name}" ${x.name === rareItemName ? "selected" : ""}>${x.name}</option>`).join("")}</select></label></div><h3>${t.stats}</h3><div class="stat-checks">${options}</div><div class="rare-result" role="status"><strong>${count}/${needed} · ${count >= needed ? t.review : t.sell}</strong><div>${count} ${t.count}</div><div><strong>${decision}</strong></div><div>${spanish ? "Tiradas comparadas" : "Rolls compared"}: ${scored.length}${avg === null ? "" : ` · ${spanish ? "Promedio del máximo" : "Average of maximum"}: ${avg}%`}</div></div><h3>${t.ranges} (${referenceLevel})</h3><div class="range-grid">${available.map((stat) => `<div><span>${stat}</span><strong>${parseRollRange(ranges[stat]) ? `0-${parseRollRange(ranges[stat]).max}${String(ranges[stat]).trim().endsWith("%") ? "%" : ""}` : ranges[stat] || "—"}</strong></div>`).join("")}</div><p class="rare-note">${spanish ? "Regla provisional: al menos " + needed + " atributo(s) relevante(s) con tiradas de 50% o más del máximo de referencia. No es una valoración de mercado." : "Provisional rule: at least " + needed + " relevant stat(s) rolled at 50% or more of their reference maximum. Not a market valuation."}</p><p class="rare-note">${t.rangeNote}</p><p class="rare-note">${spanish ? "El porcentaje compara el valor real con el máximo de referencia (de 0 al máximo), no la calidad total del objeto. No se puntúan valores fuera del rango ni estadísticas sin rango." : "The percentage compares the actual roll to the maximum available reference value (0 to maximum), not overall item quality. Out-of-range values and stats without a numeric range are not scored."}</p><p class="rare-note">${t.note}</p><button type="button" id="rareReset" class="secondary">${t.reset}</button></div>`;
   bindBuildPanel();
   $("rareRarity").addEventListener("change", (e) => {
     rareRarity = e.target.value;
@@ -2845,7 +2563,6 @@ $("btnEn").addEventListener("click", () => {
 [
   ["Character", "character"],
   ["Colors", "colors"],
-  ["Inventory", "inventory"],
   ["Town", "town"],
   ["Rares", "rares"],
 ].forEach(([id, value]) =>
