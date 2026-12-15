@@ -3,6 +3,11 @@
 # INVENTORY-MATCHING COLORS + SALVAGE PRIORITY FIX
 # ========================================================
 #
+# VERSION: 2026-12-15
+# This hand-made filter is the base of the helper site's
+# per-character filters (buildLootFilter in data-model.js).
+# The site doesn't serve this file itself.
+#
 # TEXT COLOR = ITEM RARITY
 # BORDER COLOR = ITEM PRIORITY / PURPOSE
 #

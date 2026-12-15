@@ -1,0 +1,540 @@
+"use strict";
+/*
+ * Found-an-item tab: one quick screen that judges a dropped item for the
+ * active character. The player only taps. First "what did you find?":
+ *   equipment → rarity → slot (→ weapon type / base defence) → stats
+ *              (unique → slot → pick it from pictures)
+ *   currency, gems, jewels, flasks, other → pick it from pictures → advice
+ *   runes → pick it → where it helps
+ * All rules live in data-model.js (getItemStats, evaluateItem,
+ * evaluateUnique, evaluateRune, itemAdvice).
+ *
+ * Loaded after character.js (uses CharEngine, tr, escapeHtml, icon,
+ * activeProfile, skillName, className, weaponName, defenceLabel) and before
+ * script.js (uses lang, tab, $, render only inside functions).
+ */
+const EMPTY_CHECK = { kind: null, pick: null, rarity: null, slot: null, weaponType: null, baseDefences: null, mods: [] };
+let checkItem = { ...EMPTY_CHECK };
+let uniqueQuery = "";
+let checkAllWeapons = false;
+
+const CHECK_RARITIES = ["normal", "magic", "rare", "unique"];
+// Runes come in tiers (Lesser, normal, Greater, Perfect) with the same effects
+// and bigger numbers, so the picker shows one card per family: the plain
+// tier when there is one. → [{ id, name, tiers }]
+function runeFamilies() {
+  const families = new Map();
+  for (const r of CharEngine.itemData.runes) {
+    const name = r.name.replace(/^(Lesser|Greater|Perfect) /, "");
+    const family = families.get(name) || { name, runes: [] };
+    family.runes.push(r);
+    families.set(name, family);
+  }
+  return [...families.values()].map((f) => ({
+    id: (f.runes.find((r) => r.name === f.name) || f.runes[0]).id,
+    name: f.name,
+    tiers: f.runes.length,
+  }));
+}
+// Non-equipment kinds come from item-guide.js (currency, gems, jewels, runes…).
+const guideCategory = (id) => CharEngine.itemGuide.categories.find((c) => c.id === id);
+const CHECK_SLOTS = ["weapon", "offhand", "helmet", "chest", "gloves", "boots", "belt", "ring", "amulet"];
+// Armour pieces and shields show their defence type on the base; a focus is
+// always Energy Shield; quivers and jewellery have none.
+const BASE_DEFENCE_SLOTS = ["helmet", "chest", "gloves", "boots"];
+
+const checkI18n = {
+  en: {
+    heading: "Is this item worth keeping?",
+    noChar: "Create your character first, so the advice fits your class and skill.",
+    toCharacter: "Create your character",
+    kindTitle: "What did you find?",
+    equipment: "Gear (weapons, armour, jewellery)",
+    rarityTitle: "What colour is the item's name?",
+    rarity: { normal: "Normal (white)", magic: "Magic (blue)", rare: "Rare (yellow)", unique: "Unique (orange)" },
+    slotTitle: "What kind of item is it?",
+    slots: {
+      weapon: "Weapon", offhand: "Off-hand", helmet: "Helmet", chest: "Body armour", gloves: "Gloves",
+      boots: "Boots", belt: "Belt", ring: "Ring", amulet: "Amulet",
+    },
+    weaponTitle: "Which weapon type?",
+    offhandTitle: "Which off-hand?",
+    yours: "Yours",
+    best: "⭐ Best",
+    viable: "✓ Works",
+    spirit: "✦ Spirit",
+    moreWeapons: "Other weapon types",
+    baseTitle: "What defence does it have?",
+    baseHelp: (d) => `Look at the base stats under the name. You use ${d}: anything with another defence is a sell.`,
+    statsTitle: "Tick the stats the item has",
+    statsHelp: (skill) => `Only stats that matter for ${skill} on this slot. Ignore everything else on the item.`,
+    noStats: "Nothing that can roll here helps your build.",
+    counted: (have, need) => `Good stats: ${have} of ${need} needed`,
+    lateBar: (act) => `You're in act ${act}: items need one more good stat than early on.`,
+    verdict: {
+      compare: "✅ Keep it: compare with what you wear",
+      sell: "💰 Sell it",
+      skip: "⏭️ Leave it on the ground",
+      lookup: "🟠 Unique: worth a look",
+    },
+    uniqueTitle: "Which unique is it?",
+    uniqueSearch: "Type part of the name",
+    noUniques: "No uniques of this kind drop in the campaign.",
+    noMatch: "No unique with that name here. Check the item type above.",
+    pickTitle: "Which one is it?",
+    runeTitle: "Which rune is it?",
+    level: (n) => `Level ${n}`,
+    uniqueVerdict: { use: "✅ Try it on", later: "⏳ Keep it for later", sell: "💰 Sell it" },
+    runeVerdict: { use: "✅ Use it", sell: "💰 Sell it" },
+    runeNone: "None of its effects helps your build.",
+    runeTiers: "Lesser, Greater and Perfect versions do the same thing with smaller or bigger numbers.",
+    sockets: { all: "Anywhere", armour: "In your armour", martial: "In your weapon", caster: "In your wand or staff" },
+    legend: "✓ helps you · ⚠ hurts you · ✦ special effect: read it",
+    stats: "Its stats",
+    credit: 'Unique data from <a href="https://www.poe2wiki.net" target="_blank" rel="noopener">poe2wiki.net</a> (CC BY-NC-SA 3.0).',
+    englishOnly: "",
+    compareHelp: "Wear it if its good stats are higher than on your current item. Don't drop resistances you need.",
+    another: "Check another item",
+  },
+  es: {
+    heading: "¿Vale la pena este objeto?",
+    noChar: "Primero crea tu personaje, para que los consejos se ajusten a tu clase y habilidad.",
+    toCharacter: "Crear personaje",
+    kindTitle: "¿Qué encontraste?",
+    equipment: "Equipo (armas, armaduras, joyería)",
+    rarityTitle: "¿De qué color es el nombre del objeto?",
+    rarity: { normal: "Normal (blanco)", magic: "Mágico (azul)", rare: "Raro (amarillo)", unique: "Único (naranja)" },
+    slotTitle: "¿Qué tipo de objeto es?",
+    slots: {
+      weapon: "Arma", offhand: "Mano secundaria", helmet: "Casco", chest: "Armadura de pecho", gloves: "Guantes",
+      boots: "Botas", belt: "Cinturón", ring: "Anillo", amulet: "Amuleto",
+    },
+    weaponTitle: "¿Qué tipo de arma?",
+    offhandTitle: "¿Qué objeto de mano secundaria?",
+    yours: "La tuya",
+    best: "⭐ Mejor",
+    viable: "✓ Sirve",
+    spirit: "✦ Espíritu",
+    moreWeapons: "Otros tipos de arma",
+    baseTitle: "¿Qué defensa tiene?",
+    baseHelp: (d) => `Mira las estadísticas base bajo el nombre. Usas ${d}: cualquier otra defensa se vende.`,
+    statsTitle: "Marca las estadísticas que tiene el objeto",
+    statsHelp: (skill) => `Solo las que importan para ${skill} en esta pieza. Ignora todo lo demás.`,
+    noStats: "Nada de lo que puede salir aquí ayuda a tu build.",
+    counted: (have, need) => `Buenas estadísticas: ${have} de ${need} necesarias`,
+    lateBar: (act) => `Estás en el acto ${act}: los objetos necesitan una buena estadística más que al principio.`,
+    verdict: {
+      compare: "✅ Guárdalo: compáralo con lo que llevas",
+      sell: "💰 Véndelo",
+      skip: "⏭️ Déjalo en el suelo",
+      lookup: "🟠 Único: vale la pena mirarlo",
+    },
+    uniqueTitle: "¿Qué único es?",
+    uniqueSearch: "Escribe parte del nombre",
+    noUniques: "No hay únicos de este tipo en la campaña.",
+    noMatch: "No hay ningún único con ese nombre aquí. Revisa el tipo de objeto arriba.",
+    pickTitle: "¿Cuál es?",
+    runeTitle: "¿Qué runa es?",
+    level: (n) => `Nivel ${n}`,
+    uniqueVerdict: { use: "✅ Pruébatelo", later: "⏳ Guárdalo para más tarde", sell: "💰 Véndelo" },
+    runeVerdict: { use: "✅ Úsala", sell: "💰 Véndela" },
+    runeNone: "Ninguno de sus efectos ayuda a tu build.",
+    runeTiers: "Las versiones Lesser, Greater y Perfect hacen lo mismo con números menores o mayores.",
+    sockets: { all: "En cualquier sitio", armour: "En tu armadura", martial: "En tu arma", caster: "En tu varita o bastón" },
+    legend: "✓ te ayuda · ⚠ te perjudica · ✦ efecto especial: léelo",
+    stats: "Sus estadísticas",
+    credit: 'Datos de únicos de <a href="https://www.poe2wiki.net" target="_blank" rel="noopener">poe2wiki.net</a> (CC BY-NC-SA 3.0).',
+    englishOnly: "Los nombres y textos de los objetos están en inglés.",
+    compareHelp: "Póntelo si sus buenas estadísticas son mayores que las de tu objeto actual. No pierdas resistencias que necesitas.",
+    another: "Revisar otro objeto",
+  },
+};
+const kt = () => checkI18n[lang];
+
+function resetCheck() {
+  checkItem = { ...EMPTY_CHECK };
+  checkAllWeapons = false;
+  uniqueQuery = "";
+}
+const isUnique = () => checkItem.kind === "equipment" && checkItem.rarity === "unique";
+
+// The key getItemStats / appearsOn use: weapon type for weapons and off-hands.
+const checkKey = () => (["weapon", "offhand"].includes(checkItem.slot) ? checkItem.weaponType : checkItem.slot);
+const asksBaseDefence = () => BASE_DEFENCE_SLOTS.includes(checkItem.slot) || checkItem.weaponType === "shield";
+
+// Enough has been tapped to give a verdict?
+function checkReady() {
+  if (checkItem.kind && checkItem.kind !== "equipment") return Boolean(checkItem.pick);
+  if (!checkItem.rarity) return false;
+  if (checkItem.rarity === "unique") return Boolean(checkItem.pick);
+  if (checkItem.rarity === "normal") return true;
+  return Boolean(checkKey()) && (!asksBaseDefence() || Boolean(checkItem.baseDefences));
+}
+
+function checkVerdict(profile) {
+  const isType = ["weapon", "offhand"].includes(checkItem.slot);
+  const baseDefences = checkItem.weaponType === "focus" ? ["energyShield"] : checkItem.baseDefences || [];
+  return CharEngine.evaluateItem(
+    profile,
+    {
+      slot: isType ? undefined : checkItem.slot || "helmet",
+      weaponType: isType ? checkItem.weaponType : undefined,
+      rarity: checkItem.rarity,
+      baseDefences,
+      modifiers: checkItem.mods,
+    },
+    lang,
+  );
+}
+
+// --- pieces ----------------------------------------------------------------
+function kindButtons(p) {
+  const t = kt();
+  const card = (id, art, label) =>
+    `<button type="button" class="pick-card slot-card ${checkItem.kind === id ? "selected" : ""}" data-action="check-kind" data-id="${id}">${art}<strong>${escapeHtml(label)}</strong></button>`;
+  const equipment = card("equipment", icon(CharEngine.weaponIconUrl(p.weapon || "sword"), "slot-icon"), t.equipment);
+  const others = CharEngine.itemGuide.categories.map((c) => {
+    const art = icon(CharEngine.itemIconUrl(c.icon), "slot-icon");
+    return card(c.id, art, c.name[lang] || c.name.en);
+  });
+  return `<h3>${t.kindTitle}</h3><div class="card-grid slot-grid">${equipment}${others.join("")}</div>`;
+}
+
+// A grid of pictures to pick from: [{ id, name, url, sub }]
+function pictureGrid(entries, extraClass = "") {
+  return `<div class="card-grid item-grid ${extraClass}">${entries
+    .map(
+      (e) => `<button type="button" class="pick-card item-card ${checkItem.pick === e.id ? "selected" : ""}" data-action="check-pick" data-id="${e.id}" data-name="${escapeHtml(e.name.toLowerCase())}">
+      ${icon(e.url, "item-icon")}<strong>${escapeHtml(e.name)}</strong>${e.sub ? `<small>${escapeHtml(e.sub)}</small>` : ""}</button>`,
+    )
+    .join("")}</div>`;
+}
+
+function uniqueButtons() {
+  const t = kt();
+  const list = CharEngine.uniquesFor(checkKey());
+  if (!list.length) return `<h3>${t.uniqueTitle}</h3><p class="hint">${t.noUniques}</p>`;
+  const entries = list.map((u) => ({ id: u.id, name: u.name, url: CharEngine.uniqueIconUrl(u.id), sub: t.level(u.level) }));
+  // Long lists get a name filter (filtered in place, so the keyboard stays up).
+  const search =
+    list.length > 8
+      ? `<input type="search" class="search unique-search" data-input="unique-search" placeholder="${t.uniqueSearch}" value="${escapeHtml(uniqueQuery)}" autocomplete="off">`
+      : "";
+  return `<h3>${t.uniqueTitle}</h3>${search}${pictureGrid(entries, "unique-grid")}<p class="hint no-match hidden">${t.noMatch}</p>`;
+}
+
+function guideButtons() {
+  const t = kt();
+  const category = guideCategory(checkItem.kind);
+  if (checkItem.kind === "runes") {
+    const entries = runeFamilies().map((f) => ({ id: f.id, name: f.name, url: CharEngine.itemIconUrl(f.id) }));
+    return `<h3>${t.runeTitle}</h3><p class="hint">${escapeHtml(category.note[lang] || category.note.en)}</p>${pictureGrid(entries)}`;
+  }
+  const entries = category.items.map((i) => ({ id: i.id, name: i.name, url: CharEngine.itemIconUrl(i.id) }));
+  return `<h3>${t.pickTitle}</h3>${pictureGrid(entries)}`;
+}
+
+// Filters the unique grid to names containing the typed text.
+function filterUniques(query) {
+  uniqueQuery = query;
+  const view = $("viewCheck");
+  const q = query.trim().toLowerCase();
+  let shown = 0;
+  for (const card of view.querySelectorAll(".unique-grid .item-card")) {
+    const hit = !q || card.dataset.name.includes(q);
+    card.classList.toggle("hidden", !hit);
+    if (hit) shown += 1;
+  }
+  view.querySelector(".no-match")?.classList.toggle("hidden", shown > 0);
+}
+
+function rarityButtons() {
+  const t = kt();
+  return `<h3>${t.rarityTitle}</h3><div class="card-grid rarity-grid">${CHECK_RARITIES.map(
+    (r) => `<button type="button" class="pick-card rarity-${r} ${checkItem.rarity === r ? "selected" : ""}" data-action="check-rarity" data-id="${r}"><strong>${t.rarity[r]}</strong></button>`,
+  ).join("")}</div>`;
+}
+
+function slotButtons(p) {
+  const t = kt();
+  const art = (slot) =>
+    slot === "weapon"
+      ? icon(CharEngine.weaponIconUrl(p.weapon || "sword"), "slot-icon")
+      : slot === "offhand"
+        ? icon(CharEngine.weaponIconUrl("shield"), "slot-icon")
+        : icon(CharEngine.slotIconUrl(slot), "slot-icon");
+  return `<h3>${t.slotTitle}</h3><div class="card-grid slot-grid">${CHECK_SLOTS.map(
+    (s) => `<button type="button" class="pick-card slot-card ${checkItem.slot === s ? "selected" : ""}" data-action="check-slot" data-id="${s}">${art(s)}<strong>${t.slots[s]}</strong></button>`,
+  ).join("")}</div>`;
+}
+
+function typeCard(type, fit, p) {
+  const t = kt();
+  const badge = type === p.weapon ? t.yours : { best: t.best, viable: t.viable, spirit: t.spirit }[fit] || "";
+  return `<button type="button" class="weapon-card fit-${type === p.weapon ? "best" : fit} ${checkItem.weaponType === type ? "selected" : ""}" data-action="check-type" data-id="${type}">
+    ${icon(CharEngine.weaponIconUrl(type), "weapon-icon")}<strong>${weaponName(type)}</strong>${badge ? `<span class="fit-badge">${badge}</span>` : ""}</button>`;
+}
+
+function typeButtons(p) {
+  const t = kt();
+  const types = CharEngine.equipmentRules.weaponTypes;
+  if (checkItem.slot === "offhand") {
+    // A Spirit sceptre is held in the off-hand too, so offer it here as well.
+    const list = Object.keys(types).filter((x) => types[x] === "offhand");
+    const spirit = CharEngine.sceptreUse(p) === "spirit" ? typeCard("sceptre", "spirit", p) : "";
+    return `<h3>${t.offhandTitle}</h3><div class="card-grid">${spirit}${list.map((x) => typeCard(x, "", p)).join("")}</div>`;
+  }
+  // Main-hand: the player's weapon and the ones that suit their skill first;
+  // the rest behind a button (they are always "sell", but the player may still
+  // want to tap one to see why).
+  const primary = p.skills.find((s) => s.role === "primary")?.id;
+  // A sceptre the character would hold for Spirit is shown as a Spirit pick.
+  const spiritSceptre = CharEngine.sceptreUse(p) === "spirit";
+  const options = CharEngine.getWeaponOptions(primary)
+    .filter((o) => types[o.type] === "weapon")
+    .map((o) => (o.type === "sceptre" && spiritSceptre ? { ...o, fit: "spirit", allowed: true } : o));
+  const rank = (o) => (o.type === p.weapon ? 0 : ({ best: 1, viable: 2, spirit: 3 })[o.fit] || 4);
+  const good = (o) => o.allowed && (o.type === p.weapon || o.fit !== "other");
+  const sorted = options.slice().sort((a, b) => rank(a) - rank(b));
+  const main = sorted.filter(good);
+  const rest = sorted.filter((o) => !good(o));
+  const showRest = checkAllWeapons || rest.some((o) => o.type === checkItem.weaponType);
+  return `<h3>${t.weaponTitle}</h3><div class="card-grid">${main.map((o) => typeCard(o.type, o.fit, p)).join("")}</div>
+    ${
+      rest.length
+        ? showRest
+          ? `<div class="card-grid">${rest.map((o) => typeCard(o.type, "other", p)).join("")}</div>`
+          : `<button type="button" class="secondary" data-action="check-more-weapons">${t.moreWeapons} (${rest.length})</button>`
+        : ""
+    }`;
+}
+
+function baseButtons(p) {
+  const t = kt();
+  const current = (checkItem.baseDefences || []).join(",");
+  return `<h3>${t.baseTitle}</h3><p class="hint">${t.baseHelp(defenceLabel(p.defences))}</p><div class="chip-row">${CharEngine.defenceOptions
+    .map((opt) => {
+      const value = opt.join(",");
+      const fits = opt.every((d) => p.defences.includes(d));
+      return `<button type="button" class="chip-btn ${fits ? "base-ok" : ""} ${value === current ? "selected" : ""}" data-action="check-base" data-defences="${value}">${fits ? "✓ " : ""}${defenceLabel(opt)}</button>`;
+    })
+    .join("")}</div>`;
+}
+
+function statButtons(p) {
+  const t = kt();
+  const skillId = p.skills.find((s) => s.role === "primary")?.id;
+  const stats = CharEngine.getItemStats(p, checkKey(), lang);
+  const list = stats.length
+    ? `<div class="stat-list">${stats
+        .map((s) => {
+          const on = checkItem.mods.includes(s.id);
+          return `<button type="button" class="stat-toggle ${on ? "selected" : ""} ${s.exceptional ? "exceptional" : ""}" data-action="check-stat" data-id="${s.id}" aria-pressed="${on}">
+            <span class="tick" aria-hidden="true">${on ? "✓" : ""}</span><span><strong>${s.exceptional ? "⭐ " : ""}${escapeHtml(s.name)}</strong><small>${escapeHtml(s.reason)}</small></span></button>`;
+        })
+        .join("")}</div>`
+    : `<p class="hint">${t.noStats}</p>`;
+  return `<h3>${t.statsTitle}</h3><p class="hint">${t.statsHelp(escapeHtml(skillName(skillId)))}</p>${list}`;
+}
+
+function verdictCard(p) {
+  const t = kt();
+  const r = checkVerdict(p);
+  const need = r.needed;
+  const early = CharEngine.equipmentRules.rarity[checkItem.rarity]?.minimum;
+  const extra = [];
+  if (r.verdict === "compare") extra.push(t.compareHelp);
+  const count = need && r.verdict !== "skip" && r.verdict !== "lookup" && r.fit !== "offPreference" ? `<p class="count">${t.counted(r.importantCount, need)}</p>${need > early ? `<p class="hint">${t.lateBar(p.act)}</p>` : ""}` : "";
+  // The bar stays pinned to the bottom of the screen while stats are ticked.
+  return `<div class="verdict-bar verdict-${r.verdict}" role="status" aria-live="polite"><h2>${t.verdict[r.verdict]}</h2>${count}</div>
+    <div class="verdict verdict-${r.verdict}"><ul>${[...r.reasons, ...extra].map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul></div>`;
+}
+
+// The pinned bar plus reasons, shared by every kind of verdict.
+function verdictBlock(cls, title, reasons, extraHtml = "") {
+  return `<div class="verdict-bar verdict-${cls}" role="status" aria-live="polite"><h2>${title}</h2></div>
+    <div class="verdict verdict-${cls}">${reasons.length ? `<ul>${reasons.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : ""}${extraHtml}</div>`;
+}
+
+const MARKS = { good: "✓", ok: "•", bad: "⚠", special: "✦", plain: "" };
+function statLines(lines) {
+  return `<ul class="unique-lines">${lines
+    .map((l) => `<li class="mark-${l.mark}"><span class="mark" aria-hidden="true">${MARKS[l.mark]}</span>${escapeHtml(l.text)}</li>`)
+    .join("")}</ul>`;
+}
+
+function uniqueCard(p) {
+  const t = kt();
+  const r = CharEngine.evaluateUnique(p, checkItem.pick, lang);
+  const u = CharEngine.uniqueList[checkItem.pick];
+  if (!r || !u) return "";
+  const cls = { use: "compare", later: "lookup", sell: "sell" }[r.verdict];
+  const count = r.needed ? `<p class="count">${t.counted(r.importantCount, r.needed)}</p>` : "";
+  const details = `<div class="unique-detail">${icon(CharEngine.uniqueIconUrl(u.id), "unique-art")}
+      <div><h3>${escapeHtml(u.name)}</h3><p class="hint">${escapeHtml(u.base)} · ${t.level(u.level)}</p>${count}</div></div>
+    <h3>${t.stats}</h3><p class="hint">${t.legend}${t.englishOnly ? ` ${t.englishOnly}` : ""}</p>${statLines(r.lines)}
+    <p class="credit">${t.credit}</p>`;
+  return verdictBlock(cls, t.uniqueVerdict[r.verdict], r.reasons, details);
+}
+
+function runeCard(p) {
+  const t = kt();
+  const r = CharEngine.evaluateRune(p, checkItem.pick, lang);
+  if (!r) return "";
+  const places = r.places
+    .map((place) => `<h3>${t.sockets[place.socket]}</h3>${statLines(place.lines)}`)
+    .join("");
+  const tiers = runeFamilies().find((f) => f.id === checkItem.pick)?.tiers > 1 ? `<p class="hint">${t.runeTiers}</p>` : "";
+  return verdictBlock(r.verdict === "use" ? "compare" : "sell", t.runeVerdict[r.verdict], r.verdict === "use" ? [] : [t.runeNone], `${places}${tiers}<p class="hint">${t.englishOnly}</p>`);
+}
+
+function adviceCard(p) {
+  const r = CharEngine.itemAdvice(p, checkItem.pick, lang);
+  if (!r) return "";
+  const cls = { use: "compare", keep: "lookup", stash: "lookup", sell: "sell", ignore: "skip" }[r.verdict];
+  return verdictBlock(cls, r.label, [r.advice]);
+}
+
+// --- view ------------------------------------------------------------------
+function renderItemCheck() {
+  const view = $("viewCheck");
+  if (!view) return;
+  const t = kt();
+  const p = activeProfile();
+  if (!p) {
+    view.innerHTML = `<div class="guide-panel char-panel"><h2>${t.heading}</h2><p>${t.noChar}</p>
+      <div class="actions"><button type="button" class="primary" data-action="check-to-character">${t.toCharacter}</button></div></div>`;
+    return;
+  }
+  // Drop ticks the current character/slot doesn't offer (e.g. after switching
+  // character), so a hidden stat can never sway the verdict.
+  if (checkKey()) {
+    const offered = new Set(CharEngine.getItemStats(p, checkKey(), lang).map((s) => s.id));
+    checkItem.mods = checkItem.mods.filter((id) => offered.has(id));
+  }
+  const q = (name, html) => `<div class="question" data-q="${name}">${html}</div>`;
+  const parts = [q("kind", kindButtons(p))];
+  let result = "";
+  if (checkItem.kind && checkItem.kind !== "equipment") {
+    parts.push(q("pick", guideButtons()));
+    if (checkItem.pick) result = checkItem.kind === "runes" ? runeCard(p) : adviceCard(p);
+  }
+  if (checkItem.kind === "equipment") parts.push(q("rarity", rarityButtons()));
+  if (isUnique()) {
+    parts.push(q("slot", slotButtons(p)));
+    if (["weapon", "offhand"].includes(checkItem.slot)) parts.push(q("type", typeButtons(p)));
+    if (checkKey()) parts.push(q("pick", uniqueButtons()));
+    if (checkItem.pick) result = uniqueCard(p);
+  }
+  const needsSlot = checkItem.kind === "equipment" && ["magic", "rare"].includes(checkItem.rarity);
+  if (needsSlot) {
+    parts.push(q("slot", slotButtons(p)));
+    if (["weapon", "offhand"].includes(checkItem.slot)) parts.push(q("type", typeButtons(p)));
+    if (checkKey()) {
+      const base = checkItem.weaponType === "focus" ? ["energyShield"] : checkItem.baseDefences;
+      const baseOk = base && base.every((d) => p.defences.includes(d));
+      if (asksBaseDefence()) parts.push(q("base", baseButtons(p)));
+      // Ask for the stats only once the base is known to fit.
+      if (baseOk || (!asksBaseDefence() && checkItem.weaponType !== "focus")) parts.push(q("stats", statButtons(p)));
+    }
+  }
+  if (checkReady() && !result) result = verdictCard(p);
+  const footer = checkReady()
+    ? `${result}<div class="actions check-end"><button type="button" class="primary wide" data-action="check-reset">${t.another}</button></div>`
+    : "";
+  view.innerHTML = `<div class="guide-panel char-panel check-panel"><h2>${t.heading}</h2>${parts.join("")}${footer}</div>`;
+  if (uniqueQuery) filterUniques(uniqueQuery);
+}
+
+function onCheckClick(event) {
+  const el = event.target.closest("[data-action]");
+  if (!el || el.disabled) return;
+  const { action, id } = el.dataset;
+  if (action === "check-kind") {
+    if (checkItem.kind !== id) {
+      resetCheck();
+      checkItem.kind = id;
+    }
+  } else if (action === "check-pick") {
+    checkItem.pick = id;
+  } else if (action === "check-rarity") {
+    if (checkItem.rarity !== id) checkItem = { ...checkItem, rarity: id, pick: null };
+  } else if (action === "check-slot") {
+    if (checkItem.slot !== id) {
+      checkItem = { ...checkItem, slot: id, weaponType: null, baseDefences: null, mods: [], pick: null };
+      checkAllWeapons = false;
+      uniqueQuery = "";
+    }
+  } else if (action === "check-type") {
+    if (checkItem.weaponType !== id) checkItem = { ...checkItem, weaponType: id, baseDefences: null, mods: [], pick: null };
+    uniqueQuery = "";
+  } else if (action === "check-more-weapons") checkAllWeapons = true;
+  else if (action === "check-base") {
+    const value = el.dataset.defences.split(",");
+    const same = (checkItem.baseDefences || []).join(",") === el.dataset.defences;
+    checkItem.baseDefences = same ? null : value; // tap again to clear
+  } else if (action === "check-stat") {
+    const mods = checkItem.mods;
+    checkItem.mods = mods.includes(id) ? mods.filter((m) => m !== id) : [...mods, id];
+  } else if (action === "check-reset") {
+    resetCheck();
+    renderItemCheck();
+    $("viewCheck").scrollIntoView({ block: "start" });
+    return;
+  } else if (action === "check-to-character") {
+    tab = "character";
+    render();
+    window.scrollTo({ top: 0 });
+    return;
+  } else return;
+  renderItemCheck();
+  const answered = {
+    "check-kind": "kind", "check-rarity": "rarity", "check-slot": "slot", "check-type": "type", "check-base": "base", "check-pick": "pick",
+  }[action];
+  if (answered) scrollToNextQuestion(answered);
+  // Ticking a stat: show the whole result, down to "Check another item",
+  // without scrolling the tapped stat off the top of the screen.
+  if (action === "check-stat") {
+    revealResult($("viewCheck").querySelector(`[data-action="check-stat"][data-id="${id}"]`));
+  }
+}
+
+// One question at a time: bring the next question (or the verdict) into view.
+function scrollToNextQuestion(answered) {
+  const view = $("viewCheck");
+  const blocks = [...view.querySelectorAll("[data-q]")];
+  const i = blocks.findIndex((b) => b.dataset.q === answered);
+  const next = blocks[i + 1];
+  if (next) next.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+  else revealResult();
+}
+
+const scrollBehavior = () => (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+
+// Scrolls down until the end of the result ("Check another item") is on
+// screen, but never past the top of the verdict bar, nor past `keep` (an
+// element that must stay visible). The bar is sticky, so its own position
+// can't be used: its place in the page is just above the reasons card.
+function revealResult(keep) {
+  const view = $("viewCheck");
+  const bar = view.querySelector(".verdict-bar");
+  const end = view.querySelector(".check-end");
+  if (!bar || !end) return;
+  const reasons = bar.nextElementSibling;
+  const gap = reasons ? parseFloat(getComputedStyle(reasons).marginTop) || 0 : 0;
+  const barTop = (reasons ? reasons.getBoundingClientRect().top - gap : bar.getBoundingClientRect().top) - bar.offsetHeight;
+  let delta = end.getBoundingClientRect().bottom + 16 - window.innerHeight;
+  delta = Math.min(delta, barTop - 8);
+  if (keep) delta = Math.min(delta, keep.getBoundingClientRect().top - 8);
+  if (delta > 0) window.scrollBy({ top: delta, behavior: scrollBehavior() });
+}
+
+function initItemCheckView() {
+  const view = document.getElementById("viewCheck");
+  if (!view) return;
+  view.addEventListener("click", onCheckClick);
+  view.addEventListener("input", (event) => {
+    if (event.target.dataset.input === "unique-search") filterUniques(event.target.value);
+  });
+}
+initItemCheckView();
