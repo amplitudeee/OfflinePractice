@@ -1,0 +1,184 @@
+# Path of Exile 2 Loot Helper: Future Improvements
+
+### 1. Improve Weapon and Offhand Recommendations
+The website currently treats Sceptres as standalone weapons. However, some builds, such as Sorceress using Spark, may benefit from a Wand + Sceptre combination.
+
+- Support recommended main-hand and offhand combinations.
+- Recommend weapons based on the selected class, skill, and build.
+- Clearly identify which weapon belongs in each slot.
+- Briefly explain why the combination benefits the build.
+
+### 2. Review Character Level Functionality
+Does entering a character level currently affect anything on the website?
+
+- Identify which features use character level.
+- If it serves no purpose, determine how it could improve loot recommendations and item evaluations.
+
+### 3. Add Character Level Safeguards
+Prevent unrealistic combinations of character level and campaign act, such as a level 5 character in Act 5.
+
+- Establish reasonable level ranges for each act.
+- Warn users when their level seems inappropriate.
+- Allow flexibility for legitimate underlevelled or overlevelled characters.
+
+### 4. Fix Skill Selection When Changing Classes
+Currently, changing classes does not clear the previously selected skill.
+
+**Steps to reproduce:**
+1. Select a class and skill.
+2. Continue to weapon selection.
+3. Navigate back and choose a different class.
+4. Return to skill selection.
+
+**Expected behaviour:**
+- Changing classes resets the selected skill and weapon recommendations.
+- Only skills relevant to the new class appear.
+- Navigating backward without changing classes preserves existing selections.
+
+### 5. Update Rune Recommendations
+Instead of recommending that players trade unused runes, recommend stashing them.
+
+- Replace "Trade" recommendations with "Stash."
+- Explain that runes may be useful later or traded in the future.
+- Keep instructions simple for players completing their first campaign.
+
+**Example:** "STASH IT! You don't need this rune right now, but it may be useful later."
+
+One improvement I'd consider next
+Your .char-card is permanently displayed above your navigation tabs.
+That's useful, but it can also take attention away from the question the player is currently answering.
+I'd eventually redesign it as a compact character status bar that displays:
+
+Sorceress
+Spark
+Wand + Sceptre
+Act 2, Level 24
+
+It could remain collapsed by default, with an Edit button to access the full character settings.
+This would give players more screen space for evaluating loot, especially on an iPad.
+For now, I'd apply the CSS override first. It preserves your existing layout and functionality while making selected options quieter and primary actions easier to identify.
+
+
+Improve "Found an Item" Category Layout
+In the Found an Item section, the Gear button's text causes the other category buttons and icons to become unnecessarily large.
+I want to reorganize this section to create a cleaner, more consistent layout.
+Requested changes:
+
+1. Position the Gear button in a dedicated column on the left, spanning the height of two rows.
+2. Place all remaining item category buttons to the right of Gear in their own flexible container.
+3. Use CSS Grid for the overall layout and Flexbox for the remaining category buttons.
+4. Ensure all item icons maintain consistent dimensions regardless of their text length.
+5. Allow button labels to wrap without stretching or distorting the icons.
+6. Make the layout responsive for desktop, tablets, and mobile devices.
+Important requirements:
+
+- Preserve all existing button functionality and JavaScript event handlers.
+- Maintain the current muted blue-grey selection colours.
+- Do not introduce additional yellow highlighting.
+- Modify the HTML or JavaScript responsible for generating these buttons only if necessary.
+- Avoid changing other grids or cards elsewhere on the website.
+Goal: Create a compact, balanced category selection interface where Gear occupies the left side and the remaining categories are neatly arranged to its right, without inconsistent icon sizes or unnecessary spacing.
+
+# Implement Mandatory Loot Filter Setup During Character Creation
+
+I want to integrate loot filter installation into the character creation process.
+
+The loot filter is designed to work throughout the entire Path of Exile 2 campaign and is an essential companion to the website's item evaluation system.
+
+**Goal:** Require players to confirm they have installed the loot filter before completing their first character setup, without requiring repeated downloads for additional characters.
+
+### 1. Add a Loot Filter Setup Step
+
+Add a final step to the existing character creation wizard, after class, skill, weapon, and character details have been selected.
+
+This screen should include:
+
+- A brief explanation of how the loot filter and website work together.
+- A prominent **Download Loot Filter** button.
+- Collapsible installation instructions for beginners.
+- A checkbox labelled **"I confirm that I've installed the loot filter."**
+- A **Finish Character Setup** button that remains disabled until confirmation.
+- A Back button to return to the previous step.
+
+Keep the interface consistent with the website's existing dark theme and muted blue-grey selection colours. Reserve yellow for the primary action.
+
+### 2. Save Installation Confirmation
+
+Use localStorage to remember whether the player has confirmed installation.
+
+- Save confirmation separately from individual character data.
+- Recognize previously confirmed installations when creating additional characters.
+- Do not require another download or confirmation if installation has already been acknowledged.
+- Allow players to revisit installation instructions and download the filter again.
+- Do not treat downloading the file as proof of installation.
+
+The website should never claim to have automatically verified installation.
+
+### 3. Handle Additional Characters
+
+When creating another character:
+
+- Check whether installation was previously confirmed.
+- If confirmed, skip the installation step.
+- If not confirmed, require the player to complete it.
+- Reuse the same loot filter across characters.
+
+The filter should not require customization based on class, skill, level, or campaign act.
+
+### 4. Preserve Existing Character Data
+
+Ensure the new installation requirement does not interfere with existing functionality.
+
+- Do not delete or reset saved characters.
+- Do not overwrite existing localStorage data.
+- Do not force existing characters to repeat character creation.
+- Preserve character editing, navigation, and progression.
+- Ensure the feature works offline once the necessary files are available.
+
+### 5. Integrate With the Filter Colours Tab
+
+Keep the existing Filter Colours tab functional.
+
+- Preserve its current download and installation instructions.
+- Allow players to download the filter again whenever needed.
+- Avoid creating duplicate filter files or conflicting download logic.
+- Reuse the existing download functionality wherever possible.
+
+### 6. Keep the Interface Simple
+
+This feature is intended for beginners, so avoid unnecessary complexity.
+
+- Display one clear action at a time.
+- Keep installation instructions collapsed until requested.
+- Use muted blue-grey for selected or completed states.
+- Use yellow only for the primary action.
+- Make the installation process easy to understand on desktop, tablet, and mobile.
+
+### 7. Test the Complete Workflow
+
+Verify the following scenarios:
+
+1. **First character:** Installation confirmation is required.
+2. **Confirmation unchecked:** Finish Character Setup remains disabled.
+3. **Confirmation checked:** Character creation can be completed.
+4. **Second character:** Installation confirmation is remembered and the step is skipped.
+5. **Existing character:** Previously saved character data remains intact.
+6. **Browser refresh:** Installation confirmation persists.
+7. **Cleared localStorage:** Installation confirmation is required again.
+8. **Offline usage:** Previously confirmed installation remains recognized.
+9. **Back navigation:** Existing character selections are preserved.
+10. **Filter Colours tab:** Existing download functionality continues working.
+
+### Important Implementation Requirements
+
+Before modifying anything, review the existing character creation workflow, localStorage structure, and loot filter download functionality.
+
+**Do not rewrite unrelated code or redesign existing components.**
+
+Make the smallest necessary changes to HTML, CSS, and JavaScript.
+
+Preserve the current layout, navigation, character data, loot evaluation logic, and visual styling.
+
+Explain which files and functions were modified and why.
+
+**Final objective:** Create a one-time loot filter onboarding experience that prepares beginners for their campaign without introducing unnecessary steps during future character creation or item evaluation.

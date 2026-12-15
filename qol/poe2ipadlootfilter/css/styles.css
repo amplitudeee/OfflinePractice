@@ -65,11 +65,15 @@ button {
   font-weight: 700;
 }
 
-.lang-btn.active,
 .primary,
 .copy-btn {
-  background: var(--accent);
-  color: #111;
+    background: var(--accent);
+    color: #111;
+}
+
+.lang-btn.active {
+    background: #34495e;
+    color: #e2eaf2;
 }
 
 .tabs {
@@ -91,9 +95,9 @@ button {
 }
 
 .tab-btn.active {
-  border-color: var(--accent);
-  background: #292315;
-  color: #fde047;
+    border-color: #68849b;
+    background: #293847;
+    color: #e2eaf2;
 }
 
 .grid {
@@ -185,8 +189,8 @@ button:focus-visible {
 }
 
 .town-step {
-  border-left: 5px solid var(--accent);
-  margin-bottom: 13px;
+    border-left: 3px solid #3a4352;
+    margin-bottom: 13px;
 }
 
 .town-step h2 {
@@ -380,8 +384,8 @@ button:focus-visible {
 .weapon-card.selected,
 .skill-card.selected,
 .chip-btn.selected {
-  border-color: var(--accent);
-  background: #2c2716;
+    border-color: #68849b;
+    background: #293847;
 }
 
 .pick-card small,
@@ -796,9 +800,9 @@ details.sum-block summary {
   gap: 10px 14px;
   align-items: center;
   padding: 14px;
-  border: 2px solid var(--accent);
   border-radius: 16px;
-  background: linear-gradient(135deg, #2c2716 0%, #1b2029 70%);
+  border: 2px solid #68849b;
+  background: linear-gradient(135deg, #293847 0%, #1b2029 70%);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
 
@@ -852,6 +856,15 @@ details.sum-block summary {
 .char-card-actions .primary:disabled {
   background: #3a4352;
   color: var(--muted);
+}
+
+.char-card-actions .primary:not(:disabled) {
+    background: #34495e;
+    color: #e2eaf2;
+}
+
+.char-card-actions .primary:hover:not(:disabled) {
+    background: #405a73;
 }
 
 #charCard .reminder {
@@ -1055,3 +1068,5 @@ details.sum-block summary {
   flex: 1 1 240px;
   font-size: 0.85rem;
 }
+
+
