@@ -1,359 +1,742 @@
-# Path of Exile 2 Loot Helper: Future Improvements
+# Path of Exile 2 Loot Helper
+## Master Development Roadmap
 
-### 1. Improve Weapon and Offhand Recommendations
-The website currently treats Sceptres as standalone weapons. However, some builds, such as Sorceress using Spark, may benefit from a Wand + Sceptre combination.
+### Project Objective
 
-- Support recommended main-hand and offhand combinations.
-- Recommend weapons based on the selected class, skill, and build.
-- Clearly identify which weapon belongs in each slot.
-- Briefly explain why the combination benefits the build.
+Improve the existing Path of Exile 2 Loot Helper into a streamlined, beginner-friendly companion application that helps players identify, evaluate, salvage, stash, and sell items efficiently throughout the campaign.
 
-### 2. Review Character Level Functionality
-Does entering a character level currently affect anything on the website?
+The application should prioritize:
 
-- Identify which features use character level.
-- If it serves no purpose, determine how it could improve loot recommendations and item evaluations.
+1. Reliable character and item data.
+2. Accurate build-specific recommendations.
+3. Simple character onboarding.
+4. Efficient inventory management in town.
+5. Minimal distractions during gameplay.
+6. A professional industrial equipment terminal aesthetic.
+7. Consistent functionality across desktop, tablet, and mobile devices.
 
-### 3. Add Character Level Safeguards
-Prevent unrealistic combinations of character level and campaign act, such as a level 5 character in Act 5.
+**Critical development requirement:** Implement each phase independently, test it, and confirm existing functionality remains intact before proceeding.
 
-- Establish reasonable level ranges for each act.
-- Warn users when their level seems inappropriate.
-- Allow flexibility for legitimate underlevelled or overlevelled characters.
+Do not rewrite unrelated code or introduce unnecessary architectural changes.
 
-### 4. Fix Skill Selection When Changing Classes
+---
+
+# PHASE 1: Fix Existing Functionality
+
+**Priority: Critical**
+
+Before introducing new features, resolve existing character creation and item evaluation bugs.
+
+## 1.1 Fix Skill Selection When Changing Classes
+
 Currently, changing classes does not clear the previously selected skill.
 
-**Steps to reproduce:**
+### Steps to reproduce
+
 1. Select a class and skill.
 2. Continue to weapon selection.
-3. Navigate back and choose a different class.
-4. Return to skill selection.
+3. Navigate backward.
+4. Select a different class.
+5. Return to skill selection.
 
-**Expected behaviour:**
-- Changing classes resets the selected skill and weapon recommendations.
-- Only skills relevant to the new class appear.
-- Navigating backward without changing classes preserves existing selections.
+### Required behaviour
 
-### 5. Update Rune Recommendations
-Instead of recommending that players trade unused runes, recommend stashing them.
+- Changing classes resets the selected skill.
+- Changing classes clears incompatible weapon selections and recommendations.
+- Only relevant skills for the newly selected class should appear.
+- Navigating backward without changing classes must preserve existing selections.
+- Existing saved characters must not be affected.
 
-- Replace "Trade" recommendations with "Stash."
-- Explain that runes may be useful later or traded in the future.
-- Keep instructions simple for players completing their first campaign.
+Ensure that dependent selections are reset only when their underlying requirements change.
 
-**Example:** "STASH IT! You don't need this rune right now, but it may be useful later."
+## 1.2 Reset Item Evaluation When Creating a Character
 
+Currently, the "Is This Item Worth Keeping?" interface retains information from the previously active character.
 
-//////////////////////////////////////////////////////////
-One improvement I'd consider next
-Your .char-card is permanently displayed above your navigation tabs.
-That's useful, but it can also take attention away from the question the player is currently answering.
-I'd eventually redesign it as a compact character status bar that displays:
+### Required behaviour
 
-Sorceress
-Spark
-Wand + Sceptre
-Act 2, Level 24
+Whenever a new character is created or the active character changes:
 
-It could remain collapsed by default, with an Edit button to access the full character settings.
-This would give players more screen space for evaluating loot, especially on an iPad.
+- Clear previously selected item categories.
+- Clear item rarity selections.
+- Clear equipment and defense selections.
+- Clear previously selected modifiers.
+- Reset item evaluation results.
+- Remove stale recommendations associated with the previous character.
+- Recalculate recommendations using the newly active character.
 
-///////////////////////////////////////////////////////////////////////
-Improve "Found an Item" Category Layout
-In the Found an Item section, the Gear button's text causes the other category buttons and icons to become unnecessarily large.
-I want to reorganize this section to create a cleaner, more consistent layout.
-Requested changes:
+Do not delete saved character information or unrelated application settings.
 
-1. Position the Gear button in a dedicated column on the left, spanning the height of two rows.
-2. Place all remaining item category buttons to the right of Gear in their own flexible container.
-3. Use CSS Grid for the overall layout and Flexbox for the remaining category buttons.
-4. Ensure all item icons maintain consistent dimensions regardless of their text length.
-5. Allow button labels to wrap without stretching or distorting the icons.
-6. Make the layout responsive for desktop, tablets, and mobile devices.
-Important requirements:
+### Phase 1 validation
 
-- Preserve all existing button functionality and JavaScript event handlers.
-- Maintain the current muted blue-grey selection colours.
-- Do not introduce additional yellow highlighting.
-- Modify the HTML or JavaScript responsible for generating these buttons only if necessary.
-- Avoid changing other grids or cards elsewhere on the website.
-Goal: Create a compact, balanced category selection interface where Gear occupies the left side and the remaining categories are neatly arranged to its right, without inconsistent icon sizes or unnecessary spacing.
+Verify that:
 
+- Class changes reset dependent selections correctly.
+- Back navigation preserves valid selections.
+- New characters begin with a clean item evaluation.
+- Switching characters refreshes build recommendations.
+- Existing saved characters remain intact.
 
-///////////////////////////////////////////////////////////////////////////
-# Implement Mandatory Loot Filter Setup During Character Creation
+**Stop after completing and testing Phase 1.**
 
-I want to integrate loot filter installation into the character creation process.
+---
 
-The loot filter is designed to work throughout the entire Path of Exile 2 campaign and is an essential companion to the website's item evaluation system.
+# PHASE 2: Improve Character and Equipment Recommendations
 
-**Goal:** Require players to confirm they have installed the loot filter before completing their first character setup, without requiring repeated downloads for additional characters.
+**Priority: High**
 
-### 1. Add a Loot Filter Setup Step
+Once character state management is reliable, improve the recommendation system.
 
-Add a final step to the existing character creation wizard, after class, skill, weapon, and character details have been selected.
+## 2.1 Improve Weapon and Offhand Recommendations
 
-This screen should include:
+The website currently treats Sceptres as standalone weapons.
 
-- A brief explanation of how the loot filter and website work together.
-- A prominent **Download Loot Filter** button.
-- Collapsible installation instructions for beginners.
-- A checkbox labelled **"I confirm that I've installed the loot filter."**
-- A **Finish Character Setup** button that remains disabled until confirmation.
-- A Back button to return to the previous step.
+Some builds may benefit from using a main-hand weapon alongside an offhand item.
 
-Keep the interface consistent with the website's existing dark theme and muted blue-grey selection colours. Reserve yellow for the primary action.
+For example, a Sorceress using Spark may benefit from a Wand + Sceptre combination when the equipment and build requirements permit it.
 
-### 2. Save Installation Confirmation
+### Required changes
 
-Use localStorage to remember whether the player has confirmed installation.
+- Support main-hand and offhand recommendations.
+- Recommend equipment based on class, selected skill, and build.
+- Clearly identify which equipment belongs in each slot.
+- Explain why a recommended combination benefits the build.
+- Preserve existing single-weapon recommendations where appropriate.
+- Validate equipment compatibility against the game's actual equipment rules.
 
-- Save confirmation separately from individual character data.
-- Recognize previously confirmed installations when creating additional characters.
-- Do not require another download or confirmation if installation has already been acknowledged.
-- Allow players to revisit installation instructions and download the filter again.
-- Do not treat downloading the file as proof of installation.
+Do not assume every weapon combination is valid.
 
-The website should never claim to have automatically verified installation.
+### Example presentation
 
-### 3. Handle Additional Characters
+**Recommended Equipment**
+
+Main Hand: Wand  
+Offhand: Sceptre
+
+Reason: Explain the relevant benefits for the selected skill and build.
+
+Recommendations should be short, understandable, and useful to first-time players.
+
+## 2.2 Review Character Level Functionality
+
+Investigate whether entering a character level currently affects any application functionality.
+
+### Required investigation
+
+Identify:
+
+- Which functions read character level.
+- Whether character level affects recommendations.
+- Whether it affects item evaluation.
+- Whether it affects campaign progression.
+- Whether it is currently stored only for display.
+
+Do not implement new level-dependent logic until the existing behaviour is understood.
+
+### Potential improvements
+
+If character level is underutilized, evaluate whether it could improve:
+
+- Equipment recommendations.
+- Item evaluation.
+- Campaign progression guidance.
+- Level-appropriate advice.
+
+Keep the system simple enough for beginner players.
+
+## 2.3 Add Character Level Safeguards
+
+Prevent obviously unrealistic character level and campaign act combinations.
+
+### Required behaviour
+
+- Establish reasonable character level ranges for each campaign act.
+- Warn users when their level appears unusually low or high.
+- Do not prevent legitimate underlevelled or overlevelled characters from progressing.
+- Allow users to acknowledge warnings and continue.
+- Avoid introducing unnecessary restrictions.
+
+Use verified campaign progression information rather than arbitrary assumptions.
+
+### Phase 2 validation
+
+Verify that:
+
+- Weapon recommendations update when class or skill changes.
+- Main-hand and offhand equipment are displayed correctly.
+- Character level remains saved correctly.
+- Level warnings do not block legitimate progression.
+- Existing character profiles remain compatible.
+
+**Stop after completing and testing Phase 2.**
+
+---
+
+# PHASE 3: Integrate Mandatory Loot Filter Onboarding
+
+**Priority: High**
+
+The loot filter is designed to support players throughout the entire campaign and works alongside the website's item evaluation system.
+
+Introduce a one-time installation confirmation during character creation.
+
+## 3.1 Add a Loot Filter Setup Step
+
+Add a final step to the character creation wizard after class, skill, weapon, and character details have been selected.
+
+Include:
+
+- A brief explanation of how the loot filter works with the website.
+- A prominent Download Loot Filter button.
+- Collapsible installation instructions.
+- A checkbox labelled "I confirm that I've installed the loot filter."
+- A Finish Character Setup button.
+- A Back button.
+
+The Finish Character Setup button must remain disabled until installation is confirmed.
+
+## 3.2 Remember Installation Confirmation
+
+Use localStorage to remember installation confirmation.
+
+### Requirements
+
+- Store installation confirmation separately from character profiles.
+- Reuse confirmation when creating additional characters.
+- Do not require repeated downloads.
+- Allow players to download the filter again whenever needed.
+- Never claim the application has automatically verified installation.
+
+Downloading a file is not proof that the filter was installed.
+
+## 3.3 Handle Additional Characters
 
 When creating another character:
 
-- Check whether installation was previously confirmed.
-- If confirmed, skip the installation step.
-- If not confirmed, require the player to complete it.
+- Check for previous installation confirmation.
+- Skip the installation step if confirmation already exists.
+- Require confirmation if it does not exist.
 - Reuse the same loot filter across characters.
 
-The filter should not require customization based on class, skill, level, or campaign act.
+The filter must not require customization based on class, skill, level, or campaign act.
 
-### 4. Preserve Existing Character Data
+## 3.4 Preserve Existing Character Data
 
-Ensure the new installation requirement does not interfere with existing functionality.
+The new onboarding system must not:
 
-- Do not delete or reset saved characters.
-- Do not overwrite existing localStorage data.
-- Do not force existing characters to repeat character creation.
-- Preserve character editing, navigation, and progression.
-- Ensure the feature works offline once the necessary files are available.
+- Delete saved characters.
+- Reset existing character progression.
+- Overwrite unrelated localStorage values.
+- Force existing characters to repeat character creation.
+- Break character editing.
 
-### 5. Integrate With the Filter Colours Tab
+Existing saved characters should remain accessible without being forced through the new onboarding process.
 
-Keep the existing Filter Colours tab functional.
+## 3.5 Reuse Existing Filter Download Functionality
 
-- Preserve its current download and installation instructions.
-- Allow players to download the filter again whenever needed.
-- Avoid creating duplicate filter files or conflicting download logic.
-- Reuse the existing download functionality wherever possible.
+Preserve the existing Filter Colours functionality.
 
-### 6. Keep the Interface Simple
+- Reuse existing download logic.
+- Preserve installation instructions.
+- Avoid duplicate filter files.
+- Avoid conflicting download handlers.
+- Keep the filter available for future downloads.
 
-This feature is intended for beginners, so avoid unnecessary complexity.
+The installation instructions should remain accessible after onboarding is complete.
 
-- Display one clear action at a time.
-- Keep installation instructions collapsed until requested.
-- Use muted blue-grey for selected or completed states.
-- Use yellow only for the primary action.
-- Make the installation process easy to understand on desktop, tablet, and mobile.
+## 3.6 Offline Compatibility
 
-### 7. Test the Complete Workflow
+Ensure that installation confirmation continues working offline.
 
-Verify the following scenarios:
+Do not introduce a network dependency for checking confirmation.
 
-1. **First character:** Installation confirmation is required.
-2. **Confirmation unchecked:** Finish Character Setup remains disabled.
-3. **Confirmation checked:** Character creation can be completed.
-4. **Second character:** Installation confirmation is remembered and the step is skipped.
-5. **Existing character:** Previously saved character data remains intact.
-6. **Browser refresh:** Installation confirmation persists.
-7. **Cleared localStorage:** Installation confirmation is required again.
-8. **Offline usage:** Previously confirmed installation remains recognized.
-9. **Back navigation:** Existing character selections are preserved.
-10. **Filter Colours tab:** Existing download functionality continues working.
+### Phase 3 validation
 
-### Important Implementation Requirements
+Test:
 
-Before modifying anything, review the existing character creation workflow, localStorage structure, and loot filter download functionality.
+1. First character requires confirmation.
+2. Unchecked confirmation disables completion.
+3. Checked confirmation enables completion.
+4. Second character skips confirmed installation.
+5. Existing characters remain intact.
+6. Browser refresh preserves confirmation.
+7. Clearing localStorage requires confirmation again.
+8. Offline use recognizes existing confirmation.
+9. Back navigation preserves character selections.
+10. Filter downloads continue working.
 
-**Do not rewrite unrelated code or redesign existing components.**
+**Stop after completing and testing Phase 3.**
 
-Make the smallest necessary changes to HTML, CSS, and JavaScript.
+---
 
-Preserve the current layout, navigation, character data, loot evaluation logic, and visual styling.
+# PHASE 4: Reorganize Navigation Around In Town
 
-Explain which files and functions were modified and why.
+**Priority: High**
 
-**Final objective:** Create a one-time loot filter onboarding experience that prepares beginners for their campaign without introducing unnecessary steps during future character creation or item evaluation.
+The application should encourage players to manage inventory safely in town rather than stopping to evaluate items in dangerous areas.
 
-////////////////////////////////////////////////////////////
-if im hosting this on github is there a way to track traffic directly on the page, like visits and character profiles created
+The goal is to minimize distractions and maximize time spent playing.
 
-////////////////////////////////////////////////////
+## 4.1 Make In Town the Primary Interface
 
-When i select a defence, I want to add a gold star to the recommended defence type button. I want the star to be there even when the button is not selected
+After character creation is complete, regardless of loot filter setup status, make In Town the primary application interface.
 
-////////////////////////////////////////////////////////////
+### Required changes
 
-Whenever i make a new character my "Is this item worth keeping?" card doesnt reset. Lets change that.
+- Remove unnecessary top-level tabs from the completed-character experience.
+- Integrate item identification and evaluation into the In Town workflow.
+- Integrate inventory management into the same workflow.
+- Preserve access to loot filter instructions and downloads.
+- Preserve character editing and progression controls.
+- Avoid removing existing functionality.
 
-//////////////////////////////////////////////////////////////
+Character creation and onboarding must remain accessible when needed.
 
-After character creation, regardless of loot filter setup, remove the other tabs and make In Town the primary interface. Integrate item identification and inventory management into the town workflow, guiding players through an efficient routine that minimizes downtime and discourages managing loot in dangerous areas.
+## 4.2 Establish an Efficient Town Workflow
 
-///////////////////////////////////////////////////////////////
+Organize inventory management into a logical sequence.
 
-## Task: Consolidate CSS and Refine Industrial Terminal Design
+Suggested workflow:
 
-I want to refine my Path of Exile 2 loot helper's visual design to resemble a professional industrial monitoring terminal, inspired by the Honeywell FORGE dashboard reference.
+1. Identify relevant items.
+2. Evaluate equipment.
+3. Salvage appropriate items.
+4. Stash useful items.
+5. Sell remaining items.
+6. Return to gameplay.
 
-We've recently introduced several CSS overrides to achieve this appearance. I want these changes properly integrated into the existing stylesheet rather than continuously appending new overrides.
+Review the existing In Town logic before implementing this sequence.
 
-### 1. Design Direction
+Do not duplicate item evaluation functionality.
 
-Create a sophisticated industrial equipment terminal aesthetic featuring:
+Reuse existing components and functions wherever possible.
 
-- Near-black backgrounds and charcoal panels.
-- Thin, understated graphite borders.
-- Compact, technical typography with clear visual hierarchy.
-- Sharp corners with subtle 4–6px border radii.
-- Minimal shadows and gradients.
-- Consistent spacing and alignment.
-- Restrained orange-red accents inspired by industrial control systems.
+## 4.3 Preserve Item Evaluation
 
-The interface should feel professionally designed, purposeful, and precise rather than overly futuristic or AI-generated.
+The existing "Is This Item Worth Keeping?" functionality must remain fully operational.
 
-### 2. Remove Blue Accents
+Integrate it into the In Town workflow without:
 
-Eliminate blue as an interface accent throughout the application.
+- Losing character-specific recommendations.
+- Breaking item category selection.
+- Resetting selections unexpectedly.
+- Removing rarity or modifier evaluation.
+- Breaking verdict calculations.
 
-Replace existing blue selection states, borders, highlights, and backgrounds with the following colour system:
+### Phase 4 validation
 
-- **Background:** `#090b0d`
-- **Panels:** `#111417`
-- **Controls:** `#1a1a19`
-- **Borders:** `#30302e`
-- **Primary text:** `#e8e9e7`
-- **Secondary text:** `#929a9f`
-- **Selected:** `#c65a3d`
-- **Selected background:** `#30201b`
-- **Recommended:** `#eab308`
-- **Positive results:** `#86efac`
-- **Warnings:** `#e45b43`
+Verify that:
 
-Preserve Path of Exile 2's meaningful item rarity colours, elemental colours, and other game-specific indicators. Only remove blue where it represents the application's general interface styling.
+- New players can complete character creation.
+- Existing players can access their characters.
+- In Town becomes the primary interface.
+- Item evaluation remains functional.
+- Filter instructions remain accessible.
+- Character editing remains accessible.
+- No important functionality becomes unreachable.
 
-### 3. Establish Consistent Interaction States
+**Stop after completing and testing Phase 4.**
 
-Every interactive component should follow the same visual rules:
+---
+
+# PHASE 5: Improve Item Management and Recommendations
+
+**Priority: Medium**
+
+With the In Town workflow established, refine the individual item management features.
+
+## 5.1 Improve Found an Item Category Layout
+
+The Gear button currently causes other category buttons and icons to stretch unnecessarily.
+
+### Required layout
+
+- Place Gear in a dedicated left column.
+- Allow Gear to span two rows.
+- Arrange remaining categories in a flexible area to the right.
+- Use CSS Grid for the overall structure.
+- Use Flexbox where appropriate for the remaining buttons.
+- Keep icons consistently sized.
+- Allow text wrapping without distorting icons.
+- Maintain responsive behaviour.
+
+### Important restrictions
+
+- Preserve existing event handlers.
+- Preserve item category logic.
+- Do not modify unrelated grids.
+- Do not introduce unnecessary highlighting.
+- Maintain the current industrial design language.
+
+## 5.2 Update Rune Recommendations
+
+Replace recommendations to trade unused runes with recommendations to stash them.
+
+### Required behaviour
+
+- Replace "Trade" recommendations with "Stash."
+- Explain that runes may be useful later.
+- Mention that trading may become an option in the future.
+- Keep instructions concise and beginner-friendly.
+
+### Example
+
+"STASH IT! You don't need this rune right now, but it may be useful later."
+
+Update corresponding English and Spanish text.
+
+## 5.3 Improve Defense Recommendations
+
+Recommended defense types should be visually identifiable without appearing selected.
+
+### Required behaviour
+
+- Display a small gold star beside recommended defense types.
+- Keep the star visible even when the option is not selected.
+- Do not highlight recommended buttons with additional borders or backgrounds.
+- Preserve the star when a recommended option is selected.
+- Use the established selected-state styling only after selection.
+- Remove checkmark if it exists from the recommended defence type
+
+### Visual meanings
+
+- Neutral charcoal: Available.
+- Gold star: Recommended.
+- Orange-red selection: Selected.
+- Green: Positive evaluation.
+
+Recommendations and selections must remain visually distinct.
+
+### Phase 5 validation
+
+Verify that:
+
+- Gear no longer stretches surrounding category buttons.
+- Item icons remain consistently sized.
+- Rune recommendations display correctly in both languages.
+- Defense recommendations show the correct star.
+- Selected and recommended states remain distinguishable.
+- Item evaluation continues functioning correctly.
+
+**Stop after completing and testing Phase 5.**
+
+---
+
+# PHASE 6: Redesign the Character Card as a Compact Status Bar
+
+**Priority: Medium**
+
+The current character card occupies valuable screen space above the navigation.
+
+Replace it with a compact character status bar that preserves essential information.
+
+## 6.1 Compact Character Information
+
+Display:
+
+- Character class.
+- Selected skill.
+- Recommended or equipped weapon combination, clearly labelled.
+- Current act.
+- Character level.
+
+### Example
+
+Sorceress  
+Spark  
+Wand + Sceptre  
+Act 2 | Level 24
+
+## 6.2 Collapsible Details
+
+- Keep the character status bar compact by default.
+- Provide an Edit button to access character settings.
+- Allow users to expand additional details if necessary.
+- Preserve character progression controls.
+- Maintain access to saved characters.
+
+## 6.3 Mobile and Tablet Behaviour
+
+- Avoid excessive vertical space.
+- Keep important character information visible.
+- Maintain comfortable touch targets.
+- Prevent long weapon names from breaking the layout.
+- Preserve accessibility and keyboard navigation.
+
+### Phase 6 validation
+
+Verify that:
+
+- Character information displays correctly.
+- Edit controls remain accessible.
+- Character switching works.
+- Act progression works.
+- The status bar remains readable on iPad and mobile.
+
+**Stop after completing and testing Phase 6.**
+
+---
+
+# PHASE 7: Consolidate CSS and Finalize Industrial Terminal Design
+
+**Priority: High, but implement after structural changes**
+
+The application should resemble a professional industrial monitoring terminal inspired by the Honeywell FORGE dashboard.
+
+The goal is a distinctive, polished interface without unnecessary decoration.
+
+## 7.1 Design Direction
+
+Create an industrial equipment terminal aesthetic featuring:
+
+- Near-black backgrounds.
+- Charcoal panels.
+- Thin graphite borders.
+- Technical typography.
+- Clear visual hierarchy.
+- Sharp 2–4px corners.
+- Minimal gradients.
+- Minimal shadows.
+- Consistent spacing.
+- Restrained orange-red accents.
+
+Avoid excessive glowing effects, decorative borders, or unnecessary animation.
+
+## 7.2 Final Colour Palette
+
+Use:
+
+- Background: `#090b0d`
+- Panels: `#111417`
+- Controls: `#1a1a19`
+- Borders: `#30302e`
+- Primary text: `#e8e9e7`
+- Secondary text: `#929a9f`
+- Selected: `#c65a3d`
+- Selected background: `#30201b`
+- Recommended: `#eab308`
+- Positive: `#86efac`
+- Warning: `#e45b43`
+
+Remove blue from general interface styling.
+
+Preserve meaningful Path of Exile 2 colours for item rarity, elemental damage, and other game-specific information.
+
+## 7.3 Standardize Interaction States
 
 **Default**
-- Neutral charcoal background.
-- Subtle graphite border.
+- Charcoal background.
+- Graphite border.
 - White text.
 
 **Recommended**
-- Identical appearance to an unselected button.
-- Small gold star beside the text.
-- No additional border or background highlighting.
+- Normal unselected appearance.
+- Small gold star.
+- No additional border or background highlight.
 
 **Selected**
 - Muted orange-red border.
 - Dark reddish-charcoal background.
-- Clearly distinguishable from recommended options.
 
 **Disabled**
 - Reduced contrast.
-- No hover highlighting.
-- Clearly identifiable as unavailable.
+- No hover effects.
 
-**Positive results**
-- Restrained green indicators.
+**Positive**
+- Restrained green.
 
-**Warnings**
-- Muted red or orange indicators.
+**Warning**
+- Muted orange or red.
 
-Avoid using the same visual treatment for recommendations and selections.
+## 7.4 Consolidate Existing CSS
 
-### 4. Improve Component Consistency
+Review the entire stylesheet.
 
-Apply the industrial design consistently across:
+- Remove obsolete blue interface styling.
+- Remove duplicate declarations.
+- Eliminate conflicting selectors.
+- Consolidate repeated values into CSS custom properties.
+- Remove superseded overrides.
+- Preserve responsive layouts.
+- Preserve JavaScript-dependent class names.
+- Organize CSS into clearly labelled sections.
 
-- Character creation
-- Character profile card
-- Navigation tabs
-- In Town procedures
-- Item selection cards
-- Armor recommendations
-- Modifier selection
-- Verdict panels
-- Buttons and form controls
-- Language selection
+Do not continue stacking additional CSS overrides.
 
-Standardize typography, spacing, borders, and corner radii.
+Produce one clean, maintainable stylesheet.
 
-Keep buttons large enough for comfortable iPad interaction, with a minimum touch target of 44px.
+## 7.5 Apply Styling Consistently
 
-### 5. Consolidate the Existing CSS
+Update the visual styling of:
 
-Review the entire stylesheet and integrate the new design directly into the appropriate existing selectors.
+- Character creation.
+- Character status bar.
+- Navigation.
+- In Town procedures.
+- Item category selection.
+- Equipment recommendations.
+- Modifier selection.
+- Verdict panels.
+- Buttons.
+- Form controls.
+- Language selection.
 
-Specifically:
+## 7.6 Preserve Accessibility
 
-1. Remove obsolete blue-themed styling.
-2. Eliminate duplicate and conflicting CSS declarations.
-3. Consolidate repeated colour values into CSS custom properties.
-4. Remove superseded styling from previous design iterations.
-5. Preserve existing responsive layouts.
-6. Maintain all functional CSS classes used by JavaScript.
-7. Avoid introducing unnecessary selectors or excessive specificity.
-8. Organize the stylesheet into clearly labelled sections.
-
-Do not simply append another collection of overrides.
-
-The final result should be one clean, maintainable stylesheet.
-
-### 6. Preserve Existing Functionality
-
-This is strictly a visual redesign.
-
-Do not modify JavaScript, HTML structure, application logic, or existing workflows.
-
-Preserve:
-
-- Character creation and saved profiles.
-- Item identification and evaluation.
-- Recommendation logic.
-- Selected and disabled states.
-- Loot rarity indicators.
-- Modifier evaluations.
-- Sticky verdict panels.
+- Minimum 44px touch targets.
+- Visible keyboard focus indicators.
+- Readable text contrast.
 - Responsive layouts.
-- English and Spanish support.
-- Existing accessibility features.
+- Reduced-motion support.
+- Clear selected states.
+- No reliance on colour alone for important information.
 
-Do not remove or rename CSS classes referenced by JavaScript.
+### Phase 7 validation
 
-### 7. Final Validation
+Verify that:
 
-Before completing the changes:
+- No existing functionality has changed.
+- No JavaScript-dependent classes were removed.
+- Selected states remain obvious.
+- Recommendations remain visually distinct.
+- Mobile and iPad layouts remain functional.
+- No elements overflow their containers.
+- English and Spanish layouts remain readable.
 
-- Check for conflicting selectors.
-- Verify that recommendations never resemble selected buttons.
-- Ensure selected states remain visually obvious.
-- Confirm text contrast remains readable.
-- Preserve visible keyboard focus indicators.
-- Ensure buttons remain usable on iPad and smaller screens.
-- Verify that existing layouts and interactions are unaffected.
+**Stop after completing and testing Phase 7.**
 
-### Expected Result
+---
 
-A clean, consolidated CSS file that transforms the application into a professional industrial equipment terminal.
+# PHASE 8: Analytics and Final Quality Assurance
 
-The visual inspiration should come from the Honeywell FORGE dashboard, but the interface must remain optimized for beginners using a Path of Exile 2 loot-management companion.
+**Priority: Optional**
 
-Prioritize clarity, consistency, usability, and maintainability over decorative effects.
+Investigate ways to understand application usage when hosted on GitHub Pages.
 
-**Important:** Make the changes directly to my existing CSS file. Do not create additional stylesheets, modify unrelated files, or introduce new functionality.
+## 8.1 Website Traffic Analytics
 
-///////////////////////////////////////////
+Research suitable privacy-conscious analytics options.
+
+Potential metrics:
+
+- Total page visits.
+- Unique visitors.
+- Returning visitors.
+- Most frequently used application sections.
+- Device categories.
+
+## 8.2 Character Creation Analytics
+
+Investigate tracking aggregate character creation events.
+
+Potential metrics:
+
+- Total character profiles created.
+- Most frequently selected classes.
+- Most frequently selected skills.
+- Character creation completion rates.
+
+### Important requirements
+
+- Do not upload saved character profiles.
+- Do not expose localStorage contents.
+- Do not collect personal information unnecessarily.
+- Do not assume GitHub Pages provides server-side analytics.
+- Explain which metrics require a third-party analytics service.
+- Explain privacy implications before implementation.
+
+Do not implement analytics automatically.
+
+First provide recommendations and explain the available options.
+
+## 8.3 Final Regression Testing
+
+After all development phases are complete, test the entire application.
+
+### Character management
+- New character creation.
+- Class changes.
+- Skill changes.
+- Weapon recommendations.
+- Character switching.
+- Character editing.
+- Character level changes.
+- Campaign progression.
+
+### Loot filter
+- First-time installation confirmation.
+- Additional character creation.
+- Filter downloads.
+- Installation instructions.
+- Offline confirmation persistence.
+
+### Item evaluation
+- Item categories.
+- Equipment selection.
+- Defense recommendations.
+- Modifier selection.
+- Verdict calculations.
+- Rune recommendations.
+- Character-specific recommendations.
+
+### Navigation
+- In Town workflow.
+- Character settings.
+- Filter instructions.
+- Item evaluation access.
+
+### Interface
+- Desktop.
+- iPad.
+- Mobile.
+- English.
+- Spanish.
+- Keyboard navigation.
+- Touch interaction.
+
+### Data preservation
+- Existing saved characters.
+- Existing localStorage values.
+- Browser refresh.
+- Character switching.
+- Offline operation.
+
+---
+
+# GLOBAL DEVELOPMENT RULES
+
+These instructions apply to every phase.
+
+1. Inspect the existing code before making changes.
+2. Modify only files necessary for the current phase.
+3. Preserve existing functionality unless explicitly instructed otherwise.
+4. Do not rename JavaScript-dependent CSS classes without updating and testing their references.
+5. Do not delete saved character data.
+6. Do not introduce unnecessary dependencies.
+7. Preserve English and Spanish support.
+8. Maintain compatibility with GitHub Pages.
+9. Preserve offline functionality where already supported.
+10. Avoid unnecessary redesigns during functional phases.
+11. Test changes before proceeding.
+12. Do not automatically begin the next phase.
+
+## Required Completion Report
+
+After each phase, provide:
+
+1. **Files modified:** List every changed file.
+2. **Changes made:** Summarize the implementation.
+3. **Existing functionality preserved:** Identify important behaviours checked.
+4. **Tests performed:** Explain what was tested and whether it passed.
+5. **Known issues:** Identify unresolved problems.
+6. **Next phase:** State which phase is ready to begin.
+
+Do not claim testing was completed unless it was actually performed.
+
+## Final Objective
+
+Deliver a reliable, beginner-friendly Path of Exile 2 companion application that guides players through efficient town-based inventory management.
+
+The application should combine accurate character-specific recommendations, simple onboarding, intuitive loot evaluation, and a professional industrial terminal interface.
+
+**Functionality and usability must always take priority over visual complexity.**
