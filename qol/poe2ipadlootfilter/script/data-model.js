@@ -950,33 +950,24 @@
     return out;
   }
 
-  // ---------------------------------------------------------------------------
-  // Legacy adapter for the current Rares-tab build panel (script.js).
-  // Maps old slot names and the 5 tiers onto keep / consider / ignore.
-  // ---------------------------------------------------------------------------
-  const legacySlots = { weapons: null, helmets: "helmet", gloves: "gloves", chests: "chest", boots: "boots", rings: "ring" };
-  const legacyStatus = { exceptional: "keep", high: "keep", useful: "consider", conditional: "consider", irrelevant: "ignore" };
-
-  function getRecommendations(skillId, classId, defenceId, slot, lang = "en") {
-    const skill = skillData[skillId];
-    const profile = {
-      classId,
-      skills: [{ id: skillId, role: "primary" }],
-      defences: defenceId ? [defenceId] : (classDefaults[classId] || {}).defences || [],
-    };
-    const key = legacySlots[slot] || (skill ? skill.weapons.best[0] : slot);
-    const groups = getChecklist(profile, key, lang);
-    return TIERS.slice()
-      .reverse()
-      .flatMap((tier) =>
-        groups[tier].map((m) => ({
-          id: m.id,
-          name: m.name,
-          tier,
-          status: legacyStatus[tier],
-          reason: m.reason,
-        })),
-      );
+  // Stats the item-check screen offers as checkboxes: only the ones that can
+  // change the verdict on this slot (exceptional, slot exceptions such as boots
+  // movement speed, and high stats of a kind the slot counts). Ticking anything
+  // else could never turn "sell" into "compare", so it isn't shown.
+  // `key` is a slot id (gloves, ring…) or a weapon type (wand, focus…).
+  // → [{ id, name, tier, reason, exceptional }], exceptional first.
+  function getItemStats(profile, key, lang = "en") {
+    const slotRule = equipmentRules.slots[equipmentRules.weaponTypes[key] || key];
+    if (!slotRule) return [];
+    const out = [];
+    for (const [id, mod] of Object.entries(modifierData)) {
+      if (!mod.appearsOn.includes(key)) continue;
+      const rel = getModifierRelevance(profile, id, lang);
+      const exceptional = rel.tier === "exceptional" || slotRule.slotExceptions.includes(id);
+      const counted = slotRule.counts.includes(mod.kind) && rank(rel.tier) >= rank("high");
+      if (exceptional || counted) out.push({ id, name: pick(mod.name, lang), tier: rel.tier, reason: rel.reason, exceptional });
+    }
+    return out.sort((a, b) => Number(b.exceptional) - Number(a.exceptional));
   }
 
   return {
@@ -1003,6 +994,6 @@
     searchSkills,
     getChecklist,
     evaluateItem,
-    getRecommendations,
+    getItemStats,
   };
 });

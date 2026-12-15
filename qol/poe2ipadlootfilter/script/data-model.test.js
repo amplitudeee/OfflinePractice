@@ -271,9 +271,50 @@ test("skill search finds by name, main skills first", () => {
   assert.ok(firstNonPrimary === -1 || hits.slice(firstNonPrimary).every((id) => !skill(id).canBePrimary));
 });
 
-// --- legacy adapter keeps the current UI working ----------------------------
-test("legacy getRecommendations still returns keep/ignore rows", () => {
-  const rows = engine.getRecommendations("spark", "sorceress", "energyShield", "weapons");
-  assert.ok(rows.some((r) => r.status === "keep"));
-  assert.ok(rows.every((r) => typeof r.name === "string" && r.reason));
+// --- item-check screen ---------------------------------------------------------
+
+test("item stats: boots offer movement speed as exceptional, listed first", () => {
+  const stats = engine.getItemStats(sparkSorc, "boots");
+  assert.equal(stats[0].id, "movementSpeed");
+  assert.equal(stats[0].exceptional, true);
+  assert.ok(stats.some((s) => s.id === "maximumLife"));
+});
+
+test("item stats: a weapon offers only damage stats", () => {
+  const stats = engine.getItemStats(sparkSorc, "wand");
+  assert.ok(stats.length > 0);
+  assert.ok(stats[0].exceptional, "spell levels come first");
+  assert.ok(stats.every((s) => engine.modifierData[s.id].kind === "offence"));
+});
+
+test("item stats: unknown slot gives an empty list", () => {
+  assert.deepEqual(engine.getItemStats(sparkSorc, "nope"), []);
+});
+
+// The screen hides every stat getItemStats leaves out, so those must never
+// be able to change a verdict. Check it for every class, slot and weapon type.
+test("item stats: hidden stats never turn sell into compare", () => {
+  const keys = [...Object.keys(engine.equipmentRules.slots), ...Object.keys(engine.equipmentRules.weaponTypes)];
+  for (const classId of Object.keys(engine.classDefaults)) {
+    const skillId = engine.getSuggestedSkills(classId)[0];
+    const profile = engine.createProfile({ classId, primarySkill: skillId, weapon: null });
+    for (const key of keys) {
+      const shown = new Set(engine.getItemStats(profile, key).map((s) => s.id));
+      const hidden = Object.keys(engine.modifierData).filter(
+        (id) => engine.modifierData[id].appearsOn.includes(key) && !shown.has(id),
+      );
+      const isType = key in engine.equipmentRules.weaponTypes;
+      const item = { slot: isType ? undefined : key, weaponType: isType ? key : undefined, rarity: "magic", modifiers: hidden };
+      const result = engine.evaluateItem(profile, item);
+      assert.notEqual(result.verdict, "compare", `${classId} ${key}: ${hidden.join(", ")}`);
+    }
+  }
+});
+
+test("item check: two shown stats pass a rare, one doesn't", () => {
+  const p = sparkSorc;
+  const ids = engine.getItemStats(p, "helmet").filter((s) => !s.exceptional).map((s) => s.id);
+  const rare = (modifiers) => engine.evaluateItem(p, { slot: "helmet", rarity: "rare", modifiers });
+  assert.equal(rare(ids.slice(0, 1)).verdict, "sell");
+  assert.equal(rare(ids.slice(0, 2)).verdict, "compare");
 });

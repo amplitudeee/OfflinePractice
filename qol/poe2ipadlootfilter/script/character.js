@@ -470,7 +470,7 @@ function onCharacterClick(event) {
     startWizard(activeProfile(), "skill");
   } else if (action === "reminder-dismiss") actReminder = false;
   else if (action === "open-guide") {
-    tab = "rares";
+    tab = "check";
     render();
     return;
   }
