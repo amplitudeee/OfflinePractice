@@ -26,7 +26,7 @@ const townI18n = {
     intro: "Six quick steps, one at a time, then back to the fight.",
     stepOf: (n, total) => `Step ${n} of ${total}`,
     steps: {
-      identify: ["Identify", "Identify the magic and rare items you picked up, so you can read their stats."],
+      identify: ["Identify", "Identify the magic and rare items you picked up, so you can read their stats. Use a Scroll of Wisdom on each one (Una in town sells them for 25 gold). You only need scrolls until the Hooded One wakes up: in the Cemetery of the Eternals, beat Lachlann, then talk to Una back in town. From then on the Hooded One identifies everything in your bag for free."],
       evaluate: ["Check your items", "Check each item you picked up below: tap what you found and get Keep, Sell or Leave it. Wear the upgrades."],
       salvage: ["Salvage", "Items with a cyan border (quality or sockets, weapons too): if they aren't an upgrade, break them at the Salvage Bench for crafting materials."],
       stash: ["Stash", "Put currency, runes, gems, jewels and items marked Keep for later in your stash. They're worth more than gold."],
@@ -45,6 +45,8 @@ const townI18n = {
     left: "Didn't fit (less important)",
     noChar: "Create your character to get a vendor search made for your build.",
     toCharacter: "Create your character",
+    // Act 2 onwards: the Hooded One (woken in act 1) identifies for free.
+    identifyFree: "Talk to the Hooded One in town: he identifies every item in your bag for free. Stop buying Scrolls of Wisdom. Only keep a few in your bag to check an item before you get back to town.",
     newAct: "Reached a new act? Tap Next act on your character card at the top: the advice gets stricter from act 3.",
   },
   es: {
@@ -52,7 +54,7 @@ const townI18n = {
     intro: "Seis pasos rápidos, uno a uno, y de vuelta al combate.",
     stepOf: (n, total) => `Paso ${n} de ${total}`,
     steps: {
-      identify: ["Identificar", "Identifica los objetos mágicos y raros que recogiste para poder leer sus estadísticas."],
+      identify: ["Identificar", "Identifica los objetos mágicos y raros que recogiste para poder leer sus estadísticas. Usa un Scroll of Wisdom en cada uno (Una, en el pueblo, los vende por 25 de oro). Solo necesitas pergaminos hasta que despierte el Hooded One: en el Cemetery of the Eternals, vence a Lachlann y luego habla con Una en el pueblo. Desde entonces el Hooded One identifica gratis todo lo que llevas en la bolsa."],
       evaluate: ["Revisar tus objetos", "Revisa abajo cada objeto que recogiste: toca lo que encontraste y verás Guárdalo, Véndelo o Déjalo. Ponte las mejoras."],
       salvage: ["Desguazar", "Objetos con borde cian (calidad o engarces, también armas): si no son una mejora, desgúazalos en el Salvage Bench para obtener materiales."],
       stash: ["Guardar en el alijo", "Guarda en el alijo la moneda, las runas, las gemas, las joyas y los objetos marcados Guárdalo para más tarde. Valen más que el oro."],
@@ -71,6 +73,7 @@ const townI18n = {
     left: "No cupo (menos importante)",
     noChar: "Crea tu personaje para obtener una búsqueda de tienda hecha para tu build.",
     toCharacter: "Crear personaje",
+    identifyFree: "Habla con el Hooded One en el pueblo: identifica gratis todos los objetos de tu bolsa. Deja de comprar Scrolls of Wisdom. Lleva solo unos pocos para revisar un objeto antes de volver al pueblo.",
     newAct: "¿Llegaste a un acto nuevo? Toca Siguiente acto en la tarjeta de tu personaje arriba: los consejos se vuelven más exigentes desde el acto 3.",
   },
 };
@@ -107,7 +110,9 @@ function renderTown() {
   const t = tt();
   const p = activeProfile();
   const id = TOWN_STEPS[townStep];
-  const [title, text] = t.steps[id];
+  const [title, stepText] = t.steps[id];
+  // From act 2 the Hooded One identifies for free, so scrolls stop mattering.
+  const text = id === "identify" && p && p.act >= 2 ? `${stepText.split(". ")[0]}. ${t.identifyFree}` : stepText;
   // Numbered step buttons: tap any to jump; done ones are ticked.
   const chips = TOWN_STEPS.map(
     (s, i) => `<li><button type="button" class="town-chip ${i === townStep ? "current" : ""} ${i < townStep ? "done" : ""}" data-action="town-step" data-step="${i}" ${i === townStep ? 'aria-current="step"' : ""}>

@@ -26,6 +26,8 @@
   --border-strong: #4a4a46;
 
   --text: #e8e9e7;
+  --action: #aeb2ae;
+  --action-hover: #c2c5c1;
   --text-soft: #c9cdcf;
   --muted: #929a9f;
 
@@ -300,12 +302,12 @@ header {
   letter-spacing: 0.01em;
 }
 
-/* The main action is the brightest thing on screen; orange-red stays
-   free to mean "selected". */
+/* The main action is a soft light grey with dark text: it stands out
+   without glaring, and orange-red stays free to mean "selected". */
 .primary,
 .copy-btn {
-  background: var(--text);
-  border: 1px solid var(--text);
+  background: var(--action);
+  border: 1px solid var(--action);
   color: var(--bg);
 }
 
@@ -430,7 +432,8 @@ header {
 
   .primary:hover:not(:disabled),
   .copy-btn:hover:not(:disabled) {
-    background: #ffffff;
+    background: var(--action-hover);
+    border-color: var(--action-hover);
   }
 
   .tab-btn:hover:not(.active),
@@ -1263,6 +1266,12 @@ details.sum-block summary {
 .verdict-bar.verdict-lookup { border-top-color: var(--later); }
 
 /* 14 Loot filter tab ----------------------------------------------------- */
+/* The colour cards line up with the filter panel above them. */
+#viewColors {
+  max-width: var(--content);
+  margin: 0 auto;
+}
+
 .filter-panel {
   grid-column: 1 / -1;
   width: 100%;
@@ -1289,12 +1298,21 @@ details.sum-block summary {
 .filter-link {
   display: flex;
   flex-wrap: wrap;
+  align-items: stretch;
   gap: 8px;
+  margin: 12px 0 4px;
 }
 
 .filter-link input {
   flex: 1 1 240px;
+  margin: 0;
   font-size: 0.85rem;
+}
+
+.filter-link input,
+.filter-link button {
+  height: 48px;
+  min-height: 48px;
 }
 
 /* 15 Notices ------------------------------------------------------------- */
