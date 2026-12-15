@@ -1389,13 +1389,20 @@ a:focus-visible {
     margin-left: 0;
   }
 
+  /* Same layout in every language: Next act across the top, Edit and
+     Details side by side below it, all equal height. */
   .status-actions {
     grid-column: 1 / -1;
-    justify-content: stretch;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .status-actions .primary {
+    grid-column: 1 / -1;
   }
 
   .status-actions button {
-    flex: 1 1 0;
+    white-space: normal;
   }
 }
 
