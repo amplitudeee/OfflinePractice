@@ -202,3 +202,158 @@ Whenever i make a new character my "Is this item worth keeping?" card doesnt res
 After character creation, regardless of loot filter setup, remove the other tabs and make In Town the primary interface. Integrate item identification and inventory management into the town workflow, guiding players through an efficient routine that minimizes downtime and discourages managing loot in dangerous areas.
 
 ///////////////////////////////////////////////////////////////
+
+## Task: Consolidate CSS and Refine Industrial Terminal Design
+
+I want to refine my Path of Exile 2 loot helper's visual design to resemble a professional industrial monitoring terminal, inspired by the Honeywell FORGE dashboard reference.
+
+We've recently introduced several CSS overrides to achieve this appearance. I want these changes properly integrated into the existing stylesheet rather than continuously appending new overrides.
+
+### 1. Design Direction
+
+Create a sophisticated industrial equipment terminal aesthetic featuring:
+
+- Near-black backgrounds and charcoal panels.
+- Thin, understated graphite borders.
+- Compact, technical typography with clear visual hierarchy.
+- Sharp corners with subtle 4–6px border radii.
+- Minimal shadows and gradients.
+- Consistent spacing and alignment.
+- Restrained orange-red accents inspired by industrial control systems.
+
+The interface should feel professionally designed, purposeful, and precise rather than overly futuristic or AI-generated.
+
+### 2. Remove Blue Accents
+
+Eliminate blue as an interface accent throughout the application.
+
+Replace existing blue selection states, borders, highlights, and backgrounds with the following colour system:
+
+- **Background:** `#090b0d`
+- **Panels:** `#111417`
+- **Controls:** `#1a1a19`
+- **Borders:** `#30302e`
+- **Primary text:** `#e8e9e7`
+- **Secondary text:** `#929a9f`
+- **Selected:** `#c65a3d`
+- **Selected background:** `#30201b`
+- **Recommended:** `#eab308`
+- **Positive results:** `#86efac`
+- **Warnings:** `#e45b43`
+
+Preserve Path of Exile 2's meaningful item rarity colours, elemental colours, and other game-specific indicators. Only remove blue where it represents the application's general interface styling.
+
+### 3. Establish Consistent Interaction States
+
+Every interactive component should follow the same visual rules:
+
+**Default**
+- Neutral charcoal background.
+- Subtle graphite border.
+- White text.
+
+**Recommended**
+- Identical appearance to an unselected button.
+- Small gold star beside the text.
+- No additional border or background highlighting.
+
+**Selected**
+- Muted orange-red border.
+- Dark reddish-charcoal background.
+- Clearly distinguishable from recommended options.
+
+**Disabled**
+- Reduced contrast.
+- No hover highlighting.
+- Clearly identifiable as unavailable.
+
+**Positive results**
+- Restrained green indicators.
+
+**Warnings**
+- Muted red or orange indicators.
+
+Avoid using the same visual treatment for recommendations and selections.
+
+### 4. Improve Component Consistency
+
+Apply the industrial design consistently across:
+
+- Character creation
+- Character profile card
+- Navigation tabs
+- In Town procedures
+- Item selection cards
+- Armor recommendations
+- Modifier selection
+- Verdict panels
+- Buttons and form controls
+- Language selection
+
+Standardize typography, spacing, borders, and corner radii.
+
+Keep buttons large enough for comfortable iPad interaction, with a minimum touch target of 44px.
+
+### 5. Consolidate the Existing CSS
+
+Review the entire stylesheet and integrate the new design directly into the appropriate existing selectors.
+
+Specifically:
+
+1. Remove obsolete blue-themed styling.
+2. Eliminate duplicate and conflicting CSS declarations.
+3. Consolidate repeated colour values into CSS custom properties.
+4. Remove superseded styling from previous design iterations.
+5. Preserve existing responsive layouts.
+6. Maintain all functional CSS classes used by JavaScript.
+7. Avoid introducing unnecessary selectors or excessive specificity.
+8. Organize the stylesheet into clearly labelled sections.
+
+Do not simply append another collection of overrides.
+
+The final result should be one clean, maintainable stylesheet.
+
+### 6. Preserve Existing Functionality
+
+This is strictly a visual redesign.
+
+Do not modify JavaScript, HTML structure, application logic, or existing workflows.
+
+Preserve:
+
+- Character creation and saved profiles.
+- Item identification and evaluation.
+- Recommendation logic.
+- Selected and disabled states.
+- Loot rarity indicators.
+- Modifier evaluations.
+- Sticky verdict panels.
+- Responsive layouts.
+- English and Spanish support.
+- Existing accessibility features.
+
+Do not remove or rename CSS classes referenced by JavaScript.
+
+### 7. Final Validation
+
+Before completing the changes:
+
+- Check for conflicting selectors.
+- Verify that recommendations never resemble selected buttons.
+- Ensure selected states remain visually obvious.
+- Confirm text contrast remains readable.
+- Preserve visible keyboard focus indicators.
+- Ensure buttons remain usable on iPad and smaller screens.
+- Verify that existing layouts and interactions are unaffected.
+
+### Expected Result
+
+A clean, consolidated CSS file that transforms the application into a professional industrial equipment terminal.
+
+The visual inspiration should come from the Honeywell FORGE dashboard, but the interface must remain optimized for beginners using a Path of Exile 2 loot-management companion.
+
+Prioritize clarity, consistency, usability, and maintainability over decorative effects.
+
+**Important:** Make the changes directly to my existing CSS file. Do not create additional stylesheets, modify unrelated files, or introduce new functionality.
+
+///////////////////////////////////////////

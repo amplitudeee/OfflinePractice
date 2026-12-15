@@ -1082,4 +1082,726 @@ details.sum-block summary {
   font-size: 0.85rem;
 }
 
+/* ==========================================================
+   POE2 LOOT HELPER
+   INDUSTRIAL EQUIPMENT TERMINAL
+   ========================================================== */
 
+
+/* ----------------------------------------------------------
+   01. DESIGN TOKENS
+   ---------------------------------------------------------- */
+
+:root {
+  --bg: #0f1115;
+  --card: #181b22;
+  --text: #f3f4f6;
+  --muted: #aeb5c2;
+  --accent: #eab308;
+
+  --terminal-surface: #1d222b;
+  --terminal-raised: #252c36;
+  --terminal-border: #343d49;
+  --terminal-border-soft: #29313b;
+
+  --terminal-blue: #68849b;
+  --terminal-blue-bg: #293847;
+
+  --terminal-green: #86efac;
+  --terminal-red: #fca5a5;
+
+  --terminal-radius: 5px;
+  --terminal-panel-radius: 7px;
+}
+
+
+/* ----------------------------------------------------------
+   02. GLOBAL APPEARANCE
+   ---------------------------------------------------------- */
+
+body {
+  background: var(--bg);
+  color: var(--text);
+
+  font-family:
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif;
+
+  font-size: 14px;
+  line-height: 1.55;
+  letter-spacing: 0.005em;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+h1 {
+  font-size: 1.4rem;
+  font-weight: 650;
+}
+
+h2 {
+  font-weight: 650;
+}
+
+h3 {
+  font-weight: 600;
+}
+
+.subtitle {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+
+/* ----------------------------------------------------------
+   03. MAIN PANELS
+   ---------------------------------------------------------- */
+
+.loot-card,
+.town-step,
+.guide-panel {
+  background: var(--card);
+  border: 1px solid var(--terminal-border);
+  border-radius: var(--terminal-panel-radius);
+  box-shadow: none;
+}
+
+.loot-card {
+  border-width: 1px;
+}
+
+.town-step {
+  border-left: 2px solid #526174;
+}
+
+.town-panel .town-step {
+  background: var(--card);
+}
+
+.guide-panel {
+  padding: 20px;
+}
+
+
+/* ----------------------------------------------------------
+   04. NAVIGATION
+   ---------------------------------------------------------- */
+
+.tabs {
+  gap: 2px;
+  border-bottom: 1px solid var(--terminal-border);
+}
+
+.tab-btn {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+
+  color: var(--muted);
+
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  transition:
+    color 150ms ease,
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.tab-btn.active {
+  background: #1e2833;
+  color: var(--text);
+  border-bottom: 2px solid var(--terminal-blue);
+}
+
+.tab-btn:hover:not(.active) {
+  background: #1b2028;
+  color: var(--text);
+}
+
+
+/* ----------------------------------------------------------
+   05. STANDARD BUTTONS
+   ---------------------------------------------------------- */
+
+.primary,
+.secondary,
+.copy-btn {
+  border-radius: var(--terminal-radius);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.primary,
+.copy-btn {
+  background: var(--accent);
+  color: #111;
+}
+
+.secondary {
+  background: var(--terminal-surface);
+  border: 1px solid var(--terminal-border);
+  color: var(--text);
+}
+
+.secondary:hover {
+  background: var(--terminal-raised);
+}
+
+
+/* ----------------------------------------------------------
+   06. SELECTION CARDS
+   ---------------------------------------------------------- */
+
+.pick-card,
+.weapon-card,
+.skill-card,
+.chip-btn,
+.stat-toggle {
+  background: var(--terminal-surface);
+
+  border: 1px solid var(--terminal-border);
+  border-radius: var(--terminal-radius);
+
+  color: var(--text);
+
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.pick-card:hover:not(.selected),
+.weapon-card:hover:not(.selected):not(:disabled),
+.skill-card:hover:not(.selected),
+.chip-btn:hover:not(.selected),
+.stat-toggle:hover:not(.selected) {
+  background: var(--terminal-raised);
+  border-color: #526174;
+}
+
+
+/* ----------------------------------------------------------
+   07. SELECTED STATES
+   ---------------------------------------------------------- */
+
+.pick-card.selected,
+.weapon-card.selected,
+.skill-card.selected,
+.chip-btn.selected {
+  background: var(--terminal-blue-bg);
+  border-color: var(--terminal-blue);
+}
+
+
+/* ----------------------------------------------------------
+   08. ARMOR RECOMMENDATIONS
+   ---------------------------------------------------------- */
+
+.chip-btn.base-ok {
+  background: var(--terminal-surface);
+  border-color: var(--terminal-border);
+  color: var(--text);
+}
+
+.chip-btn.base-ok::after {
+  content: "★";
+  color: var(--accent);
+  font-size: 0.8rem;
+  margin-left: 6px;
+}
+
+.chip-btn.base-ok.selected {
+  background: var(--terminal-blue-bg);
+  border-color: var(--terminal-blue);
+  color: var(--text);
+}
+
+
+/* ----------------------------------------------------------
+   09. MODIFIER SELECTION
+   ---------------------------------------------------------- */
+
+.stat-toggle {
+  min-height: 56px;
+}
+
+.stat-toggle.selected {
+  background: #15281c;
+  border-color: #22c55e;
+}
+
+.stat-toggle .tick {
+  border-radius: 3px;
+}
+
+.stat-toggle.exceptional {
+  border-left: 3px solid var(--accent);
+}
+
+
+/* ----------------------------------------------------------
+   10. CHARACTER PROFILE
+   ---------------------------------------------------------- */
+
+.char-card {
+  background: #1b222b;
+  border: 1px solid #465363;
+  border-radius: var(--terminal-panel-radius);
+  box-shadow: none;
+}
+
+.char-card-name {
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+.char-card-act strong {
+  color: var(--accent);
+}
+
+.char-card-actions button {
+  border-radius: var(--terminal-radius);
+}
+
+
+/* ----------------------------------------------------------
+   11. ITEM CARDS
+   ---------------------------------------------------------- */
+
+.item-card,
+.slot-card {
+  border-radius: var(--terminal-radius);
+}
+
+.item-card strong {
+  font-weight: 600;
+}
+
+.item-icon,
+.slot-icon {
+  object-fit: contain;
+}
+
+
+/* ----------------------------------------------------------
+   12. BADGES AND LABELS
+   ---------------------------------------------------------- */
+
+.chip,
+.fit-badge {
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.list-title {
+  color: #94a3b8;
+
+  font-size: 0.75rem !important;
+  font-weight: 650;
+
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.fit-best .fit-badge {
+  background: #3f3a0f;
+  color: #fde047;
+}
+
+.fit-viable .fit-badge {
+  background: #163a22;
+  color: #86efac;
+}
+
+
+/* ----------------------------------------------------------
+   13. VERDICT PANELS
+   ---------------------------------------------------------- */
+
+.verdict {
+  border-radius: var(--terminal-panel-radius);
+}
+
+.verdict-bar {
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.result {
+  border-radius: var(--terminal-panel-radius);
+}
+
+
+/* ----------------------------------------------------------
+   14. INPUT FIELDS
+   ---------------------------------------------------------- */
+
+.field input,
+.search {
+  background: #12171e;
+  border: 1px solid var(--terminal-border);
+  border-radius: var(--terminal-radius);
+
+  color: var(--text);
+}
+
+.field input:focus,
+.search:focus {
+  border-color: var(--terminal-blue);
+  outline: 2px solid rgba(104, 132, 155, 0.25);
+  outline-offset: 1px;
+}
+
+
+/* ----------------------------------------------------------
+   15. LANGUAGE SWITCH
+   ---------------------------------------------------------- */
+
+.lang-toggle {
+  background: var(--card);
+  border: 1px solid var(--terminal-border);
+  border-radius: var(--terminal-radius);
+}
+
+.lang-btn {
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.lang-btn.active {
+  background: var(--terminal-blue-bg);
+  color: var(--text);
+}
+
+
+/* ----------------------------------------------------------
+   16. ACCESSIBILITY
+   ---------------------------------------------------------- */
+
+button:focus-visible,
+.loot-card summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-btn,
+  .pick-card,
+  .weapon-card,
+  .skill-card,
+  .chip-btn,
+  .stat-toggle {
+    transition: none;
+  }
+}
+
+
+/* ----------------------------------------------------------
+   17. MOBILE REFINEMENTS
+   ---------------------------------------------------------- */
+
+@media (max-width: 430px) {
+
+  body {
+    font-size: 14px;
+  }
+
+  .guide-panel {
+    padding: 15px;
+  }
+
+  .tab-btn {
+    font-size: 0.75rem;
+  }
+
+  .pick-card,
+  .weapon-card,
+  .skill-card {
+    padding: 11px;
+  }
+
+}
+
+/* ==========================================================
+   POE2 LOOT HELPER
+   INDUSTRIAL CONTROL SYSTEM - VISUAL REFINEMENT
+   ========================================================== */
+
+/* 01. CORE PALETTE */
+
+:root {
+  --bg: #090b0d;
+  --card: #111417;
+  --text: #e8e9e7;
+  --muted: #929a9f;
+  --accent: #eab308;
+
+  --terminal-surface: #1a1e22;
+  --terminal-raised: #22272c;
+  --terminal-border: #30363b;
+  --terminal-border-soft: #242a2f;
+
+  --terminal-blue: #68849b;
+  --terminal-blue-bg: #25333e;
+
+  --terminal-green: #86efac;
+  --terminal-red: #e45b43;
+
+  --terminal-radius: 4px;
+  --terminal-panel-radius: 6px;
+}
+
+
+/* 02. MAIN APPLICATION */
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family:
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.01em;
+}
+
+
+/* 03. TECHNICAL TYPOGRAPHY */
+
+h1,
+h2,
+h3 {
+  color: var(--text);
+  letter-spacing: -0.025em;
+}
+
+h1 {
+  font-size: 1.65rem;
+  font-weight: 600;
+}
+
+h2 {
+  font-weight: 600;
+}
+
+h3 {
+  font-weight: 600;
+}
+
+.list-title {
+  color: #a6adb2;
+  font-size: 0.72rem !important;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+
+/* 04. INDUSTRIAL PANELS */
+
+.guide-panel,
+.loot-card,
+.town-step {
+  background: #111417;
+  border: 1px solid #30363b;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.town-panel .town-step {
+  background: #111417;
+  border-left: 2px solid #68849b;
+}
+
+
+/* 05. CHARACTER STATUS PANEL */
+
+.char-card {
+  background: #11171b;
+  border: 1px solid #3c4851;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.char-card-name {
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.char-card-act strong {
+  color: var(--accent);
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+
+/* 06. INDUSTRIAL NAVIGATION */
+
+.tabs {
+  gap: 0;
+  border-bottom: 1px solid #30363b;
+}
+
+.tab-btn {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+
+  color: #929a9f;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tab-btn.active {
+  background: #171d21;
+  color: #f3f4f6;
+  border-bottom: 2px solid #eab308;
+}
+
+
+/* 07. CONTROL BUTTONS */
+
+.pick-card,
+.weapon-card,
+.skill-card,
+.chip-btn,
+.stat-toggle {
+  background: #1a1e22;
+  border: 1px solid #30363b;
+  border-radius: 4px;
+  color: var(--text);
+}
+
+.pick-card.selected,
+.weapon-card.selected,
+.skill-card.selected,
+.chip-btn.selected {
+  background: #25333e;
+  border-color: #68849b;
+}
+
+
+/* 08. RECOMMENDED EQUIPMENT */
+
+.chip-btn.base-ok {
+  background: #1a1e22;
+  border-color: #30363b;
+  color: var(--text);
+}
+
+.chip-btn.base-ok::after {
+  content: "★";
+  color: #eab308;
+  font-size: 0.8rem;
+  margin-left: 6px;
+}
+
+.chip-btn.base-ok.selected {
+  background: #25333e;
+  border-color: #68849b;
+}
+
+
+/* 09. ITEM MODIFIERS */
+
+.stat-toggle.selected {
+  background: #15251b;
+  border-color: #43865a;
+}
+
+.stat-toggle.selected .tick {
+  background: #43865a;
+  border-color: #43865a;
+}
+
+
+/* 10. PRIMARY ACTIONS */
+
+.primary,
+.copy-btn {
+  background: #d6a313;
+  color: #090b0d;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.secondary {
+  background: #1a1e22;
+  border: 1px solid #30363b;
+  border-radius: 4px;
+  color: var(--text);
+}
+
+.secondary:hover {
+  background: #252b30;
+}
+
+
+/* 11. RESULTS AND VERDICTS */
+
+.verdict {
+  background: #111417;
+  border-radius: 6px;
+}
+
+.verdict-bar {
+  background: #111417;
+  box-shadow: 0 -5px 18px rgba(0, 0, 0, 0.35);
+}
+
+.verdict-bar.verdict-compare {
+  background: #142019;
+  border-top-color: #43865a;
+}
+
+.verdict-bar.verdict-lookup {
+  background: #211812;
+  border-top-color: #e0884a;
+}
+
+
+/* 12. INPUTS */
+
+.field input,
+.search {
+  background: #0d1013;
+  border: 1px solid #30363b;
+  border-radius: 4px;
+  color: var(--text);
+}
+
+
+/* 13. SMALL LABELS */
+
+.chip,
+.fit-badge {
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+
+/* 14. TOUCH ACCESSIBILITY */
+
+.pick-card,
+.weapon-card,
+.skill-card,
+.chip-btn,
+.stat-toggle,
+.tab-btn {
+  min-height: 44px;
+}
+
+button:focus-visible {
+  outline: 2px solid #eab308;
+  outline-offset: 3px;
+}
