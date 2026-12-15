@@ -413,3 +413,52 @@ test("item check: two shown stats pass a rare, one doesn't", () => {
   assert.equal(rare(ids.slice(0, 1)).verdict, "sell");
   assert.equal(rare(ids.slice(0, 2)).verdict, "compare");
 });
+
+// --- vendor search -------------------------------------------------------------
+const searchData = require("./search-data.js");
+const { campaignIndex } = require("../tools/slot-mods-lib.js");
+const { asShown } = require("../tools/search-lib.js");
+
+test("search fragments: each source is found, and no other campaign mod is (run node tools/build-search.js)", () => {
+  const texts = [...campaignIndex(slotMods).keys()];
+  for (const [id, mod] of Object.entries(engine.modifierData)) {
+    const fragments = searchData.fragments[id];
+    assert.ok(Array.isArray(fragments), `${id} has no fragments: rerun tools/build-search.js`);
+    const res = fragments.map((f) => new RegExp(f, "i"));
+    const wanted = mod.sources.filter((s) => texts.includes(s));
+    const lines = (text) => text.split(" / ").map(asShown);
+    for (const source of wanted)
+      assert.ok(res.some((re) => lines(source).some((l) => re.test(l))), `${id}: nothing finds "${source}"`);
+    const wantedLines = wanted.flatMap(lines);
+    for (const text of texts.filter((t) => !wanted.includes(t)))
+      for (const line of lines(text)) {
+        if (wantedLines.some((w) => line.includes(w))) continue; // unavoidable overlap
+        assert.ok(!res.some((re) => re.test(line)), `${id}: ${fragments.join("|")} also finds "${line}"`);
+      }
+    assert.ok(fragments.every((f) => !/\s/.test(f)), `${id}: a space would split the game's search`);
+  }
+});
+
+test("vendor search fits the search box for every class, suggested skill and weapon", () => {
+  for (const classId of Object.keys(engine.classDefaults))
+    for (const skillId of engine.getSuggestedSkills(classId).slice(0, 5))
+      for (const option of engine.getWeaponOptions(skillId).filter((o) => o.allowed && o.fit !== "other")) {
+        const p = engine.createProfile({ classId, primarySkill: skillId, weapon: option.type });
+        const r = engine.vendorRegex(p);
+        assert.ok(r.regex.length > 0 && r.regex.length <= r.limit, `${classId} ${skillId} ${option.type}: ${r.regex.length}`);
+        assert.ok(r.included.some((s) => s.id === "movementSpeed"), `${classId} ${skillId}: no movement speed`);
+        assert.doesNotThrow(() => new RegExp(r.regex, "i"));
+      }
+});
+
+test("vendor search: Spark wants spell levels first, a bow user gets no Spirit sceptres", () => {
+  const spark = engine.vendorRegex(sparkSorc);
+  assert.equal(spark.included[0].id, "spellSkillLevels");
+  assert.ok(new RegExp(spark.regex, "i").test("+2 to Level of all Spell Skills"));
+  assert.ok(new RegExp(spark.regex, "i").test("25% increased Movement Speed"));
+  assert.ok(!new RegExp(spark.regex, "i").test("+12 to Accuracy Rating"));
+  const ranger = engine.vendorRegex(laRanger);
+  assert.ok(!ranger.included.some((s) => s.id.startsWith("sceptreSpirit")));
+  const huntress = engine.createProfile({ classId: "huntress", primarySkill: "explosiveSpear", weapon: "spear" });
+  assert.ok(engine.vendorRegex(huntress).included.some((s) => s.id === "sceptreSpiritHigh"));
+});

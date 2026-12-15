@@ -74,7 +74,7 @@ button {
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 18px;
 }
@@ -756,3 +756,184 @@ details.sum-block summary {
 }
 
 .fit-spirit .fit-badge { background: #2a1f45; color: #c4b5fd; }
+
+/* --- Town tab ------------------------------------------------------- */
+.town-panel .town-step {
+  background: #1b2029;
+}
+
+.town-panel .town-step .actions {
+  margin-top: 10px;
+}
+
+.regex-box {
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.copy-status {
+  margin: 8px 0 0;
+}
+
+.town-highlights h3 {
+  margin: 12px 0 6px;
+  font-size: 0.95rem;
+}
+
+/* --- Character card: always on top, its own area, not a tab -------------- */
+#charCard:empty {
+  display: none;
+}
+
+#charCard {
+  max-width: 680px;
+  margin: 0 auto 16px;
+}
+
+.char-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    "icon text act"
+    "actions actions actions";
+  gap: 10px 14px;
+  align-items: center;
+  padding: 14px;
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #2c2716 0%, #1b2029 70%);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.char-card .skill-icon {
+  grid-area: icon;
+}
+
+.char-card-text {
+  grid-area: text;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.char-card-text span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.char-card-name {
+  font-size: 1.2rem;
+}
+
+.char-card-act {
+  grid-area: act;
+  display: grid;
+  justify-items: end;
+  text-align: right;
+}
+
+.char-card-act strong {
+  font-size: 1.15rem;
+  color: var(--accent);
+}
+
+.char-card-act small {
+  color: var(--muted);
+}
+
+.char-card-actions {
+  grid-area: actions;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.char-card-actions button {
+  min-height: 44px;
+}
+
+.char-card-actions .primary:disabled {
+  background: #3a4352;
+  color: var(--muted);
+}
+
+#charCard .reminder {
+  margin: 10px 0 0;
+}
+
+/* --- Welcome (no character yet) ------------------------------------------ */
+.welcome {
+  border: 2px solid var(--accent);
+  text-align: left;
+}
+
+.welcome h2 {
+  font-size: 1.6rem;
+}
+
+.welcome-steps {
+  margin: 14px 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.primary.big {
+  min-height: 56px;
+  font-size: 1.1rem;
+}
+
+/* --- Item check: one question at a time, verdict pinned ------------------ */
+.question {
+  scroll-margin-top: 12px;
+}
+
+.verdict-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 22px -17px 0;
+  padding: 12px 17px;
+  border-top: 3px solid #3a4352;
+  background: var(--card);
+  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.4);
+  scroll-margin-top: 12px;
+}
+
+.verdict-bar h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.verdict-bar .count,
+.verdict-bar .hint {
+  margin: 4px 0 0;
+}
+
+.verdict-bar.verdict-compare { border-top-color: #22c55e; background: #15281c; }
+.verdict-bar.verdict-sell { border-top-color: #6b7280; }
+.verdict-bar.verdict-lookup { border-top-color: #e0884a; background: #2a1d12; }
+
+.verdict-bar + .verdict {
+  margin-top: 10px;
+}
+
+@media (max-width: 430px) {
+  .char-card {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "icon text"
+      "act act"
+      "actions actions";
+  }
+
+  .char-card-act {
+    justify-items: start;
+    text-align: left;
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 8px;
+    align-items: baseline;
+  }
+}

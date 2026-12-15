@@ -75,6 +75,13 @@ const charI18n = {
     edit: "Edit character",
     newChar: "New character",
     openGuide: "Check an item",
+    welcomeTitle: "Start here: set up your character",
+    welcomeSteps: ["Pick your class", "Pick your main skill", "Pick your weapon", "Pick your act"],
+    welcomeTime: "Takes about a minute. Everything else in the app depends on it.",
+    nextAct: "Next act ▸",
+    lastAct: "Final act",
+    manage: "Edit / switch",
+    done: "Done",
     others: "Other characters",
     switchTo: "Switch",
     remove: "Delete",
@@ -133,6 +140,13 @@ const charI18n = {
     edit: "Editar personaje",
     newChar: "Nuevo personaje",
     openGuide: "Revisar un objeto",
+    welcomeTitle: "Empieza aquí: crea tu personaje",
+    welcomeSteps: ["Elige tu clase", "Elige tu habilidad principal", "Elige tu arma", "Elige tu acto"],
+    welcomeTime: "Lleva un minuto. Todo lo demás de la app depende de esto.",
+    nextAct: "Siguiente acto ▸",
+    lastAct: "Último acto",
+    manage: "Editar / cambiar",
+    done: "Listo",
     others: "Otros personajes",
     switchTo: "Cambiar",
     remove: "Borrar",
@@ -384,9 +398,7 @@ function renderWizard() {
 function renderHome() {
   const t = ct();
   const p = activeProfile();
-  const banner = actReminder
-    ? `<div class="result reminder" role="status"><p>${t.reminder}</p><div class="actions"><button type="button" class="primary" data-action="reminder-update">${t.updateBuild}</button><button type="button" class="secondary" data-action="reminder-dismiss">${t.noChanges}</button></div></div>`
-    : "";
+  const banner = "";
   const others = charState.profiles.filter((x) => x.id !== p.id);
   const otherList = others.length
     ? `<h3>${t.others}</h3><ul class="char-list">${others
@@ -398,7 +410,7 @@ function renderHome() {
         .join("")}</ul>`
     : "";
   return `<div class="guide-panel char-panel">${banner}${buildHeader(p)}
-    <div class="actions"><button type="button" class="primary" data-action="open-guide">${t.openGuide}</button>
+    <div class="actions"><button type="button" class="primary" data-action="open-guide">${t.done}</button>
     <button type="button" class="secondary" data-action="edit">${t.edit}</button>
     <button type="button" class="secondary" data-action="new">${t.newChar}</button>
     <button type="button" class="secondary danger" data-action="delete" data-id="${escapeHtml(p.id)}">${t.remove}</button></div>
@@ -408,7 +420,44 @@ function renderHome() {
     ${otherList}</div>`;
 }
 
+// --- character card (always on top once a character exists) ---------------
+function reminderBlock() {
+  const t = ct();
+  return actReminder
+    ? `<div class="result reminder" role="status"><p>${t.reminder}</p><div class="actions"><button type="button" class="primary" data-action="reminder-update">${t.updateBuild}</button><button type="button" class="secondary" data-action="reminder-dismiss">${t.noChanges}</button></div></div>`
+    : "";
+}
+
+function renderCharCard() {
+  const card = $("charCard");
+  if (!card) return;
+  const p = activeProfile();
+  if (!p || wizard) {
+    card.innerHTML = "";
+    return;
+  }
+  const t = ct();
+  const skillId = p.skills.find((s) => s.role === "primary")?.id;
+  const acts = CharEngine.acts;
+  const town = acts.find((a) => a.act === p.act)?.town || "";
+  const last = p.act >= (acts[acts.length - 1]?.act || 6);
+  card.innerHTML = `<div class="char-card">
+    ${icon(CharEngine.skillIconUrl(skillId), "skill-icon big")}
+    <div class="char-card-text">
+      <strong class="char-card-name">${escapeHtml(p.name || className(p.classId))}</strong>
+      <span>${className(p.classId)} · ${escapeHtml(skillName(skillId))} · ${weaponName(p.weapon)}</span>
+      <span>${defenceLabel(p.defences)}</span>
+    </div>
+    <div class="char-card-act"><strong>${t.act(p.act)}</strong><small>${escapeHtml(town)}</small></div>
+    <div class="char-card-actions">
+      <button type="button" class="primary" data-action="next-act" ${last ? "disabled" : ""}>${last ? t.lastAct : t.nextAct}</button>
+      <button type="button" class="secondary" data-action="manage">${t.manage}</button>
+    </div>
+  </div>${reminderBlock()}`;
+}
+
 function renderCharacter() {
+  renderCharCard();
   const view = $("viewCharacter");
   if (!view) return;
   const t = ct();
@@ -416,8 +465,10 @@ function renderCharacter() {
   if (wizard) view.innerHTML = warning + renderWizard();
   else if (hasCharacters()) view.innerHTML = warning + renderHome();
   else
-    view.innerHTML = `<div class="guide-panel char-panel"><h2>${t.tabTitle}</h2><p>${t.intro}</p>
-      <div class="actions"><button type="button" class="primary" data-action="new">${t.create}</button></div></div>`;
+    view.innerHTML = `<div class="guide-panel char-panel welcome"><h2>${t.welcomeTitle}</h2><p>${t.intro}</p>
+      <ol class="welcome-steps">${t.welcomeSteps.map((x) => `<li>${x}</li>`).join("")}</ol>
+      <p class="hint">${t.welcomeTime}</p>
+      <div class="actions"><button type="button" class="primary wide big" data-action="new">${t.create}</button></div></div>`;
 }
 
 // --- events (delegated once; the view's HTML is replaced on every render) ---
@@ -427,8 +478,19 @@ function onCharacterClick(event) {
   const { action, id } = el.dataset;
   const d = wizard?.draft;
 
-  if (action === "new") startWizard();
-  else if (action === "edit") startWizard(activeProfile());
+  if (action === "new") {
+    startWizard();
+    tab = "character";
+  } else if (action === "edit") {
+    startWizard(activeProfile());
+    tab = "character";
+  } else if (action === "manage") tab = "character";
+  else if (action === "next-act") {
+    const p = activeProfile();
+    const result = CharStore.setAct(charState, charState.activeId, p.act + 1);
+    persist(result.state);
+    actReminder = result.remind;
+  }
   else if (action === "pick-class") {
     if (d.classId !== id) d.defences = null; // follow the new class's default
     d.classId = id;
@@ -457,6 +519,7 @@ function onCharacterClick(event) {
     persist(CharStore.upsertProfile(charState, draftProfile()));
     wizard = null;
     actReminder = false;
+    tab = "check"; // straight to what the app is for
   } else if (action === "switch") {
     persist(CharStore.setActive(charState, id));
     actReminder = false;
@@ -468,6 +531,7 @@ function onCharacterClick(event) {
   } else if (action === "reminder-update") {
     actReminder = false;
     startWizard(activeProfile(), "skill");
+    tab = "character";
   } else if (action === "reminder-dismiss") actReminder = false;
   else if (action === "open-guide") {
     tab = "check";
@@ -475,7 +539,7 @@ function onCharacterClick(event) {
     return;
   }
   render();
-  if (["wiz-next", "wiz-back", "new", "edit", "reminder-update"].includes(action)) window.scrollTo({ top: 0 });
+  if (["wiz-next", "wiz-back", "new", "edit", "reminder-update", "manage", "wiz-save"].includes(action)) window.scrollTo({ top: 0 });
 }
 
 function onCharacterInput(event) {
@@ -496,5 +560,6 @@ function initCharacterView() {
   if (!view) return;
   view.addEventListener("click", onCharacterClick);
   view.addEventListener("input", onCharacterInput);
+  document.getElementById("charCard")?.addEventListener("click", onCharacterClick);
 }
 initCharacterView();

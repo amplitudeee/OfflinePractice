@@ -24,8 +24,6 @@ const checkI18n = {
     heading: "Is this item worth keeping?",
     noChar: "Create your character first, so the advice fits your class and skill.",
     toCharacter: "Create your character",
-    checkingFor: "Checking for",
-    change: "Change",
     rarityTitle: "1. What colour is the item's name?",
     rarity: { normal: "Normal (white)", magic: "Magic (blue)", rare: "Rare (yellow)", unique: "Unique (orange)" },
     slotTitle: "2. What kind of item is it?",
@@ -61,8 +59,6 @@ const checkI18n = {
     heading: "¿Vale la pena este objeto?",
     noChar: "Primero crea tu personaje, para que los consejos se ajusten a tu clase y habilidad.",
     toCharacter: "Crear personaje",
-    checkingFor: "Revisando para",
-    change: "Cambiar",
     rarityTitle: "1. ¿De qué color es el nombre del objeto?",
     rarity: { normal: "Normal (blanco)", magic: "Mágico (azul)", rare: "Raro (amarillo)", unique: "Único (naranja)" },
     slotTitle: "2. ¿Qué tipo de objeto es?",
@@ -130,13 +126,6 @@ function checkVerdict(profile) {
 }
 
 // --- pieces ----------------------------------------------------------------
-function checkHeader(p) {
-  const t = kt();
-  const skillId = p.skills.find((s) => s.role === "primary")?.id;
-  return `<div class="check-for"><span>${t.checkingFor} <strong>${escapeHtml(p.name || className(p.classId))}</strong> · ${escapeHtml(skillName(skillId))} · ${defenceLabel(p.defences)}</span>
-    <button type="button" class="secondary small" data-action="check-to-character">${t.change}</button></div>`;
-}
-
 function rarityButtons() {
   const t = kt();
   return `<h3>${t.rarityTitle}</h3><div class="card-grid rarity-grid">${CHECK_RARITIES.map(
@@ -235,8 +224,9 @@ function verdictCard(p) {
   if (r.verdict === "lookup") extra.push(t.uniqueHelp);
   if (r.verdict === "compare") extra.push(t.compareHelp);
   const count = need && r.verdict !== "skip" && r.verdict !== "lookup" && r.fit !== "offPreference" ? `<p class="count">${t.counted(r.importantCount, need)}</p>${need > early ? `<p class="hint">${t.lateBar(p.act)}</p>` : ""}` : "";
-  return `<div class="verdict verdict-${r.verdict}" role="status" aria-live="polite"><h2>${t.verdict[r.verdict]}</h2>${count}
-    <ul>${[...r.reasons, ...extra].map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul></div>`;
+  // The bar stays pinned to the bottom of the screen while stats are ticked.
+  return `<div class="verdict-bar verdict-${r.verdict}" role="status" aria-live="polite"><h2>${t.verdict[r.verdict]}</h2>${count}</div>
+    <div class="verdict verdict-${r.verdict}"><ul>${[...r.reasons, ...extra].map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul></div>`;
 }
 
 // --- view ------------------------------------------------------------------
@@ -256,17 +246,18 @@ function renderItemCheck() {
     const offered = new Set(CharEngine.getItemStats(p, checkKey(), lang).map((s) => s.id));
     checkItem.mods = checkItem.mods.filter((id) => offered.has(id));
   }
-  const parts = [checkHeader(p), rarityButtons()];
+  const q = (name, html) => `<div class="question" data-q="${name}">${html}</div>`;
+  const parts = [q("rarity", rarityButtons())];
   const needsSlot = ["magic", "rare"].includes(checkItem.rarity);
   if (needsSlot) {
-    parts.push(slotButtons(p));
-    if (["weapon", "offhand"].includes(checkItem.slot)) parts.push(typeButtons(p));
+    parts.push(q("slot", slotButtons(p)));
+    if (["weapon", "offhand"].includes(checkItem.slot)) parts.push(q("type", typeButtons(p)));
     if (checkKey()) {
       const base = checkItem.weaponType === "focus" ? ["energyShield"] : checkItem.baseDefences;
       const baseOk = base && base.every((d) => p.defences.includes(d));
-      if (asksBaseDefence()) parts.push(baseButtons(p));
+      if (asksBaseDefence()) parts.push(q("base", baseButtons(p)));
       // Ask for the stats only once the base is known to fit.
-      if (baseOk || (!asksBaseDefence() && checkItem.weaponType !== "focus")) parts.push(statButtons(p));
+      if (baseOk || (!asksBaseDefence() && checkItem.weaponType !== "focus")) parts.push(q("stats", statButtons(p)));
     }
   }
   const footer = checkReady()
@@ -308,6 +299,19 @@ function onCheckClick(event) {
     return;
   } else return;
   renderItemCheck();
+  const answered = { "check-rarity": "rarity", "check-slot": "slot", "check-type": "type", "check-base": "base" }[action];
+  if (answered) scrollToNextQuestion(answered);
+}
+
+// One question at a time: bring the next question (or the verdict) into view.
+function scrollToNextQuestion(answered) {
+  const view = $("viewCheck");
+  const blocks = [...view.querySelectorAll("[data-q]")];
+  const i = blocks.findIndex((b) => b.dataset.q === answered);
+  const target = blocks[i + 1] || view.querySelector(".verdict-bar");
+  if (!target) return;
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
 
 function initItemCheckView() {

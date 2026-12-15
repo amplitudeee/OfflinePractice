@@ -50,7 +50,11 @@ Condensed from `prompts`. The engine in `script/data-model.js` implements these;
    | Magic weapon or quiver | 1 | 1 |
 7. Rarity only gates inspection. Once an item passes, a rare isn't ranked above a magic.
 
-Town: compare / sell / keep currency / inspect uniques. Salvage only clearly worthwhile items (rule not yet defined).
+## Town visit
+
+1. Identify → 2. check and equip (Found an item tab) → 3. salvage cyan-border items that aren't upgrades → 4. sell, never currency → 5. shop both vendors.
+- **One vendor search per character**, pasted into both vendors. It ORs short fragments of the stats the character wants (from `getItemStats` over every slot it can use), ranked ⭐ → movement speed → life → damage → resistances → rest, and cut to the 250-character search box. Generated fragments never match another campaign mod, a property line or a base name; a contained line ("increased Cast Speed" inside "Allies … increased Cast Speed") is an accepted overlap.
+- Salvage stays the loot filter's cyan-border rule; a finer rule is not yet defined.
 
 ## Not yet decided
 

@@ -3,14 +3,16 @@
   // Generated game data (tools/build-skill-data.js). In the browser,
   // script/skill-data.js must load before this file.
   const generatedSkills = isNode ? require("./skill-data.js") : root.PoeSkillData;
-  const api = factory(generatedSkills);
+  // Vendor-search fragments (tools/build-search.js); loads before this file too.
+  const generatedSearch = isNode ? require("./search-data.js") : root.PoeSearchData;
+  const api = factory(generatedSkills, generatedSearch);
 
   if (isNode) {
     module.exports = api;
   }
 
   root.PoeRecommendationEngine = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (generatedSkills) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (generatedSkills, generatedSearch) {
   "use strict";
 
   /*
@@ -958,6 +960,47 @@
     return weaponHands[profile.weapon] === "two" ? null : "spirit";
   }
 
+  // One search for both town vendors: highlights items with the stats this
+  // character wants, most important first, cut to fit the search box.
+  // → { regex, limit, included: [{ id, name }], left: [{ id, name }] }
+  function vendorRegex(profile, lang = "en") {
+    const fragments = generatedSearch?.fragments || {};
+    const limit = generatedSearch?.meta?.limit || 250;
+    const keys = ["helmet", "chest", "gloves", "boots", "belt", "ring", "amulet"];
+    if (profile.weapon) keys.push(profile.weapon);
+    if (profile.weapon === "bow") keys.push("quiver");
+    if (sceptreUse(profile) === "spirit") keys.push("sceptre");
+    if (weaponHands[profile.weapon] !== "two" && profile.defences.includes("energyShield")) keys.push("focus");
+
+    const stats = new Map(); // id → { tier, exceptional }
+    for (const key of keys)
+      for (const s of getItemStats(profile, key, lang)) {
+        const prev = stats.get(s.id);
+        if (!prev || (s.exceptional && !prev.exceptional)) stats.set(s.id, s);
+      }
+    // ⭐ first, then movement speed and life (every build), then damage,
+    // then resistances and the rest; ties keep modifierData order.
+    const order = Object.keys(modifierData);
+    const group = (s) =>
+      s.exceptional ? 0 : s.id === "movementSpeed" ? 1 : s.id === "maximumLife" ? 2 : modifierData[s.id].kind === "offence" ? 3 : /Resistance/.test(s.id) || s.id === "allResistances" ? 4 : 5;
+    const ranked = [...stats.values()]
+      .filter((s) => (fragments[s.id] || []).length)
+      .sort((a, b) => group(a) - group(b) || order.indexOf(a.id) - order.indexOf(b.id));
+
+    const parts = [];
+    const included = [];
+    const left = [];
+    for (const s of ranked) {
+      const add = fragments[s.id].filter((f) => !parts.includes(f));
+      const next = [...parts, ...add].join("|");
+      if (next.length <= limit) {
+        parts.push(...add);
+        included.push({ id: s.id, name: s.name });
+      } else left.push({ id: s.id, name: s.name });
+    }
+    return { regex: parts.join("|"), limit, included, left };
+  }
+
   // How many good stats a magic/rare item needs for this character, slot
   // (slot id or weapon type) and rarity. null when rarity has no threshold.
   function requiredStats(profile, key, rarity) {
@@ -1114,6 +1157,7 @@
     evaluateItem,
     requiredStats,
     sceptreUse,
+    vendorRegex,
     weaponHands,
     getItemStats,
   };

@@ -1,6 +1,6 @@
 "use strict";
 let lang = "en",
-  tab = "colors";
+  tab = "check"; // check | town | colors, or "character" (the character screen)
 const lootData = [
   {
     border: "#ff3232",
@@ -147,57 +147,37 @@ const lootData = [
     ],
   },
 ];
-const regexString =
-  "nne|ege|s\\s+st|ts\\s+of|ed\\s+g|nt\\s+sp|um\\s+l|\\+\\d+\\s+to\\s+l|Adds\\s+\\d+|% increased (Physical|Spell|Cast|Attack)|to Maximum Life|to Spirit|to (Fire|Cold|Lightning) Resistance";
 const copy = {
   es: {
     title: "PoE 2 — Guía Visual de Botín",
     sub: "El filtro colorea el botín en el suelo, no en el inventario.",
-    tabs: ["🧙 Personaje", "🎨 Suelo", "🏘️ Pueblo", "🔍 Revisar objeto"],
+    tabs: ["🔍 Encontré un objeto", "🏘️ En el pueblo", "🎨 Colores del filtro"],
     tap: "Toca para ver los pasos ▾",
-    town: [
-      [
-        "1. Desguazar",
-        "Busca bordes cian, incluso en armas. Comprueba primero si el objeto es una mejora; si no, llévalo al Salvage Bench.",
-      ],
-      [
-        "2. Identificar",
-        "Identifica objetos sin identificar antes de comparar sus atributos.",
-      ],
-      [
-        "3. Vender y revisar tiendas",
-        "Vende lo que no necesitas. Comprueba las tiendas al subir de nivel. Usa este patrón de búsqueda si te resulta útil.",
-      ],
-    ],
-    copy: "📋 Copiar código de tienda",
-    copied: "✅ ¡Copiado!",
-    failed: "❌ No se pudo copiar",
   },
   en: {
     title: "PoE 2 — Visual Loot Guide",
     sub: "Loot filters recolor ground drops, not inventory items.",
-    tabs: ["🧙 Character", "🎨 Ground", "🏘️ Town", "🔍 Check item"],
+    tabs: ["🔍 Found an item", "🏘️ In town", "🎨 Filter colours"],
     tap: "Tap for steps ▾",
-    town: [
-      [
-        "1. Salvage",
-        "Look for cyan borders, including on weapons. Check for upgrades first; otherwise take them to the Salvage Bench.",
-      ],
-      [
-        "2. Identify",
-        "Identify unidentified equipment before comparing its stats.",
-      ],
-      [
-        "3. Sell and check vendors",
-        "Sell unwanted gear. Check vendors when you level up. Use this search pattern if helpful.",
-      ],
-    ],
-    copy: "📋 Copy vendor regex",
-    copied: "✅ Copied!",
-    failed: "❌ Copy failed",
   },
 };
 const $ = (id) => document.getElementById(id);
+const TAB_IDS = [["Check", "check"], ["Town", "town"], ["Colors", "colors"]];
+
+// Remember the language and the last screen between visits.
+const UI_KEY = "poe2-helper.ui";
+function saveUi() {
+  try {
+    localStorage.setItem(UI_KEY, JSON.stringify({ lang, tab }));
+  } catch {}
+}
+function loadUi() {
+  try {
+    const ui = JSON.parse(localStorage.getItem(UI_KEY) || "{}");
+    if (ui.lang === "es" || ui.lang === "en") lang = ui.lang;
+    if (["check", "town", "colors", "character"].includes(ui.tab)) tab = ui.tab;
+  } catch {}
+}
 function render() {
   const t = copy[lang];
   document.documentElement.lang = lang;
@@ -206,13 +186,19 @@ function render() {
   ["Es", "En"].forEach((x) =>
     $("btn" + x).classList.toggle("active", lang === x.toLowerCase()),
   );
-  const tabIds = ["character", "colors", "town", "check"];
-  ["Character", "Colors", "Town", "Check"].forEach((name, i) => {
+  // No character yet, or the setup wizard is open: show only the character
+  // screen. The advice is wrong without a character, so nothing else is reachable.
+  const setupOnly = !hasCharacters() || Boolean(wizard);
+  const shown = setupOnly ? "character" : tab;
+  $("tabs").classList.toggle("hidden", setupOnly);
+  TAB_IDS.forEach(([name, id], i) => {
     const b = $("tab" + name);
     b.textContent = t.tabs[i];
-    b.classList.toggle("active", tab === tabIds[i]);
-    $("view" + name).classList.toggle("hidden", tab !== tabIds[i]);
+    b.classList.toggle("active", shown === id);
+    b.setAttribute("aria-selected", String(shown === id));
   });
+  [["Character", "character"], ...TAB_IDS].forEach(([name, id]) => $("view" + name).classList.toggle("hidden", shown !== id));
+  saveUi();
   renderCharacter();
   renderColors();
   renderTown();
@@ -229,25 +215,6 @@ function renderColors() {
     })
     .join("");
 }
-function renderTown() {
-  const t = copy[lang];
-  $("viewTown").innerHTML = t.town
-    .map(
-      ([title, desc], i) =>
-        `<article class="town-step"><h2>${title}</h2><p>${desc}</p>${i === 2 ? `<div class="regex-box">${regexString}</div><button type="button" class="copy-btn" id="copyBtn">${t.copy}</button>` : ""}</article>`,
-    )
-    .join("");
-  $("copyBtn").addEventListener("click", copyRegex);
-}
-async function copyRegex() {
-  const btn = $("copyBtn");
-  try {
-    await navigator.clipboard.writeText(regexString);
-    btn.textContent = copy[lang].copied;
-  } catch (e) {
-    btn.textContent = copy[lang].failed;
-  }
-}
 $("btnEs").addEventListener("click", () => {
   lang = "es";
   render();
@@ -256,17 +223,12 @@ $("btnEn").addEventListener("click", () => {
   lang = "en";
   render();
 });
-[
-  ["Character", "character"],
-  ["Colors", "colors"],
-  ["Town", "town"],
-  ["Check", "check"],
-].forEach(([id, value]) =>
-  $("tab" + id).addEventListener("click", () => {
-    tab = value;
+TAB_IDS.forEach(([name, id]) =>
+  $("tab" + name).addEventListener("click", () => {
+    tab = id;
     render();
+    window.scrollTo({ top: 0 });
   }),
 );
-// First visit: start on the Character tab so the advice can be personal.
-if (!hasCharacters()) tab = "character";
+loadUi();
 render();
