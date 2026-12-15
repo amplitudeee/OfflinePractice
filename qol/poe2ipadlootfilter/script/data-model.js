@@ -636,23 +636,30 @@
   // counts        : which modifier kinds count toward the rarity threshold
   // baseDefence   : the item's base type (AR/EV/ES) is part of the evaluation
   // slotExceptions: modifiers that make the item worth comparing on their own
+  // stricterLate  : from act `lateFromAct` on, magic/rare need `lateMinimum`
+  //                 good stats instead of `minimum`. Weapons stay at
+  //                 `minimum`: few damage stats count on them (a mace or
+  //                 crossbow has ~3), so a higher bar would fail nearly all.
+  //                 Quivers are damage items too and get the same exemption.
   const equipmentRules = {
+    lateFromAct: 3,
+    lateExempt: ["quiver"],
     rarity: {
       normal: { action: "skip" },
-      magic: { action: "threshold", minimum: 1 },
-      rare: { action: "threshold", minimum: 2 },
+      magic: { action: "threshold", minimum: 1, lateMinimum: 2 },
+      rare: { action: "threshold", minimum: 2, lateMinimum: 3 },
       unique: { action: "lookup" },
     },
     slots: {
-      weapon: { counts: ["offence"], baseDefence: false, slotExceptions: [] },
-      offhand: { counts: ["offence", "defence"], baseDefence: true, slotExceptions: [] },
-      helmet: { counts: ["defence", "offence"], baseDefence: true, slotExceptions: [] },
-      chest: { counts: ["defence", "offence"], baseDefence: true, slotExceptions: [] },
-      gloves: { counts: ["defence", "offence"], baseDefence: true, slotExceptions: [] },
-      boots: { counts: ["defence", "offence"], baseDefence: true, slotExceptions: ["movementSpeed"] },
-      belt: { counts: ["defence", "offence"], baseDefence: false, slotExceptions: [] },
-      ring: { counts: ["defence", "offence"], baseDefence: false, slotExceptions: [] },
-      amulet: { counts: ["defence", "offence"], baseDefence: false, slotExceptions: [] },
+      weapon: { counts: ["offence"], baseDefence: false, slotExceptions: [], stricterLate: false },
+      offhand: { counts: ["offence", "defence"], baseDefence: true, slotExceptions: [], stricterLate: true },
+      helmet: { counts: ["defence", "offence"], baseDefence: true, slotExceptions: [], stricterLate: true },
+      chest: { counts: ["defence", "offence"], baseDefence: true, slotExceptions: [], stricterLate: true },
+      gloves: { counts: ["defence", "offence"], baseDefence: true, slotExceptions: [], stricterLate: true },
+      boots: { counts: ["defence", "offence"], baseDefence: true, slotExceptions: ["movementSpeed"], stricterLate: true },
+      belt: { counts: ["defence", "offence"], baseDefence: false, slotExceptions: [], stricterLate: true },
+      ring: { counts: ["defence", "offence"], baseDefence: false, slotExceptions: [], stricterLate: true },
+      amulet: { counts: ["defence", "offence"], baseDefence: false, slotExceptions: [], stricterLate: true },
     },
     // Weapon/off-hand types the player taps (icons) and which slot they use.
     weaponTypes: {
@@ -872,8 +879,20 @@
     return out;
   }
 
+  // How many good stats a magic/rare item needs for this character, slot
+  // (slot id or weapon type) and rarity. null when rarity has no threshold.
+  function requiredStats(profile, key, rarity) {
+    const rarityRule = equipmentRules.rarity[rarity];
+    const slotRule = equipmentRules.slots[equipmentRules.weaponTypes[key] || key];
+    if (!rarityRule || rarityRule.action !== "threshold" || !slotRule) return null;
+    const late = slotRule.stricterLate && !equipmentRules.lateExempt.includes(key) && (profile.act || 1) >= equipmentRules.lateFromAct;
+    return late ? rarityRule.lateMinimum : rarityRule.minimum;
+  }
+
   // Quick evaluation of one item. The player only taps: slot / weapon type,
   // rarity, base defence type (armour pieces) and which modifiers are present.
+  // A base whose defence doesn't match the character's is always sold; a
+  // matching base doesn't count as a stat (it's required, not a bonus).
   //
   // item = { slot, weaponType?, rarity, baseDefences?: [], modifiers: [ids] }
   // → { verdict: compare|sell|skip|lookup, fit: preferred|offPreference|neutral,
@@ -883,7 +902,7 @@
     const slot = item.weaponType ? equipmentRules.weaponTypes[item.weaponType] : item.slot;
     const slotRule = equipmentRules.slots[slot];
     const rarityRule = equipmentRules.rarity[item.rarity];
-    const out = { verdict: "sell", fit: "neutral", importantCount: 0, reasons: [], modifiers: [] };
+    const out = { verdict: "sell", fit: "neutral", importantCount: 0, needed: null, reasons: [], modifiers: [] };
     if (!slotRule || !rarityRule) return { ...out, verdict: "skip", reasons: ["Unknown slot or rarity."] };
 
     if (rarityRule.action === "lookup") {
@@ -910,6 +929,22 @@
       }
     }
 
+    // The base must match: every defence on it has to be one the character
+    // uses. ES-only → ES bases only; Armour/Evasion → Armour, Evasion or both.
+    if (slotRule.baseDefence && item.baseDefences?.length) {
+      if (!item.baseDefences.every((d) => profile.defences.includes(d))) {
+        const names = (list) => list.map((d) => pick(defenceNames[d], lang)).join(" / ");
+        out.fit = "offPreference";
+        out.reasons.push(
+          es
+            ? `Base equivocada: tiene ${names(item.baseDefences)} y tú usas ${names(profile.defences)}.`
+            : `Wrong base: it has ${names(item.baseDefences)}, you use ${names(profile.defences)}.`,
+        );
+        return out;
+      }
+      out.fit = "preferred";
+    }
+
     let exceptional = false;
     for (const id of item.modifiers) {
       const mod = modifierData[id];
@@ -924,27 +959,14 @@
       out.modifiers.push({ id, tier: rel.tier, counted, reason: rel.reason });
     }
 
-    // Base defence type: matching the preference counts as one important stat.
-    if (slotRule.baseDefence && item.baseDefences?.length) {
-      if (item.baseDefences.some((d) => profile.defences.includes(d))) {
-        out.fit = "preferred";
-        out.importantCount += 1;
-        out.reasons.push(es ? "La base coincide con tu defensa preferida." : "Base matches your preferred defence.");
-      } else {
-        out.fit = "offPreference";
-        out.reasons.push(
-          es ? "La base no coincide con tu defensa preferida." : "Base doesn't match your preferred defence.",
-        );
-      }
-    }
-
-    if (exceptional || out.importantCount >= rarityRule.minimum) {
+    out.needed = requiredStats(profile, item.weaponType || slot, item.rarity);
+    if (exceptional || out.importantCount >= out.needed) {
       out.verdict = "compare";
     } else {
       out.reasons.push(
         es
-          ? `Necesita ${rarityRule.minimum} estadística(s) importante(s); tiene ${out.importantCount}.`
-          : `Needs ${rarityRule.minimum} important stat(s); has ${out.importantCount}.`,
+          ? `Necesita ${out.needed} estadística(s) importante(s); tiene ${out.importantCount}.`
+          : `Needs ${out.needed} important stat(s); has ${out.importantCount}.`,
       );
     }
     return out;
@@ -994,6 +1016,7 @@
     searchSkills,
     getChecklist,
     evaluateItem,
+    requiredStats,
     getItemStats,
   };
 });

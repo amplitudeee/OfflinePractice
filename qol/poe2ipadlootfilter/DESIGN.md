@@ -32,14 +32,21 @@ Condensed from `prompts`. The engine in `script/data-model.js` implements these;
 
 1. Unique → unique lookup. Normal → skip.
 2. Weapon type unsuited to the primary skill → sell.
-3. Any exceptional mod (or slot exception such as boots MS) → **compare**.
-4. Count important (high+) mods of the kinds the slot counts:
+3. **Base defence must match** (armour pieces, shields, focus): every defence on the base must be one the character uses, otherwise → sell, even with an exceptional mod. ES-only → ES bases only; Armour/Evasion → Armour, Evasion or Armour/Evasion, never anything with ES. A focus is always ES.
+4. Any exceptional mod (or slot exception such as boots MS) → **compare**.
+5. Count important (high+) mods of the kinds the slot counts:
    - weapons: offence only
    - armour, jewellery, off-hand: defence + offence
-   - a preferred base defence counts as +1
-5. Magic ≥ 1, rare ≥ 2 → **compare**, otherwise **sell**.
-6. Rarity only gates inspection. Once an item passes, a rare isn't ranked above a magic.
-7. An off-preference base still passes on its mods, but is flagged `offPreference`. The UI says "recommended: the one matching your defence" and warns about the life/res it gives up.
+   - the matching base is required, not a bonus: it never counts as a stat, so a magic item needs one real good stat
+6. Enough good stats → **compare**, otherwise **sell**. The bar rises from act 3 (the character's saved act), except on weapons and quivers, where few damage stats count:
+
+   | | Acts 1–2 | Act 3+ |
+   |---|---|---|
+   | Rare armour, jewellery, shield, focus | 2 | 3 |
+   | Rare weapon or quiver | 2 | 2 |
+   | Magic armour, jewellery, shield, focus | 1 | 2 |
+   | Magic weapon or quiver | 1 | 1 |
+7. Rarity only gates inspection. Once an item passes, a rare isn't ranked above a magic.
 
 Town: compare / sell / keep currency / inspect uniques. Salvage only clearly worthwhile items (rule not yet defined).
 
@@ -47,5 +54,4 @@ Town: compare / sell / keep currency / inspect uniques. Salvage only clearly wor
 
 - Salvage rule (which items, if any).
 - Unique lookup data source and shape.
-- Whether a preferred base alone (no useful mods) should pass a rare.
 - How to verify game data (`verified: false` everywhere) and keep it patch-versioned.

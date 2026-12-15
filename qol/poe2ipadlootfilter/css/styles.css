@@ -745,3 +745,12 @@ details.sum-block summary {
 .verdict-sell { border-color: #6b7280; }
 .verdict-skip { border-color: #4b5563; }
 .verdict-lookup { border-color: #e0884a; background: #2a1d12; }
+
+.chip-btn.base-ok {
+  border-color: #166534;
+  color: #86efac;
+}
+
+.chip-btn.base-ok.selected {
+  border-color: var(--accent);
+}

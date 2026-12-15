@@ -123,13 +123,59 @@ test("Rare boots: movement speed + junk → compare (slot exception)", () => {
   assert.equal(verdict(sparkSorc, { slot: "boots", rarity: "rare", modifiers: ["movementSpeed", "accuracy"] }), "compare");
 });
 
-test("Chest A (armour base) vs Chest B (ES base) for Sorceress", () => {
-  const a = engine.evaluateItem(sparkSorc, { slot: "chest", rarity: "rare", baseDefences: ["armour"], modifiers: ["maximumLife", "fireResistance"] });
-  const b = engine.evaluateItem(sparkSorc, { slot: "chest", rarity: "rare", baseDefences: ["energyShield"], modifiers: ["maximumLife"] });
-  assert.equal(a.verdict, "compare");
+test("wrong base defence → sell, however good the stats", () => {
+  const a = engine.evaluateItem(sparkSorc, { slot: "chest", rarity: "rare", baseDefences: ["armour"], modifiers: ["maximumLife", "fireResistance", "movementSpeed"] });
+  assert.equal(a.verdict, "sell");
   assert.equal(a.fit, "offPreference");
-  assert.equal(b.verdict, "compare");
-  assert.equal(b.fit, "preferred");
+  // Even a boots movement-speed exception can't save a wrong base.
+  assert.equal(verdict(sparkSorc, { slot: "boots", rarity: "rare", baseDefences: ["evasion"], modifiers: ["movementSpeed"] }), "sell");
+});
+
+test("hybrid characters take either single type or the matching hybrid, nothing with a third type", () => {
+  const arEv = { ...sparkSorc, defences: ["armour", "evasion"] };
+  const item = (baseDefences) => verdict(arEv, { slot: "helmet", rarity: "rare", baseDefences, modifiers: ["maximumLife", "fireResistance"] });
+  assert.equal(item(["armour"]), "compare");
+  assert.equal(item(["evasion"]), "compare");
+  assert.equal(item(["armour", "evasion"]), "compare");
+  assert.equal(item(["armour", "energyShield"]), "sell");
+  assert.equal(item(["energyShield"]), "sell");
+});
+
+test("a matching base is required, not a bonus stat", () => {
+  const es = (rarity, modifiers) => engine.evaluateItem(sparkSorc, { slot: "chest", rarity, baseDefences: ["energyShield"], modifiers });
+  assert.equal(es("magic", []).verdict, "sell", "magic needs one real stat");
+  assert.equal(es("magic", ["maximumLife"]).verdict, "compare");
+  assert.equal(es("rare", ["maximumLife"]).verdict, "sell");
+  assert.equal(es("rare", ["maximumLife"]).fit, "preferred");
+  // A focus is always Energy Shield: useless to an Armour character.
+  const warrior = { ...sparkSorc, defences: ["armour"] };
+  assert.equal(verdict(warrior, { weaponType: "focus", rarity: "rare", baseDefences: ["energyShield"], modifiers: ["castSpeed", "maximumLife", "fireResistance"] }), "sell");
+});
+
+test("required stats rise from act 3 on armour, jewellery and off-hands, not weapons or quivers", () => {
+  const at = (act) => ({ ...sparkSorc, act });
+  const need = (act, key, rarity) => engine.requiredStats(at(act), key, rarity);
+  for (const key of ["helmet", "chest", "gloves", "boots", "belt", "ring", "amulet", "shield", "focus"]) {
+    assert.deepEqual([need(1, key, "magic"), need(2, key, "rare")], [1, 2], `${key} early`);
+    assert.deepEqual([need(3, key, "magic"), need(4, key, "rare")], [2, 3], `${key} late`);
+  }
+  for (const key of ["wand", "mace", "crossbow", "quiver"]) {
+    assert.deepEqual([need(6, key, "magic"), need(6, key, "rare")], [1, 2], `${key} stays`);
+  }
+  assert.equal(need(1, "helmet", "unique"), null);
+  assert.equal(need(1, "helmet", "normal"), null);
+});
+
+test("act 3 rare helmet: two good stats → sell, three → compare; a ⭐ stat still passes alone", () => {
+  const p = { ...sparkSorc, act: 3 };
+  const helmet = (modifiers) => engine.evaluateItem(p, { slot: "helmet", rarity: "rare", baseDefences: ["energyShield"], modifiers });
+  assert.equal(helmet(["maximumLife", "fireResistance"]).verdict, "sell");
+  assert.equal(helmet(["maximumLife", "fireResistance"]).needed, 3);
+  assert.equal(helmet(["maximumLife", "fireResistance", "coldResistance"]).verdict, "compare");
+  const boots = engine.evaluateItem(p, { slot: "boots", rarity: "magic", baseDefences: ["energyShield"], modifiers: ["movementSpeed"] });
+  assert.equal(boots.verdict, "compare");
+  // weapons keep the early bar
+  assert.equal(verdict(p, { weaponType: "wand", rarity: "rare", modifiers: ["moreSpellDamage", "castSpeed"] }), "compare");
 });
 
 test("Magic ES chest and rare ES chest both pass; rarity doesn't rank them", () => {

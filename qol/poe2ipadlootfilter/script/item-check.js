@@ -40,11 +40,12 @@ const checkI18n = {
     viable: "✓ Works",
     moreWeapons: "Other weapon types",
     baseTitle: "What defence does it have?",
-    baseHelp: (d) => `Look at the base stats under the name. You use ${d}: a matching base counts as one good stat.`,
+    baseHelp: (d) => `Look at the base stats under the name. You use ${d}: anything with another defence is a sell.`,
     statsTitle: "3. Tick the stats the item has",
     statsHelp: (skill) => `Only stats that matter for ${skill} on this slot. Ignore everything else on the item.`,
     noStats: "Nothing that can roll here helps your build.",
     counted: (have, need) => `Good stats: ${have} of ${need} needed`,
+    lateBar: (act) => `You're in act ${act}: items need one more good stat than early on.`,
     verdict: {
       compare: "✅ Keep it: compare with what you wear",
       sell: "💰 Sell it",
@@ -53,7 +54,6 @@ const checkI18n = {
     },
     uniqueHelp: "Uniques have fixed stats. Try it on: if it helps your skill, keep it; if not, sell it. A unique list is coming later.",
     compareHelp: "Wear it if its good stats are higher than on your current item. Don't drop resistances you need.",
-    offPreference: (d) => `It's a different defence from yours. If you find two similar items, pick the ${d} one.`,
     another: "Check another item",
   },
   es: {
@@ -76,11 +76,12 @@ const checkI18n = {
     viable: "✓ Sirve",
     moreWeapons: "Otros tipos de arma",
     baseTitle: "¿Qué defensa tiene?",
-    baseHelp: (d) => `Mira las estadísticas base bajo el nombre. Usas ${d}: una base que coincide cuenta como una buena estadística.`,
+    baseHelp: (d) => `Mira las estadísticas base bajo el nombre. Usas ${d}: cualquier otra defensa se vende.`,
     statsTitle: "3. Marca las estadísticas que tiene el objeto",
     statsHelp: (skill) => `Solo las que importan para ${skill} en esta pieza. Ignora todo lo demás.`,
     noStats: "Nada de lo que puede salir aquí ayuda a tu build.",
     counted: (have, need) => `Buenas estadísticas: ${have} de ${need} necesarias`,
+    lateBar: (act) => `Estás en el acto ${act}: los objetos necesitan una buena estadística más que al principio.`,
     verdict: {
       compare: "✅ Guárdalo: compáralo con lo que llevas",
       sell: "💰 Véndelo",
@@ -89,7 +90,6 @@ const checkI18n = {
     },
     uniqueHelp: "Los únicos tienen estadísticas fijas. Pruébalo: si ayuda a tu habilidad, guárdalo; si no, véndelo. La lista de únicos llegará más adelante.",
     compareHelp: "Póntelo si sus buenas estadísticas son mayores que las de tu objeto actual. No pierdas resistencias que necesitas.",
-    offPreference: (d) => `Su defensa no es la tuya. Si encuentras dos objetos parecidos, elige el de ${d}.`,
     another: "Revisar otro objeto",
   },
 };
@@ -108,7 +108,7 @@ const asksBaseDefence = () => BASE_DEFENCE_SLOTS.includes(checkItem.slot) || che
 function checkReady() {
   if (!checkItem.rarity) return false;
   if (["normal", "unique"].includes(checkItem.rarity)) return true;
-  return Boolean(checkKey());
+  return Boolean(checkKey()) && (!asksBaseDefence() || Boolean(checkItem.baseDefences));
 }
 
 function checkVerdict(profile) {
@@ -196,7 +196,8 @@ function baseButtons(p) {
   return `<h3>${t.baseTitle}</h3><p class="hint">${t.baseHelp(defenceLabel(p.defences))}</p><div class="chip-row">${CharEngine.defenceOptions
     .map((opt) => {
       const value = opt.join(",");
-      return `<button type="button" class="chip-btn ${value === current ? "selected" : ""}" data-action="check-base" data-defences="${value}">${defenceLabel(opt)}</button>`;
+      const fits = opt.every((d) => p.defences.includes(d));
+      return `<button type="button" class="chip-btn ${fits ? "base-ok" : ""} ${value === current ? "selected" : ""}" data-action="check-base" data-defences="${value}">${fits ? "✓ " : ""}${defenceLabel(opt)}</button>`;
     })
     .join("")}</div>`;
 }
@@ -220,12 +221,12 @@ function statButtons(p) {
 function verdictCard(p) {
   const t = kt();
   const r = checkVerdict(p);
-  const need = CharEngine.equipmentRules.rarity[checkItem.rarity]?.minimum;
+  const need = r.needed;
+  const early = CharEngine.equipmentRules.rarity[checkItem.rarity]?.minimum;
   const extra = [];
   if (r.verdict === "lookup") extra.push(t.uniqueHelp);
   if (r.verdict === "compare") extra.push(t.compareHelp);
-  if (r.verdict === "compare" && r.fit === "offPreference") extra.push(t.offPreference(defenceLabel(p.defences)));
-  const count = need && r.verdict !== "skip" && r.verdict !== "lookup" ? `<p class="count">${t.counted(r.importantCount, need)}</p>` : "";
+  const count = need && r.verdict !== "skip" && r.verdict !== "lookup" && r.fit !== "offPreference" ? `<p class="count">${t.counted(r.importantCount, need)}</p>${need > early ? `<p class="hint">${t.lateBar(p.act)}</p>` : ""}` : "";
   return `<div class="verdict verdict-${r.verdict}" role="status" aria-live="polite"><h2>${t.verdict[r.verdict]}</h2>${count}
     <ul>${[...r.reasons, ...extra].map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul></div>`;
 }
@@ -253,8 +254,11 @@ function renderItemCheck() {
     parts.push(slotButtons(p));
     if (["weapon", "offhand"].includes(checkItem.slot)) parts.push(typeButtons(p));
     if (checkKey()) {
+      const base = checkItem.weaponType === "focus" ? ["energyShield"] : checkItem.baseDefences;
+      const baseOk = base && base.every((d) => p.defences.includes(d));
       if (asksBaseDefence()) parts.push(baseButtons(p));
-      parts.push(statButtons(p));
+      // Ask for the stats only once the base is known to fit.
+      if (baseOk || (!asksBaseDefence() && checkItem.weaponType !== "focus")) parts.push(statButtons(p));
     }
   }
   const footer = checkReady()
