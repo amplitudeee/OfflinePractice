@@ -94,3 +94,10 @@ Time is a **mechanic**, not just a number.
 **Explanation:** Uncleared timers can continue firing after a game ends or resets, causing unexpected behavior and bugs.
 
 The screenshot ends after question 2, so no additional knowledge-check questions are included.
+
+
+Today's JavaScript debugging lesson: Never do math with UI-formatted strings. 💡
+I spent way too long trying to figure out why my timer game's scoring logic was broken—only to realize I was mixing raw milliseconds, converted seconds, and .toFixed() strings in the same calculations (plus a sneaky variable typo).
+Once I standardized everything to raw milliseconds under the hood and saved formatting strictly for .textContent, everything snapped into place.
+Clean data in, clean logic out. Satisfying to finally squash that one! ✅
+#JavaScript #SoftwareEngineering #WebDev #ProblemSolving #100DaysOfCode
