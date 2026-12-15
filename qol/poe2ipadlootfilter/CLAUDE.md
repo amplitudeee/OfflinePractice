@@ -27,7 +27,7 @@ Static, no-build web page (made for iPad and phone) that helps beginner Path of 
 - `tools/`: Node scripts that read the RePoE PoE2 export (`repoe.js` is the shared loader). They are not loaded by the page.
 - `DESIGN.md`: the locked design decisions in condensed form. Read this instead of `prompts`.
 - `script/data-model.test.js` and `script/profiles.test.js`: tests using Node's built-in test runner.
-- `css/styles.css`: all styles (dark theme, `#0f1115`). The `.hidden` class toggles views.
+- `css/styles.css`: one stylesheet in labelled sections (industrial terminal theme). Colours, radii and fonts are custom properties in `:root`; use them, never new hex values, and never add an override layer at the end. States: `.selected` (and `.current`, `.active`) is the orange-red border, dark red fill and thick left edge; recommended is only the gold `.rec-star`; green is a good verdict. Primary buttons are light with dark text. Game colours (rarity, elements, filter colours) keep their in-game look. Hover rules sit inside `@media (hover: hover)`. The `.hidden` class toggles views.
 - `prompts`: a long design-discussion log (~3000 lines). Don't read it in full. Grep for "Decision" to find the agreed design choices.
 
 ## Commands
