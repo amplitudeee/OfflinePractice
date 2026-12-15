@@ -12,27 +12,26 @@ const recordDisplay = document.querySelector('#record-display')
 const timerLength = 5000
 let startTime = 0
 let elapsedTime = 0
-let targetTime = 0 // Now stored in milliseconds!
+let targetTime = 0 
 let timerId = 0
 let intervalId = 0
 let stoppedTime = 0
+let highScore = 0
 
-// Keep thresholds in milliseconds so all math stays in one unit
-let largeDiffThreshold = 50
-let mediumDiffThreshold = 25 
-let lowDiffThreshold = 1    
+let largeDiffThreshold = 500
+let mediumDiffThreshold = 250 
+let lowDiffThreshold = 100    
 
 function createTarget() {
-  // Pick random whole seconds (2, 3, or 4), then immediately turn into milliseconds
-  const randomSeconds = Math.floor(Math.random() * ((timerLength / 1000) - 1) + 2)
-  targetTime = randomSeconds * 1000 
-  
-  // Format ONLY for the screen
-  targetTimeDisplay.textContent = (targetTime / 1000).toFixed(2) + 's'
+  const randomSeconds = Math.floor(Math.random() * 3) + 2;
+
+  targetTime = randomSeconds * 1000;
+
+  targetTimeDisplay.textContent =
+    (targetTime / 1000).toFixed(2) + "s";
 }
 
 function calcPoints() {
-  // Pure millisecond math—no strings, no decimals, no typos
   const difference = Math.abs(stoppedTime - targetTime)
 
   if (difference > largeDiffThreshold) return 0
@@ -50,9 +49,13 @@ startBtn.addEventListener("click", () => {
   startTime = performance.now()
 
   timerId = setTimeout(() => {
-    stopBtn.disabled = true
     clearInterval(intervalId)
-    timerDisplay.textContent = (timerLength / 1000).toFixed(2) // Snaps cleanly to 5.00
+    stoppedTime = timerLength;
+    stopBtn.disabled = true
+    timerDisplay.textContent = "5.00";
+    stopTimeDisplay.textContent = "5.00";
+
+    pointsDisplay.textContent = "0";
   }, timerLength)
 
   intervalId = setInterval(() => {
@@ -68,29 +71,35 @@ stopBtn.addEventListener('click', () => {
 
   stoppedTime = performance.now() - startTime
   
-  // Format ONLY for the screen
   const formattedStop = (stoppedTime / 1000).toFixed(2)
   stopTimeDisplay.textContent = formattedStop
   timerDisplay.textContent = formattedStop
 
   const points = calcPoints()
   pointsDisplay.textContent = points
+
+  highScore = Math.max(highScore, points)
+  recordDisplay.textContent = highScore
+
 })
 
-resetBtn.addEventListener('click', () => {
-  clearTimeout(timerId)
-  clearInterval(intervalId)
-  createTarget()
-  
-  startBtn.hidden = false
-  stopBtn.hidden = true
-  stopBtn.disabled = false
-  
-  elapsedTime = 0
-  startTime = 0
-  stoppedTime = 0
-  
-  // Reset the screen displays too
-  timerDisplay.textContent = '0.00'
-  stopTimeDisplay.textContent = '0.00'
-})
+resetBtn.addEventListener("click", () => {
+  clearTimeout(timerId);
+  clearInterval(intervalId);
+
+  createTarget();
+
+  startBtn.hidden = false;
+  stopBtn.hidden = true;
+  stopBtn.disabled = false;
+
+  elapsedTime = 0;
+  startTime = 0;
+  stoppedTime = 0;
+
+  timerDisplay.textContent = "0.00";
+  stopTimeDisplay.textContent = "0.00";
+  pointsDisplay.textContent = "0";
+
+  recordDisplay.textContent = highScore;
+});
