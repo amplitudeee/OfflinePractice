@@ -180,15 +180,16 @@ const copy = {
       copyLink: "Copiar el enlace",
       copied: "Enlace copiado",
       installTitle: "Cómo instalarlo (PC)",
-      install: [
-        "Descarga el filtro en el PC donde juegas. Se llama poe2-helper-campaign.filter.",
+      install: (file) => [
+        `Descarga el filtro en el PC donde juegas. Se llama ${file}.`,
         "En el juego: Esc › Opciones › Juego › Filtro de objetos. Pulsa el botón de carpeta que hay al lado: abre la carpeta correcta (normalmente Documentos › My Games › Path of Exile 2, o dentro de OneDrive).",
         "Mueve el archivo descargado a esa carpeta, no a una carpeta dentro de ella.",
-        "Pulsa el botón de recargar junto a Filtro de objetos y elige poe2-helper-campaign.",
+        `Pulsa el botón de recargar junto a Filtro de objetos y elige ${file.replace(/\.filter$/, "")}.`,
         "Compruébalo: los montones de oro pequeños desaparecen. Mantén Alt para ver lo oculto.",
       ],
       updateTitle: "Cuándo descargarlo otra vez",
-      update: "Cuando cambie la versión de arriba, o cuando cambies de arma o de tipo de defensa. Reemplaza el archivo viejo y pulsa recargar en el juego.",
+      update: "Cuando cambie la versión de arriba, o cuando cambies de arma o de tipo de defensa. Reemplaza el archivo viejo y pulsa recargar en el juego. Cada personaje con otra arma o defensa tiene su propio archivo: elige el suyo en el juego al cambiar de personaje.",
+      confirmed: "✓ Confirmaste que este filtro está instalado.",
       console: "Los archivos de filtro solo funcionan en PC. En consola, añádelo como filtro en línea en pathofexile.com (Mi cuenta › Filtros de objetos).",
       credit: "Basado en un filtro hecho a mano para Duelista y Hechicera; los pasos de frascos y los nombres de clases siguen el filtro de PoE 2 de NeverSink.",
     },
@@ -209,15 +210,16 @@ const copy = {
       copyLink: "Copy the link",
       copied: "Link copied",
       installTitle: "How to install it (PC)",
-      install: [
-        "Download the filter on the PC you play on. It's called poe2-helper-campaign.filter.",
+      install: (file) => [
+        `Download the filter on the PC you play on. It's called ${file}.`,
         "In game: Esc › Options › Game › Item Filter. Press the folder button next to it: it opens the right folder (usually Documents › My Games › Path of Exile 2, or inside OneDrive).",
         "Move the downloaded file into that folder, not into a folder inside it.",
-        "Press the reload button next to Item Filter, then pick poe2-helper-campaign.",
+        `Press the reload button next to Item Filter, then pick ${file.replace(/\.filter$/, "")}.`,
         "Check it works: small gold piles disappear. Hold Alt to see hidden items.",
       ],
       updateTitle: "When to download it again",
-      update: "When the version above changes, or when you change weapon or defence type. Replace the old file, then press reload in game.",
+      update: "When the version above changes, or when you change weapon or defence type. Replace the old file, then press reload in game. A character with another weapon or defence has its own file: pick it in game when you switch characters.",
+      confirmed: "✓ You confirmed this filter is installed.",
       console: "Filter files only work on PC. On console, add it as an online filter at pathofexile.com (My Account › Item Filters).",
       credit: "Built on a hand-made Duelist & Sorceress filter; flask steps and class names follow NeverSink's PoE 2 filter.",
     },
@@ -228,7 +230,6 @@ const $ = (id) => document.getElementById(id);
 // Loot filter: built in the browser for the active character
 // (CharEngine.buildLootFilter). A link with ?filter=<weapon>&def=<a.b>
 // opens just the filter on another device, such as the PC the game runs on.
-const FILTER_FILE = "poe2-helper-campaign.filter";
 const linkFilter = (() => {
   try {
     const q = new URLSearchParams(location.search);
@@ -250,19 +251,31 @@ function currentFilter() {
   const p = activeProfile();
   return p ? { options: CharEngine.filterOptions(p), name: p.name || className(p.classId) } : null;
 }
-function downloadFilter() {
-  const f = currentFilter();
+// Shared by the Filter colours tab and the setup wizard's filter step.
+function downloadFilter(f = currentFilter()) {
   if (!f) return;
   const text = CharEngine.buildLootFilter(f.options, f.name);
   const url = URL.createObjectURL(new Blob([text], { type: "application/octet-stream" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = FILTER_FILE;
+  a.download = CharEngine.filterFileName(f.options);
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
+// Copy the "open on your PC" link next to the button (falls back to selecting it).
+function copyFilterLink(button) {
+  const input = button.parentElement.querySelector("input");
+  const done = () => (button.textContent = copy[lang].filter.copied);
+  navigator.clipboard?.writeText(input.value).then(done, () => input.select()) ?? input.select();
+}
+// The PC link box and the install steps, shared with the wizard's filter step.
+function filterLinkBox(o) {
+  const f = copy[lang].filter;
+  return `<div class="filter-link"><input type="text" class="search" readonly value="${escapeHtml(filterLink(o))}" aria-label="${f.pcTitle}"><button type="button" class="secondary" data-action="filter-copy">${f.copyLink}</button></div>`;
+}
+const filterInstallSteps = (o) => `<ol>${copy[lang].filter.install(CharEngine.filterFileName(o)).map((x) => `<li>${x}</li>`).join("")}</ol>`;
 function filterPanel() {
   const f = copy[lang].filter;
   const cur = currentFilter();
@@ -270,12 +283,11 @@ function filterPanel() {
   const o = cur.options;
   const w = CharEngine.filterWeaponClasses(o);
   const weapons = [...w.main, ...w.offhand].join(", ");
-  const link = filterLink(o);
+  const confirmed = !linkFilter && filterConfirmed(o) ? `<p class="hint">${f.confirmed}</p>` : "";
   return `<div class="guide-panel filter-panel"><h2>${f.title}</h2><p>${f.intro(escapeHtml(cur.name), weapons, defenceLabel(o.defences))}</p>
-    <div class="actions"><button type="button" class="primary" data-action="filter-download">⬇ ${f.download}</button><span class="hint">${f.version(CharEngine.FILTER_VERSION)}</span></div>
-    ${linkFilter ? "" : `<h3>${f.pcTitle}</h3><p class="hint">${f.pcHelp}</p>
-    <div class="filter-link"><input type="text" class="search" readonly value="${escapeHtml(link)}" aria-label="${f.pcTitle}"><button type="button" class="secondary" data-action="filter-copy">${f.copyLink}</button></div>`}
-    <h3>${f.installTitle}</h3><ol>${f.install.map((x) => `<li>${x}</li>`).join("")}</ol>
+    <div class="actions"><button type="button" class="primary" data-action="filter-download">⬇ ${f.download}</button><span class="hint">${f.version(CharEngine.FILTER_VERSION)}</span></div>${confirmed}
+    ${linkFilter ? "" : `<h3>${f.pcTitle}</h3><p class="hint">${f.pcHelp}</p>${filterLinkBox(o)}`}
+    <h3>${f.installTitle}</h3>${filterInstallSteps(o)}
     <h3>${f.updateTitle}</h3><p>${f.update}</p><p class="hint">${f.console}</p><p class="credit">${f.credit}</p></div>`;
 }
 const TAB_IDS = [["Check", "check"], ["Town", "town"], ["Colors", "colors"]];
@@ -353,11 +365,7 @@ $("viewColors").addEventListener("click", (event) => {
   const el = event.target.closest("[data-action]");
   if (!el) return;
   if (el.dataset.action === "filter-download") downloadFilter();
-  if (el.dataset.action === "filter-copy") {
-    const input = el.parentElement.querySelector("input");
-    const done = () => (el.textContent = copy[lang].filter.copied);
-    navigator.clipboard?.writeText(input.value).then(done, () => input.select()) ?? input.select();
-  }
+  if (el.dataset.action === "filter-copy") copyFilterLink(el);
 });
 loadUi();
 render();

@@ -631,3 +631,10 @@ test("level warnings use each act's zone levels and never fire inside the safe b
     for (const level of [a.zoneMin, a.zoneMax, Math.round((a.zoneMin + a.zoneMax) / 2)]) assert.equal(engine.levelCheck(level, a.act), null, `act ${a.act} level ${level}`);
   }
 });
+
+test("loot filter: one key and file name per weapon + defence set", () => {
+  assert.equal(engine.filterFileName({ weapon: "wand", defences: ["energyShield"] }), "poe2-helper-wand-es.filter");
+  assert.equal(engine.filterFileName({ weapon: "sword", defences: ["evasion", "armour"] }), "poe2-helper-sword-ar-ev.filter");
+  assert.equal(engine.filterKey({ weapon: "sword", defences: ["evasion", "armour"] }), engine.filterKey({ weapon: "sword", defences: ["armour", "evasion"] }));
+  assert.notEqual(engine.filterKey({ weapon: "sword", defences: ["armour"] }), engine.filterKey({ weapon: "mace", defences: ["armour"] }));
+});

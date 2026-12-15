@@ -22,7 +22,30 @@ let showAllSkills = false;
 let actReminder = false;
 let saveFailed = false;
 
-const WIZARD_STEPS = ["class", "skill", "weapon", "act", "summary"];
+const WIZARD_STEPS = ["class", "skill", "weapon", "act", "summary", "filter"];
+
+// Loot filters the player said they installed, one per filter key
+// (CharEngine.filterKey: weapon + defences). Kept apart from the characters,
+// under its own key; the site can't check the game, so this is only what the
+// player confirmed.
+const FILTER_SETUP_KEY = "poe2-helper.filter";
+function confirmedFilters() {
+  try {
+    const data = JSON.parse(charStorage?.getItem(FILTER_SETUP_KEY) || "{}");
+    return Array.isArray(data.confirmed) ? data.confirmed : [];
+  } catch {
+    return [];
+  }
+}
+const filterConfirmed = (options) => confirmedFilters().includes(CharEngine.filterKey(options));
+function confirmFilter(options) {
+  const list = confirmedFilters();
+  const key = CharEngine.filterKey(options);
+  if (list.includes(key)) return;
+  try {
+    charStorage?.setItem(FILTER_SETUP_KEY, JSON.stringify({ confirmed: [...list, key] }));
+  } catch {}
+}
 const SUGGESTED_LIMIT = 12;
 const SEARCH_LIMIT = 60;
 
@@ -65,6 +88,14 @@ const charI18n = {
       low: (lvl, act, min, max) => `Level ${lvl} is low for act ${act}: its zones are level ${min}–${max}. Monsters will hit hard and you'll get less experience. Going back a zone or two for a few levels helps. You can still continue.`,
       high: (lvl, act, min, max) => `Level ${lvl} is high for act ${act}: its zones are level ${min}–${max}. You'll get less experience here. Check the act is right. You can still continue.`,
     },
+    filterTitle: "Set up your loot filter",
+    filterHelp: (name) => `The loot filter colours the loot on the ground, so you can see at a glance what's worth picking up. This site then tells you what to do with it in town. This filter is made for ${name}'s weapon and armour.`,
+    filterFile: (file) => `File: ${file}`,
+    filterHow: "How to install it",
+    filterPc: "Playing on a PC? Open this link there to download the same filter:",
+    filterConfirm: "I confirm that I've installed the loot filter.",
+    filterConfirmHelp: "The site can't see your game: tick this once the filter is picked in the game's options.",
+    finish: "Finish character setup",
     loadoutTitle: "Recommended equipment",
     mainHand: "Main hand",
     offHand: "Off-hand",
@@ -148,6 +179,14 @@ const charI18n = {
       low: (lvl, act, min, max) => `El nivel ${lvl} es bajo para el acto ${act}: sus zonas son de nivel ${min}–${max}. Los monstruos pegarán fuerte y ganarás menos experiencia. Volver una o dos zonas para subir unos niveles ayuda. Puedes continuar igualmente.`,
       high: (lvl, act, min, max) => `El nivel ${lvl} es alto para el acto ${act}: sus zonas son de nivel ${min}–${max}. Aquí ganarás menos experiencia. Comprueba que el acto es correcto. Puedes continuar igualmente.`,
     },
+    filterTitle: "Configura tu filtro de botín",
+    filterHelp: (name) => `El filtro de botín colorea el botín en el suelo, para que veas de un vistazo qué vale la pena recoger. Luego esta web te dice qué hacer con él en el pueblo. Este filtro está hecho para el arma y la armadura de ${name}.`,
+    filterFile: (file) => `Archivo: ${file}`,
+    filterHow: "Cómo instalarlo",
+    filterPc: "¿Juegas en un PC? Abre este enlace allí para descargar el mismo filtro:",
+    filterConfirm: "Confirmo que he instalado el filtro de botín.",
+    filterConfirmHelp: "La web no puede ver tu juego: márcalo cuando el filtro esté elegido en las opciones del juego.",
+    finish: "Terminar la configuración",
     loadoutTitle: "Equipo recomendado",
     mainHand: "Mano principal",
     offHand: "Mano secundaria",
@@ -245,9 +284,22 @@ function startWizard(existing = null, step = "class") {
   showAllSkills = false;
 }
 
+// The steps this wizard shows: the filter step only when creating a character
+// whose filter (weapon + defences) the player hasn't confirmed yet. Editing a
+// saved character never asks.
+function wizardSteps() {
+  const d = wizard.draft;
+  const needsFilter = !wizard.editingId && d.weapon && !filterConfirmed(CharEngine.filterOptions(draftProfile()));
+  return needsFilter ? WIZARD_STEPS : WIZARD_STEPS.filter((s) => s !== "filter");
+}
+const currentStep = () => wizardSteps()[wizard.step];
+
 function stepReady() {
   const d = wizard.draft;
-  return [Boolean(d.classId), Boolean(d.skillId), Boolean(d.weapon), Boolean(d.act), true][wizard.step];
+  return {
+    class: Boolean(d.classId), skill: Boolean(d.skillId), weapon: Boolean(d.weapon), act: Boolean(d.act), summary: true,
+    filter: wizard.filterConfirmedKey === CharEngine.filterKey(CharEngine.filterOptions(draftProfile())),
+  }[currentStep()];
 }
 
 function draftDefences() {
@@ -439,11 +491,29 @@ function renderSummaryStep() {
   return `${buildHeader(p)}${levelWarning(p.level, p.act)}${loadoutBox(p)}${defencePicker(p.defences, p.classId)}${renderSummary(p)}`;
 }
 
+// Last step for a new character with an unconfirmed filter: download it,
+// read how to install it, and confirm. Finish stays disabled until ticked.
+function renderFilterStep() {
+  const t = ct();
+  const p = draftProfile();
+  const f = { options: CharEngine.filterOptions(p), name: p.name };
+  const checked = stepReady();
+  return `<h2>${t.filterTitle}</h2><p class="note">${t.filterHelp(escapeHtml(p.name))}</p>
+    <div class="actions"><button type="button" class="primary big" data-action="wiz-filter-download">⬇ ${copy[lang].filter.download}</button>
+    <span class="hint">${t.filterFile(CharEngine.filterFileName(f.options))}</span></div>
+    <p class="hint">${t.filterPc}</p>${filterLinkBox(f.options)}
+    <details class="filter-how"><summary>${t.filterHow}</summary>${filterInstallSteps(f.options)}<p class="hint">${copy[lang].filter.console}</p></details>
+    <label class="confirm-row"><input type="checkbox" id="filterConfirm" ${checked ? "checked" : ""}><span>${t.filterConfirm}</span></label>
+    <p class="hint">${t.filterConfirmHelp}</p>`;
+}
+
 function renderWizard() {
   const t = ct();
   const n = wizard.step + 1;
-  const body = [renderClassStep, renderSkillStep, renderWeaponStep, renderActStep, renderSummaryStep][wizard.step]();
-  const last = wizard.step === WIZARD_STEPS.length - 1;
+  const steps = wizardSteps();
+  const renderers = { class: renderClassStep, skill: renderSkillStep, weapon: renderWeaponStep, act: renderActStep, summary: renderSummaryStep, filter: renderFilterStep };
+  const body = renderers[steps[wizard.step]]();
+  const last = wizard.step === steps.length - 1;
   const canCancel = wizard.step === 0 && hasCharacters();
   const back =
     wizard.step > 0
@@ -452,9 +522,11 @@ function renderWizard() {
         ? `<button type="button" class="secondary" data-action="wiz-cancel">${t.cancel}</button>`
         : "";
   const next = last
-    ? `<button type="button" class="primary" data-action="wiz-save">${t.save}</button>`
+    ? currentStep() === "filter"
+      ? `<button type="button" class="primary" id="wizFinish" data-action="wiz-save" ${stepReady() ? "" : "disabled"}>${t.finish}</button>`
+      : `<button type="button" class="primary" data-action="wiz-save">${t.save}</button>`
     : `<button type="button" class="primary" data-action="wiz-next" ${stepReady() ? "" : "disabled"}>${t.next}</button>`;
-  return `<div class="guide-panel char-panel"><div class="progress">${t.step(n, WIZARD_STEPS.length)}</div>${body}<div class="actions sticky">${back}${next}</div></div>`;
+  return `<div class="guide-panel char-panel"><div class="progress">${t.step(n, steps.length)}</div>${body}<div class="actions sticky">${back}${next}</div></div>`;
 }
 
 // --- saved characters -------------------------------------------------------
@@ -586,8 +658,18 @@ function onCharacterClick(event) {
   } else if (action === "wiz-next" && stepReady()) wizard.step += 1;
   else if (action === "wiz-back") wizard.step -= 1;
   else if (action === "wiz-cancel") wizard = null;
-  else if (action === "wiz-save") {
-    persist(CharStore.upsertProfile(charState, draftProfile()));
+  else if (action === "wiz-filter-download") {
+    const p = draftProfile();
+    downloadFilter({ options: CharEngine.filterOptions(p), name: p.name });
+    return;
+  } else if (action === "filter-copy") {
+    copyFilterLink(el);
+    return;
+  } else if (action === "wiz-save") {
+    if (currentStep() === "filter" && !stepReady()) return; // the button is disabled too
+    const saved = draftProfile();
+    if (currentStep() === "filter") confirmFilter(CharEngine.filterOptions(saved));
+    persist(CharStore.upsertProfile(charState, saved));
     wizard = null;
     actReminder = false;
     tab = "check"; // straight to what the app is for
@@ -620,6 +702,11 @@ function onCharacterInput(event) {
     // Redraw only the list so the search box keeps focus while typing.
     skillQuery = el.value;
     $("skillList").innerHTML = renderSkillList();
+  } else if (el.id === "filterConfirm" && wizard) {
+    // Remembered for this filter only: going back and changing weapon or
+    // defence unticks it. Updates the button in place (keeps focus).
+    wizard.filterConfirmedKey = el.checked ? CharEngine.filterKey(CharEngine.filterOptions(draftProfile())) : null;
+    $("wizFinish").disabled = !stepReady();
   } else if (el.id === "charLevel" && wizard) {
     const n = Number.parseInt(el.value, 10);
     wizard.draft.level = Number.isFinite(n) && n > 0 ? Math.min(n, 100) : null;
@@ -632,6 +719,9 @@ function initCharacterView() {
   if (!view) return;
   view.addEventListener("click", onCharacterClick);
   view.addEventListener("input", onCharacterInput);
+  view.addEventListener("change", (event) => {
+    if (event.target.id === "filterConfirm") onCharacterInput(event); // older Safari: no input event on checkboxes
+  });
   document.getElementById("charCard")?.addEventListener("click", onCharacterClick);
 }
 initCharacterView();

@@ -1863,3 +1863,42 @@ button:focus-visible {
   border-radius: 6px;
   color: #f5d0b0;
 }
+
+/* Setup wizard: loot filter step. */
+.filter-how {
+  margin: 14px 0;
+}
+
+.filter-how summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.filter-how ol {
+  margin: 4px 0 8px;
+  padding-left: 22px;
+  color: #d1d5db;
+}
+
+.confirm-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin-top: 16px;
+  padding: 8px 12px;
+  border: 1px solid #343b47;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.confirm-row input {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  accent-color: var(--accent);
+}

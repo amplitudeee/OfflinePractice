@@ -1414,6 +1414,16 @@
     return { main, offhand: [...offhand] };
   }
 
+  // One filter per weapon + defence set (the Spirit sceptre follows from the
+  // weapon). Its key marks it as installed; its file name lets several sit in
+  // the game's folder side by side. "wand", ["energyShield"] → "poe2-helper-wand-es.filter"
+  const DEFENCE_ORDER = ["armour", "evasion", "energyShield"];
+  const DEFENCE_SHORT = { armour: "ar", evasion: "ev", energyShield: "es" };
+  const sortedDefences = (defences) => DEFENCE_ORDER.filter((d) => defences.includes(d));
+  const filterKey = ({ weapon, defences }) => `${weapon}|${sortedDefences(defences).join(",")}`;
+  const filterFileName = ({ weapon, defences }) =>
+    `poe2-helper-${weapon}-${sortedDefences(defences).map((d) => DEFENCE_SHORT[d]).join("-")}.filter`;
+
   function buildLootFilter(options, label = "") {
     const { weapon, defences } = options;
     label = String(label).replace(/[^\p{L}\p{N} '-]/gu, " ").trim().slice(0, 40); // a comment line, nothing else
@@ -1608,6 +1618,8 @@
     shieldNames,
     levelCheck,
     FILTER_VERSION,
+    filterKey,
+    filterFileName,
     filterOptions,
     filterWeaponClasses,
     buildLootFilter,
