@@ -58,7 +58,6 @@ Act 2, Level 24
 
 It could remain collapsed by default, with an Edit button to access the full character settings.
 This would give players more screen space for evaluating loot, especially on an iPad.
-For now, I'd apply the CSS override first. It preserves your existing layout and functionality while making selected options quieter and primary actions easier to identify.
 
 ///////////////////////////////////////////////////////////////////////
 Improve "Found an Item" Category Layout
@@ -189,3 +188,17 @@ Explain which files and functions were modified and why.
 
 ////////////////////////////////////////////////////////////
 if im hosting this on github is there a way to track traffic directly on the page, like visits and character profiles created
+
+////////////////////////////////////////////////////
+
+When i select a defence, I want to add a gold star to the recommended defence type button. I want the star to be there even when the button is not selected
+
+////////////////////////////////////////////////////////////
+
+Whenever i make a new character my "Is this item worth keeping?" card doesnt reset. Lets change that.
+
+//////////////////////////////////////////////////////////////
+
+After character creation, regardless of loot filter setup, remove the other tabs and make In Town the primary interface. Integrate item identification and inventory management into the town workflow, guiding players through an efficient routine that minimizes downtime and discourages managing loot in dangerous areas.
+
+///////////////////////////////////////////////////////////////

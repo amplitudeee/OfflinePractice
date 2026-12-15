@@ -747,13 +747,26 @@ details.sum-block summary {
 .verdict-skip { border-color: #4b5563; }
 .verdict-lookup { border-color: #e0884a; background: #2a1d12; }
 
+/* Recommended armor type */
 .chip-btn.base-ok {
-  border-color: #166534;
-  color: #86efac;
+  border-color: #3a4352;
+  color: var(--text);
+  background: #222833;
 }
 
+/* Gold recommendation star */
+.chip-btn.base-ok::after {
+  content: "★";
+  color: #eab308;
+  font-size: 0.85rem;
+  margin-left: 6px;
+}
+
+/* Selected armor type */
 .chip-btn.base-ok.selected {
-  border-color: var(--accent);
+  border-color: #68849b;
+  background: #293847;
+  color: var(--text);
 }
 
 .fit-spirit .fit-badge { background: #2a1f45; color: #c4b5fd; }
