@@ -728,6 +728,36 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Display data for the setup screens
+  // ---------------------------------------------------------------------------
+  const defenceNames = {
+    armour: { en: "Armour", es: "Armadura" },
+    evasion: { en: "Evasion", es: "Evasión" },
+    energyShield: { en: "Energy Shield", es: "Escudo de energía" },
+  };
+  // The six choices the player can switch between at any time.
+  const defenceOptions = [
+    ["armour"], ["evasion"], ["energyShield"],
+    ["armour", "evasion"], ["armour", "energyShield"], ["evasion", "energyShield"],
+  ];
+  const weaponNames = {
+    wand: { en: "Wand", es: "Varita" }, staff: { en: "Staff", es: "Bastón" }, sceptre: { en: "Sceptre", es: "Cetro" },
+    bow: { en: "Bow", es: "Arco" }, crossbow: { en: "Crossbow", es: "Ballesta" }, spear: { en: "Spear", es: "Lanza" },
+    mace: { en: "Mace", es: "Maza" }, quarterstaff: { en: "Quarterstaff", es: "Bastón de combate" },
+    sword: { en: "Sword", es: "Espada" }, axe: { en: "Axe", es: "Hacha" }, dagger: { en: "Dagger", es: "Daga" },
+    claw: { en: "Claw", es: "Garra" }, flail: { en: "Flail", es: "Mangual" }, talisman: { en: "Talisman", es: "Talismán" },
+    focus: { en: "Focus", es: "Foco" }, quiver: { en: "Quiver", es: "Carcaj" }, shield: { en: "Shield", es: "Escudo" },
+  };
+  const attributeNames = {
+    str: { en: "Str", es: "Fue" }, dex: { en: "Dex", es: "Des" }, int: { en: "Int", es: "Int" },
+  };
+  // Campaign acts by town, from the game data.
+  const acts = generatedSkills?.acts || [];
+  const weaponIcons = generatedSkills?.weaponIcons || {};
+  // Game art is served by the RePoE site; null when no picture is known.
+  const iconUrl = (artPath) => (artPath ? `${meta.iconBase}${artPath}${generatedSkills?.meta?.iconExt || ".webp"}` : null);
+
+  // ---------------------------------------------------------------------------
   // Engine
   // ---------------------------------------------------------------------------
   const pick = (text, lang) => (text ? text[lang] || text.en : "");
@@ -809,6 +839,27 @@
       groups[rel.tier].push({ id, name: pick(mod.name, lang), ...rel });
     }
     return groups;
+  }
+
+  // Build summary for the setup screen: the important mods and why they matter
+  // (decision: always explain why), plus what to ignore.
+  // → { exceptional, offence, defence, ignore }: arrays of { id, name, reason }
+  function getBuildSummary(profile, lang = "en") {
+    const out = { exceptional: [], offence: [], defence: [], ignore: [] };
+    const primary = skillData[profile.skills.find((s) => s.role === "primary")?.id];
+    const skillName = primary ? pick(primary.name, lang) : "";
+    for (const [id, mod] of Object.entries(modifierData)) {
+      const rel = getModifierRelevance(profile, id, lang);
+      const row = { id, name: pick(mod.name, lang), reason: rel.reason };
+      if (rel.tier === "exceptional") out.exceptional.push(row);
+      else if (rel.tier === "high") (mod.kind === "offence" ? out.offence : out.defence).push(row);
+      // "Usually ignore": stats that are important for OTHER builds only.
+      else if (rel.tier === "irrelevant" && mod.kind === "offence" && rank(mod.tier) >= rank("high")) {
+        row.reason = lang === "es" ? `No ayuda a ${skillName}.` : `Doesn't help ${skillName}.`;
+        out.ignore.push(row);
+      }
+    }
+    return out;
   }
 
   // Quick evaluation of one item. The player only taps: slot / weapon type,
@@ -930,6 +981,14 @@
     getModifierRelevance,
     getWeaponOptions,
     getSuggestedSkills,
+    getBuildSummary,
+    defenceNames,
+    defenceOptions,
+    weaponNames,
+    attributeNames,
+    acts,
+    weaponIcons,
+    iconUrl,
     searchSkills,
     getChecklist,
     evaluateItem,

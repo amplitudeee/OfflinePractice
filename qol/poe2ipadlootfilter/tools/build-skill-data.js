@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /*
  * Builds script/skill-data.js, the list of skill gems a player can pick, from
- * the RePoE PoE2 export. It holds GAME FACTS ONLY (tags, attributes, the weapon
+ * the RePoE PoE2 export, plus the campaign acts (by town) and one picture per
+ * weapon type for the setup screens. It holds GAME FACTS ONLY (tags, attributes, the weapon
  * requirements the data exposes, icon, description). Our recommendations
  * (best weapons, class suggestions, overrides) live in script/data-model.js.
  *
@@ -35,7 +36,34 @@ const toId = (name) =>
 
 async function main() {
   console.log(fromDir() ? `Reading ${fromDir()}` : `Downloading from ${SOURCE}`);
-  const [gems, skills] = await Promise.all([load("skill_gems.min.json"), load("skills.min.json")]);
+  const [gems, skills, bases, areas] = await Promise.all([
+    load("skill_gems.min.json"),
+    load("skills.min.json"),
+    load("base_items.min.json"),
+    load("world_areas.min.json"),
+  ]);
+
+  // Campaign acts, identified by their town (beginners know the town name
+  // better than the act number). Act 10+ is the endgame.
+  const acts = Object.values(areas)
+    .filter((a) => a.is_town && !a.is_hideout && a.act >= 1 && a.act < 10 && a.name !== "Login Scene")
+    .sort((a, b) => a.act - b.act)
+    .map((a) => ({ act: a.act, town: a.name, areaLevel: a.area_level }));
+
+  // One picture per weapon type for the weapon cards: the earliest normal base.
+  const WEAPON_CLASSES = {
+    wand: "Wand", staff: "Staff", sceptre: "Sceptre", bow: "Bow", crossbow: "Crossbow", spear: "Spear",
+    mace: "One Hand Mace", quarterstaff: "Warstaff", sword: "One Hand Sword", axe: "One Hand Axe",
+    dagger: "Dagger", claw: "Claw", flail: "Flail", talisman: "Talisman", focus: "Focus", quiver: "Quiver", shield: "Buckler",
+  };
+  const weaponIcons = {};
+  for (const [type, itemClass] of Object.entries(WEAPON_CLASSES)) {
+    const base = Object.values(bases)
+      .filter((b) => b.item_class === itemClass && b.release_state === "released" && b.domain === "item")
+      .filter((b) => b.visual_identity?.dds_file && !/Demigod/i.test(b.visual_identity.dds_file))
+      .sort((a, b) => a.drop_level - b.drop_level)[0];
+    if (base) weaponIcons[type] = base.visual_identity.dds_file.replace(/\.dds$/, "");
+  }
 
   const out = {};
   for (const [gemId, gem] of Object.entries(gems)) {
@@ -92,7 +120,9 @@ async function main() {
  * Do not edit by hand: rerun the script after a patch. Recommendations live in data-model.js. */
 (function (root) {
   const data = {
-    meta: ${JSON.stringify({ source: SOURCE, gameVersion: version, generated, iconBase: `${SOURCE}/` })},
+    meta: ${JSON.stringify({ source: SOURCE, gameVersion: version, generated, iconBase: `${SOURCE}/`, iconExt: ".webp" })},
+    acts: ${JSON.stringify(acts)},
+    weaponIcons: ${JSON.stringify(weaponIcons)},
     skills: {
 ${lines.join("\n")}
     },

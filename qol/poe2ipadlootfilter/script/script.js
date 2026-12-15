@@ -153,7 +153,7 @@ const copy = {
   es: {
     title: "PoE 2 — Guía Visual de Botín",
     sub: "El filtro colorea el botín en el suelo, no en el inventario.",
-    tabs: ["🎨 Suelo", "🎒 Inventario", "🏘️ Pueblo", "🟡 Raros"],
+    tabs: ["🧙 Personaje", "🎨 Suelo", "🎒 Inventario", "🏘️ Pueblo", "🟡 Raros"],
     tap: "Toca para ver los pasos ▾",
     town: [
       [
@@ -229,7 +229,7 @@ const copy = {
   en: {
     title: "PoE 2 — Visual Loot Guide",
     sub: "Loot filters recolor ground drops, not inventory items.",
-    tabs: ["🎨 Ground", "🎒 Inventory", "🏘️ Town", "🟡 Rares"],
+    tabs: ["🧙 Character", "🎨 Ground", "🎒 Inventory", "🏘️ Town", "🟡 Rares"],
     tap: "Tap for steps ▾",
     town: [
       [
@@ -312,18 +312,15 @@ function render() {
   ["Es", "En"].forEach((x) =>
     $("btn" + x).classList.toggle("active", lang === x.toLowerCase()),
   );
-  ["Colors", "Inventory", "Town", "Rares"].forEach((name, i) => {
+  const tabIds = ["character", "colors", "inventory", "town", "rares"];
+  ["Character", "Colors", "Inventory", "Town", "Rares"].forEach((name, i) => {
     const b = $("tab" + name);
     b.textContent = t.tabs[i];
-    b.classList.toggle(
-      "active",
-      tab === ["colors", "inventory", "town", "rares"][i],
-    );
-    $("view" + name).classList.toggle(
-      "hidden",
-      tab !== ["colors", "inventory", "town", "rares"][i],
-    );
+    b.classList.toggle("active", tab === tabIds[i]);
+    $("view" + name).classList.toggle("hidden", tab !== tabIds[i]);
   });
+  syncBuildFromCharacter();
+  renderCharacter();
   renderColors();
   renderTown();
   renderGuide();
@@ -366,6 +363,14 @@ let buildClass = "sorceress",
   buildSkill = "spark",
   buildDefence = "energyShield",
   buildSlot = "weapons";
+// The Rares-tab build panel follows the active saved character (character.js).
+function syncBuildFromCharacter() {
+  const p = activeProfile();
+  if (!p) return;
+  buildClass = p.classId;
+  buildSkill = p.skills.find((s) => s.role === "primary")?.id || buildSkill;
+  buildDefence = p.defences[0] || buildDefence;
+}
 function renderGuide() {
   const t = copy[lang],
     c = t.choices,
@@ -2654,7 +2659,7 @@ function renderBuildPanel() {
     ["rings", spanish ? "Anillo" : "Ring"],
   ];
 
-  return `<section class="build-panel"><h3>${spanish ? "Recomendación del build" : "Build recommendation"}</h3><div class="rare-controls"><label>${spanish ? "Clase" : "Class"}<select id="buildClass">${classes.map(([value, label]) => `<option value="${value}" ${value === buildClass ? "selected" : ""}>${label}</option>`).join("")}</select></label><label>${spanish ? "Habilidad principal" : "Primary skill"}<select id="buildSkill"><option value="spark" ${buildSkill === "spark" ? "selected" : ""}>Spark</option></select></label><label>${spanish ? "Defensa preferida" : "Defence preference"}<select id="buildDefence">${defences.map(([value, label]) => `<option value="${value}" ${value === buildDefence ? "selected" : ""}>${label}</option>`).join("")}</select></label><label>${spanish ? "Tipo de equipo" : "Equipment slot"}<select id="buildSlot">${slots.map(([value, label]) => `<option value="${value}" ${value === buildSlot ? "selected" : ""}>${label}</option>`).join("")}</select></label></div><div class="build-recommendations">${recommendations.map((modifier) => `<article class="build-modifier ${modifier.status}"><span class="build-status">${spanish ? { keep: "CONSERVAR", consider: "CONSIDERAR", ignore: "IGNORAR" }[modifier.status] : modifier.status.toUpperCase()}</span><strong>${modifier.name}</strong><p>${modifier.reason}</p></article>`).join("")}</div></section>`;
+  return `<section class="build-panel"><h3>${spanish ? "Recomendación del build" : "Build recommendation"}</h3><div class="rare-controls"><label>${spanish ? "Clase" : "Class"}<select id="buildClass">${classes.map(([value, label]) => `<option value="${value}" ${value === buildClass ? "selected" : ""}>${label}</option>`).join("")}</select></label><label>${spanish ? "Habilidad principal" : "Primary skill"}<select id="buildSkill">${[...new Set([buildSkill, ...engine.getSuggestedSkills(buildClass)])].filter((id) => engine.skillData[id]).map((id) => `<option value="${id}" ${id === buildSkill ? "selected" : ""}>${engine.skillData[id].name.en}</option>`).join("")}</select></label><label>${spanish ? "Defensa preferida" : "Defence preference"}<select id="buildDefence">${defences.map(([value, label]) => `<option value="${value}" ${value === buildDefence ? "selected" : ""}>${label}</option>`).join("")}</select></label><label>${spanish ? "Tipo de equipo" : "Equipment slot"}<select id="buildSlot">${slots.map(([value, label]) => `<option value="${value}" ${value === buildSlot ? "selected" : ""}>${label}</option>`).join("")}</select></label></div><div class="build-recommendations">${recommendations.map((modifier) => `<article class="build-modifier ${modifier.status}"><span class="build-status">${spanish ? { keep: "CONSERVAR", consider: "CONSIDERAR", ignore: "IGNORAR" }[modifier.status] : modifier.status.toUpperCase()}</span><strong>${modifier.name}</strong><p>${modifier.reason}</p></article>`).join("")}</div></section>`;
 }
 function bindBuildPanel() {
   const engine = window.PoeRecommendationEngine;
@@ -2838,6 +2843,7 @@ $("btnEn").addEventListener("click", () => {
   render();
 });
 [
+  ["Character", "character"],
   ["Colors", "colors"],
   ["Inventory", "inventory"],
   ["Town", "town"],
@@ -2848,4 +2854,6 @@ $("btnEn").addEventListener("click", () => {
     render();
   }),
 );
+// First visit: start on the Character tab so the advice can be personal.
+if (!hasCharacters()) tab = "character";
 render();
