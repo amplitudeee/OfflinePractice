@@ -17,6 +17,9 @@ const EMPTY_CHECK = { kind: null, pick: null, rarity: null, slot: null, weaponTy
 let checkItem = { ...EMPTY_CHECK };
 let uniqueQuery = "";
 let checkAllWeapons = false;
+// The character the current answers belong to: a new or different active
+// character starts the item check over.
+let checkProfileId = null;
 
 const CHECK_RARITIES = ["normal", "magic", "rare", "unique"];
 // Runes come in tiers (Lesser, normal, Greater, Perfect) with the same effects
@@ -405,6 +408,10 @@ function renderItemCheck() {
     view.innerHTML = `<div class="guide-panel char-panel"><h2>${t.heading}</h2><p>${t.noChar}</p>
       <div class="actions"><button type="button" class="primary" data-action="check-to-character">${t.toCharacter}</button></div></div>`;
     return;
+  }
+  if (p.id !== checkProfileId) {
+    resetCheck();
+    checkProfileId = p.id;
   }
   // Drop ticks the current character/slot doesn't offer (e.g. after switching
   // character), so a hidden stat can never sway the verdict.

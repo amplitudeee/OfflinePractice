@@ -492,7 +492,15 @@ function onCharacterClick(event) {
     actReminder = result.remind;
   }
   else if (action === "pick-class") {
-    if (d.classId !== id) d.defences = null; // follow the new class's default
+    // A different class: its skills, weapon and defences start over. Tapping
+    // the same class again (or going back) keeps what was picked.
+    if (d.classId !== id) {
+      d.defences = null; // follow the new class's default
+      d.skillId = null;
+      d.weapon = null;
+      skillQuery = "";
+      showAllSkills = false;
+    }
     d.classId = id;
   } else if (action === "pick-skill") {
     d.skillId = id;
