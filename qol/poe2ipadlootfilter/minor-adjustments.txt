@@ -44,6 +44,8 @@ Instead of recommending that players trade unused runes, recommend stashing them
 
 **Example:** "STASH IT! You don't need this rune right now, but it may be useful later."
 
+
+//////////////////////////////////////////////////////////
 One improvement I'd consider next
 Your .char-card is permanently displayed above your navigation tabs.
 That's useful, but it can also take attention away from the question the player is currently answering.
@@ -58,7 +60,7 @@ It could remain collapsed by default, with an Edit button to access the full cha
 This would give players more screen space for evaluating loot, especially on an iPad.
 For now, I'd apply the CSS override first. It preserves your existing layout and functionality while making selected options quieter and primary actions easier to identify.
 
-
+///////////////////////////////////////////////////////////////////////
 Improve "Found an Item" Category Layout
 In the Found an Item section, the Gear button's text causes the other category buttons and icons to become unnecessarily large.
 I want to reorganize this section to create a cleaner, more consistent layout.
@@ -79,6 +81,8 @@ Important requirements:
 - Avoid changing other grids or cards elsewhere on the website.
 Goal: Create a compact, balanced category selection interface where Gear occupies the left side and the remaining categories are neatly arranged to its right, without inconsistent icon sizes or unnecessary spacing.
 
+
+///////////////////////////////////////////////////////////////////////////
 # Implement Mandatory Loot Filter Setup During Character Creation
 
 I want to integrate loot filter installation into the character creation process.
@@ -182,3 +186,6 @@ Preserve the current layout, navigation, character data, loot evaluation logic, 
 Explain which files and functions were modified and why.
 
 **Final objective:** Create a one-time loot filter onboarding experience that prepares beginners for their campaign without introducing unnecessary steps during future character creation or item evaluation.
+
+////////////////////////////////////////////////////////////
+if im hosting this on github is there a way to track traffic directly on the page, like visits and character profiles created
