@@ -39,3 +39,4 @@
     I ran into a few bumps with the radio buttons, but those bumps taught me some useful techniques: selecting the checked option using unfamiliar syntax and combining `querySelectorAll`, `forEach`, arrow functions, and `addEventListener` to listen for `change` events on every radio button. 
     
     Getting these pieces working together got me feeling like I can actually program mildy complex ideas independantly of AI for the first time. Definately a big win today.
+    14 - Working on designing a website for helping beginners work their way through the poe2 campaign and select loot types properly. Its going alot slower than I initially planned. You cant recommend gear just based on level alone, you have to choose class, skill, level and design a weight system.
