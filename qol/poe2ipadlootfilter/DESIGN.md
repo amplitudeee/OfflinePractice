@@ -32,7 +32,9 @@ Condensed from `prompts`. The engine in `script/data-model.js` implements these;
 
 ## Item evaluation (quick; detailed roll check is optional)
 
-1. Unique → unique lookup. Normal → skip.
+First question: **what did you find?** Gear, or one of the non-gear kinds below. Gear then asks for the name colour.
+
+1. Unique → pick it from pictures (see Uniques). Normal → skip.
 2. Weapon type unsuited to the primary skill → sell.
 3. **Base defence must match** (armour pieces, shields, focus): every defence on the base must be one the character uses, otherwise → sell, even with an exceptional mod. ES-only → ES bases only; Armour/Evasion → Armour, Evasion or Armour/Evasion, never anything with ES. A focus is always ES.
 4. Any exceptional mod (or slot exception such as boots MS) → **compare**.
@@ -50,6 +52,21 @@ Condensed from `prompts`. The engine in `script/data-model.js` implements these;
    | Magic weapon or quiver | 1 | 1 |
 7. Rarity only gates inspection. Once an item passes, a rare isn't ranked above a magic.
 
+## Uniques
+
+- Data comes from poe2wiki (Cargo API, `tools/build-uniques.js`), credited in the app (CC BY-NC-SA 3.0). Item names and stat lines stay English.
+- A unique is judged **like a rare of the same slot**: weapon type, off-hand and base rules first, then its stat lines mapped onto `modifierData` and counted with the act-scaled rare bar.
+  - A drawback on a stat the character wants ("-#% to Fire Resistance", "reduced maximum Life") counts −1 and is marked ⚠.
+  - Lines we can't map are shown as ✦ special effects to read; if the unique fails, the player is told to try it anyway when a special line clearly helps.
+  - Quivers are only for bows; other off-hands need a free hand.
+- Passing unique above the current act's monster level → **keep for later** (stash until that act); otherwise **try it on**.
+
+## Non-gear items (no crafting)
+
+- Currency, gems, jewels, flasks/charms and trial or endgame items get one hand-written advice each (`script/item-guide.js`): use it, keep it, stash it, sell it or leave it. Advice may depend on the weapon (Whetstone for martial weapons, Etcher for wand, staff or sceptre).
+- Basic and trade currency is always kept, never spent on random items. Quality currency, jeweller's orbs and Artificer's orbs are used on the character's own gear and main skill.
+- Runes: effects come from the game data per socket kind. Every character can use armour sockets; wand/staff users get the caster effect, other weapons the martial effect, sceptres none. A rune whose effect is at least "useful" somewhere → use it; otherwise sell.
+
 ## Town visit
 
 1. Identify → 2. check and equip (Found an item tab) → 3. salvage cyan-border items that aren't upgrades → 4. sell, never currency → 5. shop both vendors.
@@ -59,5 +76,4 @@ Condensed from `prompts`. The engine in `script/data-model.js` implements these;
 ## Not yet decided
 
 - Salvage rule (which items, if any).
-- Unique lookup data source and shape.
 - How to verify game data (`verified: false` everywhere) and keep it patch-versioned.

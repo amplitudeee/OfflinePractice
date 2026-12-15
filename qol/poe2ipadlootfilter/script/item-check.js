@@ -1,18 +1,26 @@
 "use strict";
 /*
- * Check-item tab: one quick screen that judges a dropped item for the active
- * character. The player only taps: rarity → slot (→ weapon type / base
- * defence) → the stats on the item, and the verdict updates live.
- * All rules live in data-model.js (getItemStats, evaluateItem).
+ * Found-an-item tab: one quick screen that judges a dropped item for the
+ * active character. The player only taps. First "what did you find?":
+ *   equipment → rarity → slot (→ weapon type / base defence) → stats
+ *              (unique → slot → pick it from pictures)
+ *   currency, gems, jewels, flasks, other → pick it from pictures → advice
+ *   runes → pick it → where it helps
+ * All rules live in data-model.js (getItemStats, evaluateItem,
+ * evaluateUnique, evaluateRune, itemAdvice).
  *
  * Loaded after character.js (uses CharEngine, tr, escapeHtml, icon,
  * activeProfile, skillName, className, weaponName, defenceLabel) and before
  * script.js (uses lang, tab, $, render only inside functions).
  */
-let checkItem = { rarity: null, slot: null, weaponType: null, baseDefences: null, mods: [] };
+const EMPTY_CHECK = { kind: null, pick: null, rarity: null, slot: null, weaponType: null, baseDefences: null, mods: [] };
+let checkItem = { ...EMPTY_CHECK };
+let uniqueQuery = "";
 let checkAllWeapons = false;
 
 const CHECK_RARITIES = ["normal", "magic", "rare", "unique"];
+// Non-equipment kinds come from item-guide.js (currency, gems, jewels, runes…).
+const guideCategory = (id) => CharEngine.itemGuide.categories.find((c) => c.id === id);
 const CHECK_SLOTS = ["weapon", "offhand", "helmet", "chest", "gloves", "boots", "belt", "ring", "amulet"];
 const CHECK_SLOT_EMOJI = { helmet: "🪖", chest: "🛡️", gloves: "🧤", boots: "🥾", belt: "🎗️", ring: "💍", amulet: "📿" };
 // Armour pieces and shields show their defence type on the base; a focus is
@@ -24,9 +32,11 @@ const checkI18n = {
     heading: "Is this item worth keeping?",
     noChar: "Create your character first, so the advice fits your class and skill.",
     toCharacter: "Create your character",
-    rarityTitle: "1. What colour is the item's name?",
+    kindTitle: "What did you find?",
+    equipment: "Gear (weapons, armour, jewellery)",
+    rarityTitle: "What colour is the item's name?",
     rarity: { normal: "Normal (white)", magic: "Magic (blue)", rare: "Rare (yellow)", unique: "Unique (orange)" },
-    slotTitle: "2. What kind of item is it?",
+    slotTitle: "What kind of item is it?",
     slots: {
       weapon: "Weapon", offhand: "Off-hand", helmet: "Helmet", chest: "Body armour", gloves: "Gloves",
       boots: "Boots", belt: "Belt", ring: "Ring", amulet: "Amulet",
@@ -40,7 +50,7 @@ const checkI18n = {
     moreWeapons: "Other weapon types",
     baseTitle: "What defence does it have?",
     baseHelp: (d) => `Look at the base stats under the name. You use ${d}: anything with another defence is a sell.`,
-    statsTitle: "3. Tick the stats the item has",
+    statsTitle: "Tick the stats the item has",
     statsHelp: (skill) => `Only stats that matter for ${skill} on this slot. Ignore everything else on the item.`,
     noStats: "Nothing that can roll here helps your build.",
     counted: (have, need) => `Good stats: ${have} of ${need} needed`,
@@ -51,7 +61,21 @@ const checkI18n = {
       skip: "⏭️ Leave it on the ground",
       lookup: "🟠 Unique: worth a look",
     },
-    uniqueHelp: "Uniques have fixed stats. Try it on: if it helps your skill, keep it; if not, sell it. A unique list is coming later.",
+    uniqueTitle: "Which unique is it?",
+    uniqueSearch: "Type part of the name",
+    noUniques: "No uniques of this kind drop in the campaign.",
+    noMatch: "No unique with that name here. Check the item type above.",
+    pickTitle: "Which one is it?",
+    runeTitle: "Which rune is it?",
+    level: (n) => `Level ${n}`,
+    uniqueVerdict: { use: "✅ Try it on", later: "⏳ Keep it for later", sell: "💰 Sell it" },
+    runeVerdict: { use: "✅ Use it", sell: "💰 Sell it" },
+    runeNone: "None of its effects helps your build.",
+    sockets: { all: "Anywhere", armour: "In your armour", martial: "In your weapon", caster: "In your wand or staff" },
+    legend: "✓ helps you · ⚠ hurts you · ✦ special effect: read it",
+    stats: "Its stats",
+    credit: 'Unique data from <a href="https://www.poe2wiki.net" target="_blank" rel="noopener">poe2wiki.net</a> (CC BY-NC-SA 3.0).',
+    englishOnly: "",
     compareHelp: "Wear it if its good stats are higher than on your current item. Don't drop resistances you need.",
     another: "Check another item",
   },
@@ -59,9 +83,11 @@ const checkI18n = {
     heading: "¿Vale la pena este objeto?",
     noChar: "Primero crea tu personaje, para que los consejos se ajusten a tu clase y habilidad.",
     toCharacter: "Crear personaje",
-    rarityTitle: "1. ¿De qué color es el nombre del objeto?",
+    kindTitle: "¿Qué encontraste?",
+    equipment: "Equipo (armas, armaduras, joyería)",
+    rarityTitle: "¿De qué color es el nombre del objeto?",
     rarity: { normal: "Normal (blanco)", magic: "Mágico (azul)", rare: "Raro (amarillo)", unique: "Único (naranja)" },
-    slotTitle: "2. ¿Qué tipo de objeto es?",
+    slotTitle: "¿Qué tipo de objeto es?",
     slots: {
       weapon: "Arma", offhand: "Mano secundaria", helmet: "Casco", chest: "Armadura de pecho", gloves: "Guantes",
       boots: "Botas", belt: "Cinturón", ring: "Anillo", amulet: "Amuleto",
@@ -75,7 +101,7 @@ const checkI18n = {
     moreWeapons: "Otros tipos de arma",
     baseTitle: "¿Qué defensa tiene?",
     baseHelp: (d) => `Mira las estadísticas base bajo el nombre. Usas ${d}: cualquier otra defensa se vende.`,
-    statsTitle: "3. Marca las estadísticas que tiene el objeto",
+    statsTitle: "Marca las estadísticas que tiene el objeto",
     statsHelp: (skill) => `Solo las que importan para ${skill} en esta pieza. Ignora todo lo demás.`,
     noStats: "Nada de lo que puede salir aquí ayuda a tu build.",
     counted: (have, need) => `Buenas estadísticas: ${have} de ${need} necesarias`,
@@ -86,7 +112,21 @@ const checkI18n = {
       skip: "⏭️ Déjalo en el suelo",
       lookup: "🟠 Único: vale la pena mirarlo",
     },
-    uniqueHelp: "Los únicos tienen estadísticas fijas. Pruébalo: si ayuda a tu habilidad, guárdalo; si no, véndelo. La lista de únicos llegará más adelante.",
+    uniqueTitle: "¿Qué único es?",
+    uniqueSearch: "Escribe parte del nombre",
+    noUniques: "No hay únicos de este tipo en la campaña.",
+    noMatch: "No hay ningún único con ese nombre aquí. Revisa el tipo de objeto arriba.",
+    pickTitle: "¿Cuál es?",
+    runeTitle: "¿Qué runa es?",
+    level: (n) => `Nivel ${n}`,
+    uniqueVerdict: { use: "✅ Pruébatelo", later: "⏳ Guárdalo para más tarde", sell: "💰 Véndelo" },
+    runeVerdict: { use: "✅ Úsala", sell: "💰 Véndela" },
+    runeNone: "Ninguno de sus efectos ayuda a tu build.",
+    sockets: { all: "En cualquier sitio", armour: "En tu armadura", martial: "En tu arma", caster: "En tu varita o bastón" },
+    legend: "✓ te ayuda · ⚠ te perjudica · ✦ efecto especial: léelo",
+    stats: "Sus estadísticas",
+    credit: 'Datos de únicos de <a href="https://www.poe2wiki.net" target="_blank" rel="noopener">poe2wiki.net</a> (CC BY-NC-SA 3.0).',
+    englishOnly: "Los nombres y textos de los objetos están en inglés.",
     compareHelp: "Póntelo si sus buenas estadísticas son mayores que las de tu objeto actual. No pierdas resistencias que necesitas.",
     another: "Revisar otro objeto",
   },
@@ -94,9 +134,11 @@ const checkI18n = {
 const kt = () => checkI18n[lang];
 
 function resetCheck() {
-  checkItem = { rarity: null, slot: null, weaponType: null, baseDefences: null, mods: [] };
+  checkItem = { ...EMPTY_CHECK };
   checkAllWeapons = false;
+  uniqueQuery = "";
 }
+const isUnique = () => checkItem.kind === "equipment" && checkItem.rarity === "unique";
 
 // The key getItemStats / appearsOn use: weapon type for weapons and off-hands.
 const checkKey = () => (["weapon", "offhand"].includes(checkItem.slot) ? checkItem.weaponType : checkItem.slot);
@@ -104,8 +146,10 @@ const asksBaseDefence = () => BASE_DEFENCE_SLOTS.includes(checkItem.slot) || che
 
 // Enough has been tapped to give a verdict?
 function checkReady() {
+  if (checkItem.kind && checkItem.kind !== "equipment") return Boolean(checkItem.pick);
   if (!checkItem.rarity) return false;
-  if (["normal", "unique"].includes(checkItem.rarity)) return true;
+  if (checkItem.rarity === "unique") return Boolean(checkItem.pick);
+  if (checkItem.rarity === "normal") return true;
   return Boolean(checkKey()) && (!asksBaseDefence() || Boolean(checkItem.baseDefences));
 }
 
@@ -126,6 +170,66 @@ function checkVerdict(profile) {
 }
 
 // --- pieces ----------------------------------------------------------------
+function kindButtons(p) {
+  const t = kt();
+  const card = (id, art, label) =>
+    `<button type="button" class="pick-card slot-card ${checkItem.kind === id ? "selected" : ""}" data-action="check-kind" data-id="${id}">${art}<strong>${escapeHtml(label)}</strong></button>`;
+  const equipment = card("equipment", icon(CharEngine.weaponIconUrl(p.weapon || "sword"), "slot-icon"), t.equipment);
+  const others = CharEngine.itemGuide.categories.map((c) => {
+    const art = icon(CharEngine.itemIconUrl(c.icon), "slot-icon");
+    return card(c.id, art, c.name[lang] || c.name.en);
+  });
+  return `<h3>${t.kindTitle}</h3><div class="card-grid slot-grid">${equipment}${others.join("")}</div>`;
+}
+
+// A grid of pictures to pick from: [{ id, name, url, sub }]
+function pictureGrid(entries, extraClass = "") {
+  return `<div class="card-grid item-grid ${extraClass}">${entries
+    .map(
+      (e) => `<button type="button" class="pick-card item-card ${checkItem.pick === e.id ? "selected" : ""}" data-action="check-pick" data-id="${e.id}" data-name="${escapeHtml(e.name.toLowerCase())}">
+      ${icon(e.url, "item-icon")}<strong>${escapeHtml(e.name)}</strong>${e.sub ? `<small>${escapeHtml(e.sub)}</small>` : ""}</button>`,
+    )
+    .join("")}</div>`;
+}
+
+function uniqueButtons() {
+  const t = kt();
+  const list = CharEngine.uniquesFor(checkKey());
+  if (!list.length) return `<h3>${t.uniqueTitle}</h3><p class="hint">${t.noUniques}</p>`;
+  const entries = list.map((u) => ({ id: u.id, name: u.name, url: CharEngine.uniqueIconUrl(u.id), sub: t.level(u.level) }));
+  // Long lists get a name filter (filtered in place, so the keyboard stays up).
+  const search =
+    list.length > 8
+      ? `<input type="search" class="search unique-search" data-input="unique-search" placeholder="${t.uniqueSearch}" value="${escapeHtml(uniqueQuery)}" autocomplete="off">`
+      : "";
+  return `<h3>${t.uniqueTitle}</h3>${search}${pictureGrid(entries, "unique-grid")}<p class="hint no-match hidden">${t.noMatch}</p>`;
+}
+
+function guideButtons() {
+  const t = kt();
+  const category = guideCategory(checkItem.kind);
+  if (checkItem.kind === "runes") {
+    const entries = CharEngine.itemData.runes.map((r) => ({ id: r.id, name: r.name, url: CharEngine.itemIconUrl(r.id) }));
+    return `<h3>${t.runeTitle}</h3><p class="hint">${escapeHtml(category.note[lang] || category.note.en)}</p>${pictureGrid(entries)}`;
+  }
+  const entries = category.items.map((i) => ({ id: i.id, name: i.name, url: CharEngine.itemIconUrl(i.id) }));
+  return `<h3>${t.pickTitle}</h3>${pictureGrid(entries)}`;
+}
+
+// Filters the unique grid to names containing the typed text.
+function filterUniques(query) {
+  uniqueQuery = query;
+  const view = $("viewCheck");
+  const q = query.trim().toLowerCase();
+  let shown = 0;
+  for (const card of view.querySelectorAll(".unique-grid .item-card")) {
+    const hit = !q || card.dataset.name.includes(q);
+    card.classList.toggle("hidden", !hit);
+    if (hit) shown += 1;
+  }
+  view.querySelector(".no-match")?.classList.toggle("hidden", shown > 0);
+}
+
 function rarityButtons() {
   const t = kt();
   return `<h3>${t.rarityTitle}</h3><div class="card-grid rarity-grid">${CHECK_RARITIES.map(
@@ -221,12 +325,55 @@ function verdictCard(p) {
   const need = r.needed;
   const early = CharEngine.equipmentRules.rarity[checkItem.rarity]?.minimum;
   const extra = [];
-  if (r.verdict === "lookup") extra.push(t.uniqueHelp);
   if (r.verdict === "compare") extra.push(t.compareHelp);
   const count = need && r.verdict !== "skip" && r.verdict !== "lookup" && r.fit !== "offPreference" ? `<p class="count">${t.counted(r.importantCount, need)}</p>${need > early ? `<p class="hint">${t.lateBar(p.act)}</p>` : ""}` : "";
   // The bar stays pinned to the bottom of the screen while stats are ticked.
   return `<div class="verdict-bar verdict-${r.verdict}" role="status" aria-live="polite"><h2>${t.verdict[r.verdict]}</h2>${count}</div>
     <div class="verdict verdict-${r.verdict}"><ul>${[...r.reasons, ...extra].map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul></div>`;
+}
+
+// The pinned bar plus reasons, shared by every kind of verdict.
+function verdictBlock(cls, title, reasons, extraHtml = "") {
+  return `<div class="verdict-bar verdict-${cls}" role="status" aria-live="polite"><h2>${title}</h2></div>
+    <div class="verdict verdict-${cls}">${reasons.length ? `<ul>${reasons.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : ""}${extraHtml}</div>`;
+}
+
+const MARKS = { good: "✓", ok: "•", bad: "⚠", special: "✦", plain: "" };
+function statLines(lines) {
+  return `<ul class="unique-lines">${lines
+    .map((l) => `<li class="mark-${l.mark}"><span class="mark" aria-hidden="true">${MARKS[l.mark]}</span>${escapeHtml(l.text)}</li>`)
+    .join("")}</ul>`;
+}
+
+function uniqueCard(p) {
+  const t = kt();
+  const r = CharEngine.evaluateUnique(p, checkItem.pick, lang);
+  const u = CharEngine.uniqueList[checkItem.pick];
+  if (!r || !u) return "";
+  const cls = { use: "compare", later: "lookup", sell: "sell" }[r.verdict];
+  const count = r.needed ? `<p class="count">${t.counted(r.importantCount, r.needed)}</p>` : "";
+  const details = `<div class="unique-detail">${icon(CharEngine.uniqueIconUrl(u.id), "unique-art")}
+      <div><h3>${escapeHtml(u.name)}</h3><p class="hint">${escapeHtml(u.base)} · ${t.level(u.level)}</p>${count}</div></div>
+    <h3>${t.stats}</h3><p class="hint">${t.legend}${t.englishOnly ? ` ${t.englishOnly}` : ""}</p>${statLines(r.lines)}
+    <p class="credit">${t.credit}</p>`;
+  return verdictBlock(cls, t.uniqueVerdict[r.verdict], r.reasons, details);
+}
+
+function runeCard(p) {
+  const t = kt();
+  const r = CharEngine.evaluateRune(p, checkItem.pick, lang);
+  if (!r) return "";
+  const places = r.places
+    .map((place) => `<h3>${t.sockets[place.socket]}</h3>${statLines(place.lines)}`)
+    .join("");
+  return verdictBlock(r.verdict === "use" ? "compare" : "sell", t.runeVerdict[r.verdict], r.verdict === "use" ? [] : [t.runeNone], `${places}<p class="hint">${t.englishOnly}</p>`);
+}
+
+function adviceCard(p) {
+  const r = CharEngine.itemAdvice(p, checkItem.pick, lang);
+  if (!r) return "";
+  const cls = { use: "compare", keep: "lookup", stash: "lookup", sell: "sell", ignore: "skip" }[r.verdict];
+  return verdictBlock(cls, r.label, [r.advice]);
 }
 
 // --- view ------------------------------------------------------------------
@@ -247,8 +394,20 @@ function renderItemCheck() {
     checkItem.mods = checkItem.mods.filter((id) => offered.has(id));
   }
   const q = (name, html) => `<div class="question" data-q="${name}">${html}</div>`;
-  const parts = [q("rarity", rarityButtons())];
-  const needsSlot = ["magic", "rare"].includes(checkItem.rarity);
+  const parts = [q("kind", kindButtons(p))];
+  let result = "";
+  if (checkItem.kind && checkItem.kind !== "equipment") {
+    parts.push(q("pick", guideButtons()));
+    if (checkItem.pick) result = checkItem.kind === "runes" ? runeCard(p) : adviceCard(p);
+  }
+  if (checkItem.kind === "equipment") parts.push(q("rarity", rarityButtons()));
+  if (isUnique()) {
+    parts.push(q("slot", slotButtons(p)));
+    if (["weapon", "offhand"].includes(checkItem.slot)) parts.push(q("type", typeButtons(p)));
+    if (checkKey()) parts.push(q("pick", uniqueButtons()));
+    if (checkItem.pick) result = uniqueCard(p);
+  }
+  const needsSlot = checkItem.kind === "equipment" && ["magic", "rare"].includes(checkItem.rarity);
   if (needsSlot) {
     parts.push(q("slot", slotButtons(p)));
     if (["weapon", "offhand"].includes(checkItem.slot)) parts.push(q("type", typeButtons(p)));
@@ -260,25 +419,36 @@ function renderItemCheck() {
       if (baseOk || (!asksBaseDefence() && checkItem.weaponType !== "focus")) parts.push(q("stats", statButtons(p)));
     }
   }
+  if (checkReady() && !result) result = verdictCard(p);
   const footer = checkReady()
-    ? `${verdictCard(p)}<div class="actions"><button type="button" class="primary wide" data-action="check-reset">${t.another}</button></div>`
+    ? `${result}<div class="actions"><button type="button" class="primary wide" data-action="check-reset">${t.another}</button></div>`
     : "";
   view.innerHTML = `<div class="guide-panel char-panel check-panel"><h2>${t.heading}</h2>${parts.join("")}${footer}</div>`;
+  if (uniqueQuery) filterUniques(uniqueQuery);
 }
 
 function onCheckClick(event) {
   const el = event.target.closest("[data-action]");
   if (!el || el.disabled) return;
   const { action, id } = el.dataset;
-  if (action === "check-rarity") {
-    checkItem.rarity = id;
+  if (action === "check-kind") {
+    if (checkItem.kind !== id) {
+      resetCheck();
+      checkItem.kind = id;
+    }
+  } else if (action === "check-pick") {
+    checkItem.pick = id;
+  } else if (action === "check-rarity") {
+    if (checkItem.rarity !== id) checkItem = { ...checkItem, rarity: id, pick: null };
   } else if (action === "check-slot") {
     if (checkItem.slot !== id) {
-      checkItem = { ...checkItem, slot: id, weaponType: null, baseDefences: null, mods: [] };
+      checkItem = { ...checkItem, slot: id, weaponType: null, baseDefences: null, mods: [], pick: null };
       checkAllWeapons = false;
+      uniqueQuery = "";
     }
   } else if (action === "check-type") {
-    if (checkItem.weaponType !== id) checkItem = { ...checkItem, weaponType: id, baseDefences: null, mods: [] };
+    if (checkItem.weaponType !== id) checkItem = { ...checkItem, weaponType: id, baseDefences: null, mods: [], pick: null };
+    uniqueQuery = "";
   } else if (action === "check-more-weapons") checkAllWeapons = true;
   else if (action === "check-base") {
     const value = el.dataset.defences.split(",");
@@ -299,7 +469,9 @@ function onCheckClick(event) {
     return;
   } else return;
   renderItemCheck();
-  const answered = { "check-rarity": "rarity", "check-slot": "slot", "check-type": "type", "check-base": "base" }[action];
+  const answered = {
+    "check-kind": "kind", "check-rarity": "rarity", "check-slot": "slot", "check-type": "type", "check-base": "base", "check-pick": "pick",
+  }[action];
   if (answered) scrollToNextQuestion(answered);
 }
 
@@ -316,6 +488,10 @@ function scrollToNextQuestion(answered) {
 
 function initItemCheckView() {
   const view = document.getElementById("viewCheck");
-  if (view) view.addEventListener("click", onCheckClick);
+  if (!view) return;
+  view.addEventListener("click", onCheckClick);
+  view.addEventListener("input", (event) => {
+    if (event.target.dataset.input === "unique-search") filterUniques(event.target.value);
+  });
 }
 initItemCheckView();

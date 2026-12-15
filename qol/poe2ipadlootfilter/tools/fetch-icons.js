@@ -4,8 +4,10 @@
  * on another website staying up:
  *   img/skills/<skillId>.webp     one per skill in script/skill-data.js
  *   img/weapons/<weaponType>.webp one per weapon type
+ *   img/uniques/<uniqueId>.webp   one per unique in script/unique-data.js
+ *   img/items/<itemId>.webp       currency, gems, runes… (script/item-data.js)
  *
- * Run after `node tools/build-skill-data.js`. Only missing files are
+ * Run after the build-* tools. Only missing files are
  * downloaded; pass --force to re-download everything, --prune to delete
  * pictures of skills that no longer exist.
  */
@@ -18,6 +20,8 @@ const { SOURCE } = require("./repoe.js");
 const ROOT = path.join(__dirname, "..");
 const IMG = path.join(ROOT, "img");
 const data = require(path.join(ROOT, "script", "skill-data.js"));
+const uniques = require(path.join(ROOT, "script", "unique-data.js"));
+const items = require(path.join(ROOT, "script", "item-data.js"));
 const force = process.argv.includes("--force");
 
 const jobs = [
@@ -25,6 +29,11 @@ const jobs = [
     .filter((s) => s.icon)
     .map((s) => ({ art: s.icon, file: path.join(IMG, "skills", `${s.id}.webp`) })),
   ...Object.entries(data.weaponIcons).map(([type, art]) => ({ art, file: path.join(IMG, "weapons", `${type}.webp`) })),
+  ...Object.values(uniques.uniques)
+    .filter((u) => u.icon)
+    .map((u) => ({ art: u.icon, file: path.join(IMG, "uniques", `${u.id}.webp`) })),
+  ...Object.entries(items.icons).map(([id, art]) => ({ art, file: path.join(IMG, "items", `${id}.webp`) })),
+  ...items.runes.map((r) => ({ art: r.icon, file: path.join(IMG, "items", `${r.id}.webp`) })),
 ];
 
 async function download({ art, file }) {
@@ -50,7 +59,7 @@ async function main() {
 
   if (process.argv.includes("--prune")) {
     const wanted = new Set(jobs.map((j) => path.resolve(j.file)));
-    for (const dir of ["skills", "weapons"]) {
+    for (const dir of ["skills", "weapons", "uniques", "items"]) {
       const full = path.join(IMG, dir);
       if (!fs.existsSync(full)) continue;
       for (const name of fs.readdirSync(full)) {

@@ -462,3 +462,92 @@ test("vendor search: Spark wants spell levels first, a bow user gets no Spirit s
   const huntress = engine.createProfile({ classId: "huntress", primarySkill: "explosiveSpear", weapon: "spear" });
   assert.ok(engine.vendorRegex(huntress).included.some((s) => s.id === "sceptreSpiritHigh"));
 });
+
+// --- uniques, runes and other items -------------------------------------------
+const actProfile = (base, act) => ({ ...base, act });
+
+test("unique data: known slots, stat lines, pictures on disk", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const root = path.join(__dirname, "..");
+  const keys = new Set([...Object.keys(engine.equipmentRules.slots), ...Object.keys(engine.equipmentRules.weaponTypes)]);
+  const list = Object.values(engine.uniqueList);
+  assert.ok(list.length > 300, "uniques loaded");
+  for (const u of list) {
+    assert.ok(keys.has(u.key), `${u.name}: unknown slot ${u.key}`);
+    assert.ok(u.explicits.length, `${u.name}: no stats`);
+    for (const line of [...u.implicits, ...u.explicits]) assert.ok(!/<|\[\[|&#|&lt;/.test(line), `${u.name}: markup in "${line}"`);
+    const url = engine.uniqueIconUrl(u.id);
+    if (url) assert.ok(fs.existsSync(path.join(root, url)), `missing ${url}`);
+  }
+  assert.equal(engine.uniqueMeta.license, "CC BY-NC-SA 3.0");
+});
+
+test("judgeLine: good, drawback, neutral and special lines", () => {
+  const mark = (slot, text) => engine.judgeLine(sparkSorc, slot, text).mark;
+  assert.equal(mark("ring", "+(25-35)% to all Elemental Resistances"), "good");
+  assert.equal(mark("ring", "-(20-10)% to Fire Resistance"), "bad");
+  assert.equal(mark("ring", "(10-15)% reduced maximum Life"), "bad");
+  assert.equal(mark("belt", "Has 2 Charm Slots"), "plain");
+  assert.equal(mark("helmet", "Every 3 seconds, Consume a nearby Corpse to Recover 20% of maximum Life"), "special");
+});
+
+test("evaluateUnique: base rule, stats like a rare, level check", () => {
+  // Goldrim is an Evasion helmet: wrong base for an ES sorceress.
+  const gold = engine.evaluateUnique(sparkSorc, "goldrim");
+  assert.equal(gold.verdict, "sell");
+  assert.match(gold.reasons[0], /Wrong base/);
+  // ES + life helmet at level 10: wear it in act 1.
+  assert.equal(engine.evaluateUnique(actProfile(sparkSorc, 1), "theDevouringDiadem").verdict, "use");
+  // Evasion + all res: 2 good stats pass early, act 3 wants 3.
+  assert.equal(engine.evaluateUnique(actProfile(laRanger, 1), "goldrim").verdict, "use");
+  assert.equal(engine.evaluateUnique(actProfile(laRanger, 3), "goldrim").verdict, "sell");
+  // A good unique above the act's level waits in the stash.
+  const later = Object.keys(engine.uniqueList)
+    .map((id) => engine.evaluateUnique(actProfile(sparkSorc, 1), id))
+    .find((r) => r.verdict === "later");
+  assert.ok(later && later.level > 15, "some unique is kept for later");
+  // Quivers only for bows; off-hands not with a two-handed weapon.
+  const quiver = Object.values(engine.uniqueList).find((u) => u.key === "quiver");
+  assert.equal(engine.evaluateUnique(sparkSorc, quiver.id).verdict, "sell");
+  const focus = Object.values(engine.uniqueList).find((u) => u.key === "focus");
+  assert.equal(engine.evaluateUnique(laRanger, focus.id).verdict, "sell");
+});
+
+test("evaluateRune: sockets follow the weapon", () => {
+  assert.deepEqual(engine.runeSockets(sparkSorc), ["all", "armour", "caster"]);
+  assert.deepEqual(engine.runeSockets(laRanger), ["all", "armour", "martial"]);
+  const desert = engine.evaluateRune(sparkSorc, "desertRune");
+  assert.equal(desert.verdict, "use");
+  assert.deepEqual(desert.places.map((p) => p.socket).sort(), ["armour", "caster"]);
+  const iron = engine.evaluateRune(laRanger, "ironRune");
+  assert.ok(iron.places.some((p) => p.socket === "martial"));
+});
+
+test("item guide: bilingual advice, pictures for every item and rune", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const root = path.join(__dirname, "..");
+  const ids = new Set();
+  for (const c of engine.itemGuide.categories) {
+    assert.ok(c.name.en && c.name.es, `${c.id} name`);
+    assert.ok(engine.itemIconUrl(c.icon), `${c.id} icon`);
+    for (const item of c.items) {
+      assert.ok(!ids.has(item.id), `duplicate ${item.id}`);
+      ids.add(item.id);
+      assert.ok(engine.itemGuide.verdicts[item.verdict], `${item.id} verdict`);
+      assert.ok(item.advice.en && item.advice.es, `${item.id} advice`);
+      if (item.onlyFor) assert.ok(item.otherwise?.en && item.otherwise?.es, `${item.id} otherwise`);
+      assert.ok(fs.existsSync(path.join(root, engine.itemIconUrl(item.id))), `missing picture ${item.id}`);
+    }
+  }
+  for (const r of engine.itemData.runes) assert.ok(fs.existsSync(path.join(root, engine.itemIconUrl(r.id))), `missing picture ${r.id}`);
+});
+
+test("itemAdvice tailors weapon currency", () => {
+  assert.equal(engine.itemAdvice(laRanger, "blacksmithsWhetstone").verdict, "use");
+  assert.equal(engine.itemAdvice(sparkSorc, "blacksmithsWhetstone").verdict, "keep");
+  assert.equal(engine.itemAdvice(sparkSorc, "arcanistsEtcher").verdict, "use");
+  assert.equal(engine.itemAdvice(sparkSorc, "nope"), null);
+  assert.match(engine.itemAdvice(sparkSorc, "scrollOfWisdom", "es").advice, /Identifica/);
+});

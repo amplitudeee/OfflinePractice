@@ -5,14 +5,19 @@
   const generatedSkills = isNode ? require("./skill-data.js") : root.PoeSkillData;
   // Vendor-search fragments (tools/build-search.js); loads before this file too.
   const generatedSearch = isNode ? require("./search-data.js") : root.PoeSearchData;
-  const api = factory(generatedSkills, generatedSearch);
+  // Uniques (tools/build-uniques.js, from poe2wiki), item pictures and runes
+  // (tools/build-items.js) and the hand-written item advice (item-guide.js).
+  const generatedUniques = isNode ? require("./unique-data.js") : root.PoeUniqueData;
+  const generatedItems = isNode ? require("./item-data.js") : root.PoeItemData;
+  const itemGuide = isNode ? require("./item-guide.js") : root.PoeItemGuide;
+  const api = factory(generatedSkills, generatedSearch, generatedUniques, generatedItems, itemGuide);
 
   if (isNode) {
     module.exports = api;
   }
 
   root.PoeRecommendationEngine = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (generatedSkills, generatedSearch) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (generatedSkills, generatedSearch, generatedUniques, generatedItems, itemGuide) {
   "use strict";
 
   /*
@@ -1013,6 +1018,70 @@
     return late ? rarityRule.lateMinimum : rarityRule.minimum;
   }
 
+  // Checks that sell an item whatever its stats: a weapon type the main skill
+  // can't use, a sceptre with no free hand, an off-hand the weapon leaves no
+  // room for, or a base whose defence doesn't match the character's.
+  // → { ok, fit: preferred|offPreference|neutral, reasons }
+  function itemGates(profile, item, slot, lang = "en") {
+    const es = lang === "es";
+    const slotRule = equipmentRules.slots[slot];
+    const reasons = [];
+    let fit = "neutral";
+    // Quivers hold arrows; other off-hands need a free hand.
+    if (item.weaponType === "quiver" && profile.weapon !== "bow") {
+      reasons.push(es ? "Los carcajes solo sirven con arco." : "Quivers are only for bows.");
+      return { ok: false, fit, reasons };
+    }
+    if (slot === "offhand" && item.weaponType !== "quiver" && weaponHands[profile.weapon] === "two") {
+      const weapon = pick(weaponNames[profile.weapon], lang);
+      reasons.push(es ? `Tu ${weapon} usa las dos manos.` : `Your ${weapon} needs both hands.`);
+      return { ok: false, fit, reasons };
+    }
+    // A sceptre for a non-minion build goes in the free hand for its Spirit;
+    // a two-handed main weapon leaves no hand free.
+    const sceptre = item.weaponType === "sceptre" ? sceptreUse(profile) : null;
+    if (item.weaponType === "sceptre" && sceptre !== "main") {
+      if (!sceptre) {
+        const weapon = pick(weaponNames[profile.weapon], lang);
+        reasons.push(
+          es ? `Tu ${weapon} usa las dos manos: no puedes llevar un cetro.` : `Your ${weapon} needs both hands, so you can't hold a sceptre.`,
+        );
+        return { ok: false, fit, reasons };
+      }
+      reasons.push(
+        es ? "Llévalo en la otra mano por su espíritu (más bonificaciones activas)." : "Hold it in your other hand for its Spirit (more buffs active).",
+      );
+    }
+    // A weapon the primary skill can't (or shouldn't) use is never an upgrade.
+    else if (item.weaponType && slot === "weapon") {
+      const primary = profile.skills.find((s) => s.role === "primary");
+      const option = getWeaponOptions(primary?.id).find((o) => o.type === item.weaponType);
+      if (option && (!option.allowed || option.fit === "other")) {
+        reasons.push(
+          es ? "Este tipo de arma no sirve para tu habilidad principal." : "This weapon type doesn't suit your main skill.",
+        );
+        return { ok: false, fit, reasons };
+      }
+    }
+
+    // The base must match: every defence on it has to be one the character
+    // uses. ES-only → ES bases only; Armour/Evasion → Armour, Evasion or both.
+    if (slotRule.baseDefence && item.baseDefences?.length) {
+      if (!item.baseDefences.every((d) => profile.defences.includes(d))) {
+        const names = (list) => list.map((d) => pick(defenceNames[d], lang)).join(" / ");
+        fit = "offPreference";
+        reasons.push(
+          es
+            ? `Base equivocada: tiene ${names(item.baseDefences)} y tú usas ${names(profile.defences)}.`
+            : `Wrong base: it has ${names(item.baseDefences)}, you use ${names(profile.defences)}.`,
+        );
+        return { ok: false, fit, reasons };
+      }
+      fit = "preferred";
+    }
+    return { ok: true, fit, reasons };
+  }
+
   // Quick evaluation of one item. The player only taps: slot / weapon type,
   // rarity, base defence type (armour pieces) and which modifiers are present.
   // A base whose defence doesn't match the character's is always sold; a
@@ -1040,49 +1109,10 @@
       return out;
     }
 
-    // A sceptre for a non-minion build goes in the free hand for its Spirit;
-    // a two-handed main weapon leaves no hand free.
-    const sceptre = item.weaponType === "sceptre" ? sceptreUse(profile) : null;
-    if (item.weaponType === "sceptre" && sceptre !== "main") {
-      if (!sceptre) {
-        const weapon = pick(weaponNames[profile.weapon], lang);
-        out.reasons.push(
-          es ? `Tu ${weapon} usa las dos manos: no puedes llevar un cetro.` : `Your ${weapon} needs both hands, so you can't hold a sceptre.`,
-        );
-        return out;
-      }
-      out.reasons.push(
-        es ? "Llévalo en la otra mano por su espíritu (más bonificaciones activas)." : "Hold it in your other hand for its Spirit (more buffs active).",
-      );
-    }
-    // A weapon the primary skill can't (or shouldn't) use is never an upgrade.
-    else if (item.weaponType && slot === "weapon") {
-      const primary = profile.skills.find((s) => s.role === "primary");
-      const option = getWeaponOptions(primary?.id).find((o) => o.type === item.weaponType);
-      if (option && (!option.allowed || option.fit === "other")) {
-        out.verdict = "sell";
-        out.reasons.push(
-          es ? "Este tipo de arma no sirve para tu habilidad principal." : "This weapon type doesn't suit your main skill.",
-        );
-        return out;
-      }
-    }
-
-    // The base must match: every defence on it has to be one the character
-    // uses. ES-only → ES bases only; Armour/Evasion → Armour, Evasion or both.
-    if (slotRule.baseDefence && item.baseDefences?.length) {
-      if (!item.baseDefences.every((d) => profile.defences.includes(d))) {
-        const names = (list) => list.map((d) => pick(defenceNames[d], lang)).join(" / ");
-        out.fit = "offPreference";
-        out.reasons.push(
-          es
-            ? `Base equivocada: tiene ${names(item.baseDefences)} y tú usas ${names(profile.defences)}.`
-            : `Wrong base: it has ${names(item.baseDefences)}, you use ${names(profile.defences)}.`,
-        );
-        return out;
-      }
-      out.fit = "preferred";
-    }
+    const gate = itemGates(profile, item, slot, lang);
+    out.fit = gate.fit;
+    out.reasons.push(...gate.reasons);
+    if (!gate.ok) return out;
 
     let exceptional = false;
     for (const id of item.modifiers) {
@@ -1131,6 +1161,180 @@
     return out.sort((a, b) => Number(b.exceptional) - Number(a.exceptional));
   }
 
+  // ---------------------------------------------------------------------------
+  // Uniques, runes and other items
+  // ---------------------------------------------------------------------------
+  const uniqueList = generatedUniques?.uniques || {};
+  const uniqueMeta = generatedUniques?.meta || {};
+  const itemData = generatedItems || { icons: {}, runes: [] };
+  const guide = itemGuide || { verdicts: {}, categories: [] };
+  const uniqueIconUrl = (id) => (uniqueList[id]?.icon ? `img/uniques/${id}.webp` : null);
+  const itemIconUrl = (id) => (itemData.icons[id] || itemData.runes.some((r) => r.id === id) ? `img/items/${id}.webp` : null);
+
+  // A stat line as text → the template our modifier sources use:
+  // "+(30-50) to Evasion Rating" → "+# to evasion rating".
+  const statTemplate = (line) =>
+    line
+      .replace(/\(-?[\d.]+-(-?[\d.]+)\)/g, "#")
+      .replace(/\(-?[\d.]+\)/g, "#")
+      .replace(/\d+(\.\d+)?/g, "#")
+      .trim()
+      .toLowerCase();
+  let templateIndex = null;
+  function modifierForTemplate(template) {
+    if (!templateIndex) {
+      templateIndex = new Map();
+      for (const [id, mod] of Object.entries(modifierData))
+        for (const src of mod.sources) if (!templateIndex.has(src.toLowerCase())) templateIndex.set(src.toLowerCase(), id);
+    }
+    return templateIndex.get(template) || null;
+  }
+  // Lines that are neither good nor bad for anyone.
+  const NEUTRAL_LINES = [/^has # charm slots?$/, /^has # augment sockets?/, /light radius$/];
+
+  // One stat line, judged for this character on this slot.
+  // → { text, id, tier, mark: good|ok|bad|special|plain, reason }
+  //   good: counts as an important stat · ok: mapped, helps a little
+  //   bad: a drawback on a stat you want · special: a unique effect to read
+  function judgeLine(profile, slot, text, lang = "en") {
+    const template = statTemplate(text);
+    const slotRule = equipmentRules.slots[slot];
+    const line = { text, id: null, tier: null, mark: "plain", reason: "" };
+    if (NEUTRAL_LINES.some((re) => re.test(template))) return line;
+
+    // "-#% to fire resistance" / "#% reduced maximum life": the same stat, but bad.
+    const flipped = template.startsWith("-#")
+      ? `+${template.slice(1)}`
+      : template.includes(" reduced ")
+        ? template.replace(" reduced ", " increased ")
+        : null;
+    const id = modifierForTemplate(template) || (flipped && modifierForTemplate(flipped));
+    if (!id) {
+      // Pure numbers ("+50 to Accuracy Rating" on a weapon) we don't track are plain.
+      if (!/[a-z]{4,}/.test(template.replace(/#/g, ""))) return line;
+      return { ...line, mark: "special" };
+    }
+    const rel = getModifierRelevance(profile, id, lang);
+    const counts = Boolean(slotRule?.counts.includes(modifierData[id].kind)) && rank(rel.tier) >= rank("high");
+    const exceptional = rel.tier === "exceptional" || Boolean(slotRule?.slotExceptions.includes(id));
+    const isBad = !modifierForTemplate(template);
+    const mark = isBad
+      ? rank(rel.tier) >= rank("useful") ? "bad" : "plain"
+      : exceptional || counts ? "good" : rank(rel.tier) >= rank("useful") ? "ok" : "plain";
+    return { ...line, id, tier: rel.tier, mark, reason: rel.reason, counts: counts && !isBad, exceptional: exceptional && !isBad };
+  }
+
+  // Uniques that drop on one slot or weapon type, by name. → [{ id, name, level }]
+  function uniquesFor(key) {
+    return Object.values(uniqueList)
+      .filter((u) => u.key === key)
+      .map(({ id, name, level }) => ({ id, name, level }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  // The highest monster level of the character's act: anything up to it can be
+  // worn during the act; above it, the item waits in the stash.
+  const actLevel = (act) => acts.find((a) => a.act === act)?.areaLevel || acts[acts.length - 1]?.areaLevel || 65;
+
+  // Is this unique worth wearing? Judged like a rare of the same slot (same
+  // base and weapon rules, same act-scaled number of important stats), with
+  // drawbacks on wanted stats counting against it, then a level check.
+  // → { verdict: use|later|sell, reasons, lines, importantCount, needed, level }
+  function evaluateUnique(profile, uniqueId, lang = "en") {
+    const es = lang === "es";
+    const unique = uniqueList[uniqueId];
+    if (!unique) return null;
+    const weaponType = equipmentRules.weaponTypes[unique.key] ? unique.key : undefined;
+    const slot = weaponType ? equipmentRules.weaponTypes[weaponType] : unique.key;
+    const lines = [...unique.implicits, ...unique.explicits].map((text) => judgeLine(profile, slot, text, lang));
+    const out = { verdict: "sell", reasons: [], lines, importantCount: 0, needed: null, level: unique.level };
+
+    const gate = itemGates(profile, { weaponType, baseDefences: unique.defences }, slot, lang);
+    out.reasons.push(...gate.reasons);
+    if (!gate.ok) return out;
+
+    const good = new Set(lines.filter((l) => l.counts).map((l) => l.id));
+    const bad = lines.filter((l) => l.mark === "bad").length;
+    const exceptional = lines.some((l) => l.exceptional);
+    out.importantCount = Math.max(0, good.size - bad);
+    out.needed = requiredStats(profile, weaponType || slot, "rare");
+    if (!exceptional && out.importantCount < out.needed) {
+      out.reasons.push(
+        es
+          ? `Necesita ${out.needed} estadística(s) importante(s); tiene ${out.importantCount}.`
+          : `Needs ${out.needed} important stat(s); has ${out.importantCount}.`,
+      );
+      if (lines.some((l) => l.mark === "special"))
+        out.reasons.push(
+          es
+            ? "Lee sus efectos especiales (✦): si uno ayuda claramente a tu habilidad, pruébalo igualmente."
+            : "Read its special effects (✦): if one clearly helps your skill, try it anyway.",
+        );
+      return out;
+    }
+
+    const now = profile.level || actLevel(profile.act || 1);
+    if (unique.level > now) {
+      const act = acts.find((a) => a.areaLevel >= unique.level)?.act;
+      out.verdict = "later";
+      out.reasons.push(
+        es
+          ? `Necesita nivel ${unique.level}: guárdalo en el alijo${act ? ` hasta el acto ${act}` : ""}.`
+          : `Needs level ${unique.level}: keep it in your stash${act ? ` until act ${act}` : ""}.`,
+      );
+    } else {
+      out.verdict = "use";
+      out.reasons.push(
+        es ? `Pruébatelo (nivel ${unique.level}) y compáralo con lo que llevas.` : `Try it on (level ${unique.level}) and compare it with what you wear.`,
+      );
+    }
+    return out;
+  }
+
+  // Runes: where can this character socket one, and what does it give there?
+  // Armour always; weapons by kind (martial or wand/staff). Sceptres, foci
+  // and the rest have no rune effects for the campaign.
+  const CASTER_WEAPONS = ["wand", "staff"];
+  const isCaster = (profile) => ["wand", "staff", "sceptre"].includes(profile.weapon);
+  function runeSockets(profile) {
+    const sockets = ["all", "armour"];
+    if (CASTER_WEAPONS.includes(profile.weapon)) sockets.push("caster");
+    else if (profile.weapon && profile.weapon !== "sceptre") sockets.push("martial");
+    return sockets;
+  }
+
+  // → { verdict: use|sell, places: [{ socket, lines: [judged line] }] }
+  // The best place comes first.
+  function evaluateRune(profile, runeId, lang = "en") {
+    const rune = itemData.runes.find((r) => r.id === runeId);
+    if (!rune) return null;
+    const slotFor = { all: "chest", armour: "chest", martial: "weapon", caster: "weapon" };
+    const places = runeSockets(profile)
+      .filter((socket) => rune.effects[socket])
+      .map((socket) => ({
+        socket,
+        lines: rune.effects[socket].map((text) => judgeLine(profile, slotFor[socket], text, lang)),
+      }));
+    const score = (p) => Math.max(-1, ...p.lines.map((l) => (l.id ? rank(l.tier) : -1)));
+    places.sort((a, b) => score(b) - score(a));
+    const useful = places.some((p) => score(p) >= rank("useful"));
+    return { verdict: useful ? "use" : "sell", places };
+  }
+
+  // Hand-written advice for currency, gems, jewels… (item-guide.js),
+  // tailored when the item only helps some weapons.
+  // → { verdict, label, advice } or null
+  function itemAdvice(profile, itemId, lang = "en") {
+    for (const category of guide.categories) {
+      const item = category.items.find((i) => i.id === itemId);
+      if (!item) continue;
+      const fits = !item.onlyFor || (item.onlyFor === "caster") === isCaster(profile);
+      const verdict = fits ? item.verdict : "keep";
+      return { verdict, label: pick(guide.verdicts[verdict], lang), advice: pick(fits ? item.advice : item.otherwise, lang) };
+    }
+    return null;
+  }
+
   return {
     meta,
     TIERS,
@@ -1160,5 +1364,17 @@
     vendorRegex,
     weaponHands,
     getItemStats,
+    uniqueList,
+    uniqueMeta,
+    uniquesFor,
+    uniqueIconUrl,
+    itemIconUrl,
+    itemGuide: guide,
+    itemData,
+    judgeLine,
+    evaluateUnique,
+    evaluateRune,
+    runeSockets,
+    itemAdvice,
   };
 });
