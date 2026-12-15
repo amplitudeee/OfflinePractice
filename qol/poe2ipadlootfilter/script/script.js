@@ -74,12 +74,12 @@ const lootData = [
     es: [
       "Equipo Mágico Para Ti",
       "Arma de tu tipo, armadura con tu defensa, anillo, amuleto o cinturón.",
-      "Revísalo en «Encontré un objeto». Conserva mejoras y vende lo demás.",
+      "Revísalo en el paso 2 de la visita al pueblo. Conserva mejoras y vende lo demás.",
     ],
     en: [
       "Magic Gear For You",
       "Your weapon type, armour with your defence, or a ring, amulet or belt.",
-      "Check it in Found an item. Keep upgrades, sell the rest.",
+      "Check it in step 2 of your town visit. Keep upgrades, sell the rest.",
     ],
   },
   {
@@ -90,12 +90,12 @@ const lootData = [
     es: [
       "Equipo Raro Para Ti",
       "Arma de tu tipo o armadura con tu defensa.",
-      "Comprueba si es una mejora en «Encontré un objeto». Si no la necesitas, véndela.",
+      "Comprueba si es una mejora en el paso 2 de la visita al pueblo. Si no la necesitas, véndela.",
     ],
     en: [
       "Rare Gear For You",
       "Your weapon type or armour with your defence.",
-      "Check if it's an upgrade in Found an item. Sell it if not.",
+      "Check if it's an upgrade in step 2 of your town visit. Sell it if not.",
     ],
   },
   {
@@ -251,7 +251,7 @@ function currentFilter() {
   const p = activeProfile();
   return p ? { options: CharEngine.filterOptions(p), name: p.name || className(p.classId) } : null;
 }
-// Shared by the Filter colours tab and the setup wizard's filter step.
+// Shared by the Loot filter tab and the setup wizard's filter step.
 function downloadFilter(f = currentFilter()) {
   if (!f) return;
   const text = CharEngine.buildLootFilter(f.options, f.name);
