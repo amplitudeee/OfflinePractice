@@ -1805,3 +1805,61 @@ button:focus-visible {
   outline: 2px solid #eab308;
   outline-offset: 3px;
 }
+/* Recommended equipment (setup wizard): one box per hand. */
+.loadout {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid #343b47;
+  border-radius: 12px;
+  background: #151821;
+}
+
+.loadout h3 {
+  margin: 0 0 10px;
+}
+
+.loadout-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 8px;
+}
+
+.loadout-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid #2c323d;
+  border-radius: 10px;
+  min-height: 56px;
+}
+
+.loadout-slot small {
+  display: block;
+  color: var(--muted);
+}
+
+.loadout-slot strong {
+  overflow-wrap: anywhere;
+}
+
+.loadout-icon {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  flex: none;
+}
+
+.loadout .note {
+  margin: 8px 0 0;
+}
+
+/* Level looks unusual for the act: a warning, never a block. */
+.level-warn {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-left: 3px solid #e0884a;
+  background: #2a1d12;
+  border-radius: 6px;
+  color: #f5d0b0;
+}

@@ -597,3 +597,37 @@ test("loot filter: armour rules match the character's defences exactly", () => {
   assert.match(text, /BaseArmour 0\n {4}BaseEvasion 0\n {4}BaseEnergyShield > 0/);
   assert.doesNotMatch(text, /BaseArmour > 0/);
 });
+
+test("recommended equipment follows the game's hand rules", () => {
+  const mk = (classId, skill, weapon, defences) => ({ ...engine.createProfile({ classId, primarySkill: skill, weapon }), ...(defences ? { defences } : {}) });
+  const l = (...a) => engine.recommendedLoadout(mk(...a));
+  assert.equal(l("sorceress", "spark", "wand").offhand, "sceptre");
+  assert.equal(l("sorceress", "spark", "wand").alternative, "focus");
+  assert.equal(l("ranger", "lightningArrow", "bow").offhand, "quiver");
+  const mace = l("warrior", "rollingSlam", "mace", ["armour"]);
+  assert.deepEqual([mace.offhand, mace.shield, mace.twoHandedToo], ["shield", "towerShield", true]);
+  assert.equal(l("warrior", "rollingSlam", "mace", ["armour", "evasion"]).shield, "targe");
+  assert.equal(l("warrior", "rollingSlam", "mace", ["evasion"]).shield, "buckler");
+  assert.equal(l("warrior", "rollingSlam", "mace", ["armour", "energyShield"]).shield, "crestShield");
+  assert.equal(engine.recommendedLoadout({ ...mk("sorceress", "spark", "wand"), weapon: null }), null);
+  // Every two-handed weapon except the bow has no off-hand; every one-handed one has one.
+  const p = mk("warrior", "rollingSlam", "mace");
+  for (const [weapon, hands] of Object.entries(engine.weaponHands)) {
+    const r = engine.recommendedLoadout({ ...p, weapon });
+    if (weapon === "bow") assert.equal(r.offhand, "quiver");
+    else if (hands === "two") assert.equal(r.offhand, null, weapon);
+    else assert.ok(r.offhand, weapon);
+    if (r.offhand) assert.ok(engine.equipmentRules.weaponTypes[r.offhand] === "offhand" || r.offhand === "sceptre", weapon);
+  }
+});
+
+test("level warnings use each act's zone levels and never fire inside the safe band", () => {
+  for (const a of engine.acts) assert.ok(a.zoneMin >= 1 && a.zoneMax >= a.zoneMin, `act ${a.act} has a zone range`);
+  assert.equal(engine.levelCheck(null, 1), null);
+  assert.equal(engine.levelCheck(10, 1), null);
+  assert.equal(engine.levelCheck(30, 1).kind, "high");
+  assert.equal(engine.levelCheck(5, 3).kind, "low");
+  for (const a of engine.acts) {
+    for (const level of [a.zoneMin, a.zoneMax, Math.round((a.zoneMin + a.zoneMax) / 2)]) assert.equal(engine.levelCheck(level, a.act), null, `act ${a.act} level ${level}`);
+  }
+});

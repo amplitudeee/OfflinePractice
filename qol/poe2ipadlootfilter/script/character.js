@@ -61,6 +61,24 @@ const charI18n = {
     actHelp: "Pick the act, or the town you return to.",
     act: (n) => `Act ${n}`,
     level: "Character level (optional)",
+    levelWarn: {
+      low: (lvl, act, min, max) => `Level ${lvl} is low for act ${act}: its zones are level ${min}–${max}. Monsters will hit hard and you'll get less experience. Going back a zone or two for a few levels helps. You can still continue.`,
+      high: (lvl, act, min, max) => `Level ${lvl} is high for act ${act}: its zones are level ${min}–${max}. You'll get less experience here. Check the act is right. You can still continue.`,
+    },
+    loadoutTitle: "Recommended equipment",
+    mainHand: "Main hand",
+    offHand: "Off-hand",
+    noOffhand: "None: it needs both hands",
+    loadoutWhy: {
+      bow: () => "Bows take a quiver in the other hand: it adds damage or other bonuses to your arrows.",
+      twoHanded: (main) => `A ${main} needs both hands, so there's no off-hand. All your damage comes from the weapon.`,
+      wand: () => "The wand casts your spells. A sceptre in the other hand gives Spirit, which powers buffs and minions.",
+      sceptre: (main, off) => `The sceptre gives Spirit for your minions and buffs. Hold a ${off} in the other hand for defence.`,
+      shieldSkill: (main, off, skill) => `${skill} needs a shield in your other hand. A ${off} matches your defence.`,
+      martial: (main, off) => `A one-handed ${main} leaves a hand free for a shield: more defence, and you can block. A ${off} matches your defence.`,
+    },
+    loadoutAlt: (alt) => `Or a ${alt}: more energy shield and spell stats instead of Spirit.`,
+    loadoutTwoHanded: (main) => `Or a two-handed ${main} for bigger hits, with no off-hand.`,
     summaryTitle: "Your build",
     defence: "Your defence",
     defenceHelp: (cls, d) => `${cls} usually wears ${d}. Change it any time.`,
@@ -126,6 +144,24 @@ const charI18n = {
     actHelp: "Elige el acto o el pueblo al que vuelves.",
     act: (n) => `Acto ${n}`,
     level: "Nivel del personaje (opcional)",
+    levelWarn: {
+      low: (lvl, act, min, max) => `El nivel ${lvl} es bajo para el acto ${act}: sus zonas son de nivel ${min}–${max}. Los monstruos pegarán fuerte y ganarás menos experiencia. Volver una o dos zonas para subir unos niveles ayuda. Puedes continuar igualmente.`,
+      high: (lvl, act, min, max) => `El nivel ${lvl} es alto para el acto ${act}: sus zonas son de nivel ${min}–${max}. Aquí ganarás menos experiencia. Comprueba que el acto es correcto. Puedes continuar igualmente.`,
+    },
+    loadoutTitle: "Equipo recomendado",
+    mainHand: "Mano principal",
+    offHand: "Mano secundaria",
+    noOffhand: "Nada: usa las dos manos",
+    loadoutWhy: {
+      bow: () => "Los arcos llevan un carcaj en la otra mano: añade daño u otras bonificaciones a tus flechas.",
+      twoHanded: (main) => `Un arma así (${main}) usa las dos manos, así que no hay mano secundaria. Todo tu daño sale del arma.`,
+      wand: () => "La varita lanza tus hechizos. Un cetro en la otra mano da Espíritu, que alimenta mejoras y esbirros.",
+      sceptre: (main, off) => `El cetro da Espíritu para tus esbirros y mejoras. En la otra mano, para defenderte: ${off}.`,
+      shieldSkill: (main, off, skill) => `${skill} necesita un escudo en la otra mano. El que encaja con tu defensa: ${off}.`,
+      martial: (main, off) => `Un arma de una mano (${main}) deja libre la otra para un escudo: más defensa y puedes bloquear. El que encaja con tu defensa: ${off}.`,
+    },
+    loadoutAlt: (alt) => `O un ${alt}: más escudo de energía y estadísticas de hechizo en lugar de Espíritu.`,
+    loadoutTwoHanded: (main) => `O un arma a dos manos (${main}) para golpes más fuertes, sin mano secundaria.`,
     summaryTitle: "Tu build",
     defence: "Tu defensa",
     defenceHelp: (cls, d) => `${cls} suele usar ${d}. Puedes cambiarlo cuando quieras.`,
@@ -237,6 +273,31 @@ function draftProfile() {
   };
 }
 
+// "Main hand / Off-hand" box with the reason, for the weapon step and summary.
+function loadoutBox(profile) {
+  const t = ct();
+  const l = CharEngine.recommendedLoadout(profile);
+  if (!l) return "";
+  const main = weaponName(l.main);
+  const offName = l.shield ? tr(CharEngine.shieldNames[l.shield]) : l.offhand ? weaponName(l.offhand) : "";
+  const offIcon = l.offhand ? icon(CharEngine.weaponIconUrl(l.offhand), "loadout-icon") : "";
+  const skill = skillName(profile.skills.find((s) => s.role === "primary")?.id);
+  const notes = [t.loadoutWhy[l.reason](main.toLowerCase(), offName, skill)];
+  if (l.alternative) notes.push(t.loadoutAlt(weaponName(l.alternative).toLowerCase()));
+  if (l.twoHandedToo) notes.push(t.loadoutTwoHanded(main.toLowerCase()));
+  return `<section class="loadout" aria-label="${t.loadoutTitle}"><h3>${t.loadoutTitle}</h3>
+    <div class="loadout-slots">
+      <div class="loadout-slot">${icon(CharEngine.weaponIconUrl(l.main), "loadout-icon")}<span><small>${t.mainHand}</small> <strong>${main}</strong></span></div>
+      <div class="loadout-slot">${offIcon}<span><small>${t.offHand}</small> <strong>${l.offhand ? offName : t.noOffhand}</strong></span></div>
+    </div>${notes.map((n) => `<p class="note">${escapeHtml(n)}</p>`).join("")}</section>`;
+}
+
+// Warning when the level looks unusual for the act (never blocks).
+function levelWarning(level, act) {
+  const w = CharEngine.levelCheck(level, act);
+  return w ? `<p class="level-warn" role="status">⚠ ${ct().levelWarn[w.kind](level, act, w.min, w.max)}</p>` : "";
+}
+
 function renderClassStep() {
   const t = ct();
   const d = wizard.draft;
@@ -319,7 +380,8 @@ function renderWeaponStep() {
   return `<h2>${t.weaponTitle}</h2>
     <p class="note">${required.length ? t.needs(skill, required.map(weaponName).join(" / ")) : t.weaponHelp(skill)}</p>
     <div class="card-grid">${main.map((o) => weaponCard(o, skill)).join("")}</div>
-    ${others.length ? `<details class="other-weapons" ${otherOpen}><summary>${t.otherWeapons} (${others.length})</summary><div class="card-grid">${others.map((o) => weaponCard(o, skill)).join("")}</div></details>` : ""}`;
+    ${others.length ? `<details class="other-weapons" ${otherOpen}><summary>${t.otherWeapons} (${others.length})</summary><div class="card-grid">${others.map((o) => weaponCard(o, skill)).join("")}</div></details>` : ""}
+    ${wizard.draft.weapon ? loadoutBox(draftProfile()) : ""}`;
 }
 
 function actButtons(current) {
@@ -336,7 +398,8 @@ function renderActStep() {
   const d = wizard.draft;
   return `<h2>${t.actTitle}</h2><p class="note">${t.actHelp}</p>
     <div class="card-grid acts">${actButtons(d.act)}</div>
-    <label class="field narrow">${t.level}<input id="charLevel" type="number" inputmode="numeric" min="1" max="100" value="${d.level ?? ""}"></label>`;
+    <label class="field narrow">${t.level}<input id="charLevel" type="number" inputmode="numeric" min="1" max="100" value="${d.level ?? ""}"></label>
+    <div id="levelWarn">${levelWarning(d.level, d.act)}</div>`;
 }
 
 function defencePicker(current, classId) {
@@ -373,7 +436,7 @@ function buildHeader(profile) {
 
 function renderSummaryStep() {
   const p = draftProfile();
-  return `${buildHeader(p)}${defencePicker(p.defences, p.classId)}${renderSummary(p)}`;
+  return `${buildHeader(p)}${levelWarning(p.level, p.act)}${loadoutBox(p)}${defencePicker(p.defences, p.classId)}${renderSummary(p)}`;
 }
 
 function renderWizard() {
@@ -560,6 +623,7 @@ function onCharacterInput(event) {
   } else if (el.id === "charLevel" && wizard) {
     const n = Number.parseInt(el.value, 10);
     wizard.draft.level = Number.isFinite(n) && n > 0 ? Math.min(n, 100) : null;
+    $("levelWarn").innerHTML = levelWarning(wizard.draft.level, wizard.draft.act); // keeps the keyboard up
   }
 }
 

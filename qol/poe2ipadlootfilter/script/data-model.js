@@ -1307,6 +1307,67 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Recommended equipment: what goes in each hand
+  // ---------------------------------------------------------------------------
+  // Game rules used (skill-data.js weaponHands and the item classes): a
+  // two-handed weapon leaves no off-hand, except a bow, which takes a quiver;
+  // a one-handed weapon leaves the other hand free for a shield, focus or a
+  // Spirit sceptre. Maces, swords and axes come both ways.
+  // The shield type that carries a set of defences (bases in the game data:
+  // Tower Shield = Armour, Buckler = Evasion, Targe = Armour/Evasion,
+  // Crest Shield = Armour/Energy Shield).
+  function shieldKind(defences) {
+    const has = (d) => defences.includes(d);
+    if (has("armour") && has("evasion")) return "targe";
+    if (has("armour") && has("energyShield")) return "crestShield";
+    if (has("armour")) return "towerShield";
+    if (has("evasion")) return "buckler";
+    return "crestShield"; // Energy Shield only: the shield with the most of it
+  }
+  const shieldNames = {
+    towerShield: { en: "Tower Shield", es: "Escudo torre" },
+    buckler: { en: "Buckler", es: "Rodela" },
+    targe: { en: "Targe", es: "Tarja" },
+    crestShield: { en: "Crest Shield", es: "Escudo de blasón" },
+  };
+
+  // → { main, offhand: "quiver"|"sceptre"|"focus"|"shield"|null, shield,
+  //     alternative, twoHandedToo, reason: "bow"|"twoHanded"|"wand"|"sceptre"|"shieldSkill"|"martial" }
+  // or null before a weapon is picked.
+  function recommendedLoadout(profile) {
+    const main = profile.weapon;
+    if (!main || equipmentRules.weaponTypes[main] !== "weapon") return null;
+    const hands = weaponHands[main];
+    const defences = profile.defences?.length ? profile.defences : ["armour"];
+    const primary = profile.skills?.find((s) => s.role === "primary")?.id;
+    const needsShield = (skillData[primary]?.weapons?.required || []).includes("shield");
+    const base = { main, offhand: null, shield: null, alternative: null, twoHandedToo: false };
+    if (main === "bow") return { ...base, offhand: "quiver", reason: "bow" };
+    if (hands === "two") return { ...base, reason: "twoHanded" };
+    if (needsShield) return { ...base, offhand: "shield", shield: shieldKind(defences), reason: "shieldSkill" };
+    if (main === "wand") return { ...base, offhand: "sceptre", alternative: "focus", reason: "wand" };
+    if (main === "sceptre") {
+      const focus = defences.length === 1 && defences[0] === "energyShield";
+      return { ...base, offhand: focus ? "focus" : "shield", shield: focus ? null : shieldKind(defences), reason: "sceptre" };
+    }
+    return { ...base, offhand: "shield", shield: shieldKind(defences), twoHandedToo: hands === "either", reason: "martial" };
+  }
+
+  // Is this level unusual for the act? The game reduces experience once the
+  // area level is more than 3 + floor(level / 16) away from the character's
+  // level (community-documented formula), so a level that far outside the
+  // act's zone range (zoneMin–zoneMax, from the game data) gets a warning.
+  // Never blocks anything. → null | { kind: "low"|"high", min, max }
+  function levelCheck(level, act) {
+    const a = acts.find((x) => x.act === act);
+    if (!level || !a || a.zoneMin == null) return null;
+    const band = 3 + Math.floor(level / 16);
+    if (level < a.zoneMin - band) return { kind: "low", min: a.zoneMin, max: a.zoneMax };
+    if (level > a.zoneMax + band) return { kind: "high", min: a.zoneMin, max: a.zoneMax };
+    return null;
+  }
+
+  // ---------------------------------------------------------------------------
   // Campaign loot filter, built for one character
   // ---------------------------------------------------------------------------
   // Based on the hand-made Duelist & Sorceress filter (qol/d-s-campaign.filter):
@@ -1324,15 +1385,14 @@
     dagger: ["Daggers"], claw: ["Claws"], flail: ["Flails"], talisman: ["Talismans"],
   };
   const FILTER_ARMOUR_CLASSES = ["Body Armours", "Boots", "Gloves", "Helmets"];
-  // The shield that carries the character's defences (an Energy Shield-only
-  // character holds a focus instead).
+  // The shield that carries the character's defences (same as shieldKind).
   function shieldClassFor(defences) {
     const has = (d) => defences.includes(d);
     if (has("armour") && has("evasion")) return "Targes";
     if (has("armour") && has("energyShield")) return "Crest Shields";
     if (has("armour")) return "Tower Shields";
     if (has("evasion")) return "Bucklers";
-    return "Foci";
+    return "Crest Shields";
   }
 
   // What the filter needs from a character: { weapon, defences, spiritSceptre }.
@@ -1544,6 +1604,9 @@
     evaluateUnique,
     evaluateRune,
     runeSockets,
+    recommendedLoadout,
+    shieldNames,
+    levelCheck,
     FILTER_VERSION,
     filterOptions,
     filterWeaponClasses,

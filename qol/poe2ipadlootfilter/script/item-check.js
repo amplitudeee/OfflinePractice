@@ -283,9 +283,12 @@ function typeButtons(p) {
   const types = CharEngine.equipmentRules.weaponTypes;
   if (checkItem.slot === "offhand") {
     // A Spirit sceptre is held in the off-hand too, so offer it here as well.
-    const list = Object.keys(types).filter((x) => types[x] === "offhand");
-    const spirit = CharEngine.sceptreUse(p) === "spirit" ? typeCard("sceptre", "spirit", p) : "";
-    return `<h3>${t.offhandTitle}</h3><div class="card-grid">${spirit}${list.map((x) => typeCard(x, "", p)).join("")}</div>`;
+    // The recommended off-hand (recommendedLoadout) comes first, marked Best.
+    const rec = CharEngine.recommendedLoadout(p)?.offhand;
+    const list = Object.keys(types).filter((x) => types[x] === "offhand").map((x) => [x, x === rec ? "best" : ""]);
+    if (CharEngine.sceptreUse(p) === "spirit") list.unshift(["sceptre", rec === "sceptre" ? "best" : "spirit"]);
+    list.sort((a, b) => (b[1] === "best") - (a[1] === "best"));
+    return `<h3>${t.offhandTitle}</h3><div class="card-grid">${list.map(([x, fit]) => typeCard(x, fit, p)).join("")}</div>`;
   }
   // Main-hand: the player's weapon and the ones that suit their skill first;
   // the rest behind a button (they are always "sell", but the player may still
