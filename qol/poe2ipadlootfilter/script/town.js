@@ -123,9 +123,10 @@ function renderTown() {
     ${townDone ? `<p class="town-done" role="status">${t.doneMessage}</p>` : ""}
     <ol class="town-chips">${chips}</ol>
     <article class="town-step current"><p class="progress">${t.stepOf(townStep + 1, TOWN_STEPS.length)}</p><h2>${title}</h2><p>${text}</p>${extra}</article>
-    ${townNav()}
+    ${id === "evaluate" ? "" : townNav()}
     ${p ? `<p class="hint">${t.newAct}</p>` : ""}</div>`;
-  // Under the item check (step 2): the same Back / Next, so nobody scrolls up.
+  // Step 2 (check your items): Back / Next only under the item check, so
+  // there is a single pair on screen and nobody scrolls up for it.
   const footer = $("townFooter");
   if (footer) footer.innerHTML = id === "evaluate" ? `<div class="guide-panel town-footer">${townNav()}</div>` : "";
 }
