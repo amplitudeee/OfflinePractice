@@ -1985,3 +1985,114 @@ button:focus-visible {
     flex-basis: 96px;
   }
 }
+
+/* Character status bar (replaces the old character card): one compact row,
+   details on demand. Narrow screens put the buttons on their own row. */
+.status-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 8px 12px;
+  border: 1px solid #343b47;
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.status-icon {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.status-text p {
+  margin: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.status-who span,
+.status-label {
+  color: var(--muted);
+}
+
+.status-gear {
+  font-size: 0.9rem;
+}
+
+.status-weapons {
+  font-weight: 700;
+}
+
+.status-where {
+  margin-left: 8px;
+  white-space: nowrap;
+  color: #fde047;
+  font-weight: 700;
+}
+
+.status-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.status-actions button {
+  min-height: 44px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+
+.status-details {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid #2c323d;
+  border-radius: 10px;
+  background: #151821;
+}
+
+.status-details dl {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.status-details dl div {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr);
+  gap: 8px;
+}
+
+.status-details dt {
+  color: var(--muted);
+}
+
+.status-details dd {
+  margin: 0;
+}
+
+.status-details dd small {
+  display: block;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.status-details .actions {
+  margin-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .status-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .status-actions {
+    grid-column: 1 / -1;
+    justify-content: stretch;
+  }
+
+  .status-actions button {
+    flex: 1 1 0;
+  }
+}

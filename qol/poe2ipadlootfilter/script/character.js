@@ -21,6 +21,7 @@ let skillQuery = "";
 let showAllSkills = false;
 let actReminder = false;
 let saveFailed = false;
+let cardOpen = false; // the status bar's details
 
 const WIZARD_STEPS = ["class", "skill", "weapon", "act", "summary", "filter"];
 
@@ -128,6 +129,17 @@ const charI18n = {
     welcomeSteps: ["Pick your class", "Pick your main skill", "Pick your weapon", "Pick your act"],
     welcomeTime: "Takes about a minute. Everything else in the app depends on it.",
     nextAct: "Next act ▸",
+    bar: {
+      weapons: "Weapons",
+      level: (n) => `Level ${n}`,
+      edit: "Edit",
+      details: "Details",
+      hide: "Hide details",
+      town: "Town",
+      defence: "Defence",
+      noLevel: "Level not set: add it with Edit.",
+      switchChar: "Switch character",
+    },
     lastAct: "Final act",
     manage: "Edit / switch",
     done: "Done",
@@ -219,6 +231,17 @@ const charI18n = {
     welcomeSteps: ["Elige tu clase", "Elige tu habilidad principal", "Elige tu arma", "Elige tu acto"],
     welcomeTime: "Lleva un minuto. Todo lo demás de la app depende de esto.",
     nextAct: "Siguiente acto ▸",
+    bar: {
+      weapons: "Armas",
+      level: (n) => `Nivel ${n}`,
+      edit: "Editar",
+      details: "Detalles",
+      hide: "Ocultar detalles",
+      town: "Pueblo",
+      defence: "Defensa",
+      noLevel: "Nivel sin indicar: añádelo con Editar.",
+      switchChar: "Cambiar de personaje",
+    },
     lastAct: "Último acto",
     manage: "Editar / cambiar",
     done: "Listo",
@@ -566,6 +589,15 @@ function reminderBlock() {
     : "";
 }
 
+// "Mace + Tower Shield": the recommended weapons, main hand first.
+function loadoutLabel(profile) {
+  const l = CharEngine.recommendedLoadout(profile);
+  if (!l) return weaponName(profile.weapon);
+  const off = l.shield ? tr(CharEngine.shieldNames[l.shield]) : l.offhand ? weaponName(l.offhand) : "";
+  return off ? `${weaponName(l.main)} + ${off}` : weaponName(l.main);
+}
+
+// Compact status bar: who, what they use, where they are; details on demand.
 function renderCharCard() {
   const card = $("charCard");
   if (!card) return;
@@ -575,23 +607,39 @@ function renderCharCard() {
     return;
   }
   const t = ct();
+  const b = t.bar;
   const skillId = p.skills.find((s) => s.role === "primary")?.id;
   const acts = CharEngine.acts;
   const town = acts.find((a) => a.act === p.act)?.town || "";
   const last = p.act >= (acts[acts.length - 1]?.act || 6);
-  card.innerHTML = `<div class="char-card">
-    ${icon(CharEngine.skillIconUrl(skillId), "skill-icon big")}
-    <div class="char-card-text">
-      <strong class="char-card-name">${escapeHtml(p.name || className(p.classId))}</strong>
-      <span>${className(p.classId)} · ${escapeHtml(skillName(skillId))} · ${weaponName(p.weapon)}</span>
-      <span>${defenceLabel(p.defences)}</span>
+  const name = escapeHtml(p.name || className(p.classId));
+  const who = [className(p.classId), escapeHtml(skillName(skillId))].filter((x) => x !== name).join(" · ");
+  const where = [t.act(p.act), p.level ? b.level(p.level) : ""].filter(Boolean).join(" | ");
+  const l = CharEngine.recommendedLoadout(p);
+  const why = l ? t.loadoutWhy[l.reason](weaponName(l.main).toLowerCase(), l.shield ? tr(CharEngine.shieldNames[l.shield]) : weaponName(l.offhand || ""), skillName(skillId)) : "";
+  const details = cardOpen
+    ? `<div class="status-details" id="statusDetails">
+        <dl>
+          <div><dt>${b.town}</dt><dd>${escapeHtml(town)}</dd></div>
+          <div><dt>${b.defence}</dt><dd>${defenceLabel(p.defences)}</dd></div>
+          <div><dt>${b.weapons}</dt><dd>${escapeHtml(loadoutLabel(p))}${why ? `<small>${escapeHtml(why)}</small>` : ""}</dd></div>
+        </dl>
+        ${p.level ? "" : `<p class="hint">${b.noLevel}</p>`}
+        <div class="actions"><button type="button" class="secondary" data-action="manage">${b.switchChar}</button></div>
+      </div>`
+    : "";
+  card.innerHTML = `<div class="status-bar">
+    ${icon(CharEngine.skillIconUrl(skillId), "status-icon")}
+    <div class="status-text">
+      <p class="status-who"><strong>${name}</strong>${who ? ` <span>${who}</span>` : ""}</p>
+      <p class="status-gear"><span class="status-label">${b.weapons}:</span> <span class="status-weapons">${escapeHtml(loadoutLabel(p))}</span> <span class="status-where">${where}</span></p>
     </div>
-    <div class="char-card-act"><strong>${t.act(p.act)}</strong><small>${escapeHtml(town)}</small></div>
-    <div class="char-card-actions">
+    <div class="status-actions">
       <button type="button" class="primary" data-action="next-act" ${last ? "disabled" : ""}>${last ? t.lastAct : t.nextAct}</button>
-      <button type="button" class="secondary" data-action="manage">${t.manage}</button>
+      <button type="button" class="secondary" data-action="edit">${b.edit}</button>
+      <button type="button" class="secondary" data-action="card-details" aria-expanded="${cardOpen}" aria-controls="statusDetails">${cardOpen ? b.hide : b.details} ${cardOpen ? "▴" : "▾"}</button>
     </div>
-  </div>${reminderBlock()}`;
+  </div>${details}${reminderBlock()}`;
 }
 
 function renderCharacter() {
@@ -622,7 +670,10 @@ function onCharacterClick(event) {
   } else if (action === "edit") {
     startWizard(activeProfile());
     tab = "character";
-  } else if (action === "manage") tab = "character";
+  } else if (action === "manage") {
+    tab = "character";
+    cardOpen = false;
+  } else if (action === "card-details") cardOpen = !cardOpen;
   else if (action === "next-act") {
     const p = activeProfile();
     const result = CharStore.setAct(charState, charState.activeId, p.act + 1);
