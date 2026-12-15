@@ -4,23 +4,30 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#090b0d">
+
 <title>Matt Salvadori | Project Terminal</title>
+
 <style>
 :root {
   --bg: #090b0d;
   --panel: #111417;
-  --raised: #1a1a19;
+  --surface: #1a1a19;
   --border: #30302e;
   --text: #e8e9e7;
   --muted: #929a9f;
   --accent: #c65a3d;
+  --accent-bg: #30201b;
   --gold: #eab308;
   --green: #86efac;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+}
 
 body {
   margin: 0;
@@ -30,8 +37,21 @@ body {
   line-height: 1.55;
 }
 
-a { color: inherit; text-decoration: none; }
+button,
+a {
+  font: inherit;
+}
 
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 4px;
@@ -44,32 +64,35 @@ a:focus-visible {
 }
 
 /* HEADER */
+
 header {
   border-bottom: 1px solid var(--border);
 }
 
 .header-inner {
+  min-height: 72px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  min-height: 72px;
 }
 
 .brand {
   font-size: 13px;
   font-weight: 800;
-  letter-spacing: -.02em;
+  letter-spacing: -0.02em;
 }
 
-.brand span { color: var(--accent); }
+.brand span {
+  color: var(--accent);
+}
 
 .brand small {
   color: var(--muted);
   font-size: 10px;
   font-weight: 500;
   margin-left: 8px;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
 }
 
 nav {
@@ -81,7 +104,7 @@ nav a {
   font-size: 10px;
   color: var(--muted);
   font-weight: 700;
-  letter-spacing: .1em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   padding: 25px 0;
   border-bottom: 2px solid transparent;
@@ -94,10 +117,10 @@ nav a.active {
 }
 
 /* HERO */
+
 .hero {
-  padding: 88px 0 76px;
+  padding: 85px 0 70px;
   border-bottom: 1px solid var(--border);
-  position: relative;
 }
 
 .eyebrow {
@@ -106,7 +129,7 @@ nav a.active {
   gap: 9px;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: .15em;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -123,8 +146,8 @@ nav a.active {
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(60px, 11vw, 132px);
   font-weight: 400;
-  line-height: .91;
-  letter-spacing: -.075em;
+  line-height: 0.91;
+  letter-spacing: -0.075em;
   margin: 24px 0 30px;
 }
 
@@ -134,7 +157,7 @@ nav a.active {
 }
 
 .hero-description {
-  max-width: 500px;
+  max-width: 520px;
   color: var(--muted);
   font-size: 15px;
   margin-bottom: 34px;
@@ -152,18 +175,25 @@ nav a.active {
   color: var(--muted);
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .meta-chip strong {
   color: var(--text);
-  font-weight: 700;
 }
 
-/* SECTION */
+/* PROJECT DIRECTORY */
+
 .section {
   padding: 65px 0 85px;
+}
+
+.section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--accent);
 }
 
 .section-heading {
@@ -174,17 +204,10 @@ nav a.active {
   margin-bottom: 28px;
 }
 
-.section-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .16em;
-  color: var(--accent);
-}
-
 .section-heading h2 {
   font-size: 30px;
   font-weight: 500;
-  letter-spacing: -.045em;
+  letter-spacing: -0.045em;
   margin: 8px 0 0;
 }
 
@@ -194,7 +217,84 @@ nav a.active {
   font-family: monospace;
 }
 
-/* PROJECT GRID */
+/* CATEGORY BUTTONS */
+
+.category-selector {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 34px;
+}
+
+.category-btn {
+  position: relative;
+  min-height: 110px;
+  padding: 22px;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text);
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 15px;
+
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.category-btn:hover {
+  background: var(--surface);
+}
+
+.category-btn.active {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+
+.category-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.category-code {
+  font-family: monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+.category-indicator {
+  width: 8px;
+  height: 8px;
+  border: 1px solid #666;
+  border-radius: 50%;
+}
+
+.category-btn.active .category-indicator {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.category-name {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.category-description {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+/* PROJECT CARDS */
+
 .project-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -209,7 +309,10 @@ nav a.active {
   border: 1px solid var(--border);
   border-radius: 5px;
   overflow: hidden;
-  transition: border-color .2s, transform .2s;
+
+  transition:
+    border-color 200ms ease,
+    transform 200ms ease;
 }
 
 .project-card:hover {
@@ -217,7 +320,6 @@ nav a.active {
   transform: translateY(-3px);
 }
 
-/* PROJECT VISUAL */
 .project-visual {
   min-height: 220px;
   display: flex;
@@ -225,10 +327,19 @@ nav a.active {
   justify-content: center;
   position: relative;
   overflow: hidden;
+
   background:
-    linear-gradient(rgba(198,90,61,.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(198,90,61,.035) 1px, transparent 1px),
+    linear-gradient(
+      rgba(198, 90, 61, 0.035) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(198, 90, 61, 0.035) 1px,
+      transparent 1px
+    ),
     #0d1012;
+
   background-size: 26px 26px;
   border-bottom: 1px solid var(--border);
 }
@@ -240,90 +351,31 @@ nav a.active {
   font-family: monospace;
   color: var(--muted);
   font-size: 10px;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
 }
 
 .visual-bottom {
   position: absolute;
   right: 20px;
   bottom: 16px;
-  color: #666d70;
+  color: #777d80;
   font-size: 9px;
   font-family: monospace;
-  letter-spacing: .1em;
+  letter-spacing: 0.1em;
 }
 
-/* REACTION TEST GRAPHIC */
-.reaction-display {
-  text-align: center;
-}
-
-.reaction-number {
+.visual-symbol {
   font-family: Georgia, serif;
-  font-size: 88px;
-  letter-spacing: -.07em;
+  font-size: 100px;
   line-height: 1;
   color: var(--accent);
+  letter-spacing: -0.06em;
 }
 
-.reaction-unit {
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: .18em;
-  font-weight: 700;
-  margin-top: 6px;
-}
-
-/* LOOT HELPER GRAPHIC */
-.loot-display {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.loot-symbol {
-  width: 92px;
-  height: 110px;
-  border: 1px solid #6b4928;
-  background: #1b1711;
-  display: grid;
-  place-items: center;
-  position: relative;
-}
-
-.loot-symbol::before {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  border: 1px solid #433422;
-}
-
-.loot-symbol span {
-  font-family: Georgia, serif;
-  font-size: 48px;
+.visual-symbol.gold {
   color: var(--gold);
 }
 
-.loot-data {
-  display: grid;
-  gap: 8px;
-}
-
-.loot-line {
-  width: 100px;
-  height: 5px;
-  background: #38352c;
-}
-
-.loot-line:nth-child(2) {
-  width: 75px;
-  background: #80622b;
-}
-
-.loot-line:nth-child(3) { width: 90px; }
-.loot-line:nth-child(4) { width: 55px; }
-
-/* PROJECT DETAILS */
 .project-body {
   padding: 25px;
   flex: 1;
@@ -335,14 +387,14 @@ nav a.active {
   color: var(--accent);
   font-family: monospace;
   font-size: 10px;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
   margin-bottom: 10px;
 }
 
 .project-title {
   font-size: 24px;
   font-weight: 600;
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
   margin: 0 0 10px;
 }
 
@@ -377,21 +429,32 @@ nav a.active {
   border-top: 1px solid var(--border);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: .1em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .project-link span:last-child {
   color: var(--accent);
   font-size: 20px;
-  transition: transform .2s;
 }
 
-.project-card:hover .project-link span:last-child {
-  transform: translateX(5px);
+/* EMPTY CATEGORY */
+
+.empty-state {
+  padding: 55px 20px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.empty-state h3 {
+  color: var(--text);
+  margin-bottom: 8px;
 }
 
 /* ABOUT */
+
 .about {
   border-top: 1px solid var(--border);
   padding: 55px 0 70px;
@@ -417,6 +480,7 @@ nav a.active {
 }
 
 /* FOOTER */
+
 footer {
   border-top: 1px solid var(--border);
   padding: 25px 0;
@@ -430,7 +494,7 @@ footer {
   color: var(--muted);
   font-family: monospace;
   font-size: 10px;
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
 }
 
 .status {
@@ -439,26 +503,84 @@ footer {
   gap: 8px;
 }
 
-.status .dot { background: var(--green); }
+.status .dot {
+  background: var(--green);
+}
 
 /* RESPONSIVE */
+
 @media (max-width: 650px) {
-  .shell { padding: 0 18px; }
-  .header-inner { min-height: 60px; }
-  nav { gap: 16px; }
-  nav a { font-size: 9px; padding: 20px 0; }
-  .brand small { display: none; }
-  .hero { padding: 65px 0 55px; }
-  .hero h1 { font-size: clamp(58px, 13vw, 90px); }
-  .project-grid { grid-template-columns: 1fr; }
-  .section { padding: 45px 0 65px; }
-  .about-grid { grid-template-columns: 1fr; gap: 10px; }
-  .project-visual { min-height: 190px; }
+  .shell {
+    padding: 0 18px;
+  }
+
+  .header-inner {
+    min-height: 60px;
+  }
+
+  nav {
+    gap: 16px;
+  }
+
+  nav a {
+    font-size: 9px;
+    padding: 20px 0;
+  }
+
+  .brand small {
+    display: none;
+  }
+
+  .hero {
+    padding: 65px 0 55px;
+  }
+
+  .hero h1 {
+    font-size: clamp(58px, 13vw, 90px);
+  }
+
+  .category-selector {
+    gap: 8px;
+  }
+
+  .category-btn {
+    padding: 15px;
+    min-height: 115px;
+  }
+
+  .category-name {
+    font-size: 17px;
+  }
+
+  .category-description {
+    font-size: 11px;
+  }
+
+  .project-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section {
+    padding: 45px 0 65px;
+  }
+
+  .about-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .project-visual {
+    min-height: 190px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .project-card, .project-link span:last-child {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .project-card,
+  .category-btn {
     transition: none;
   }
 }
@@ -469,176 +591,424 @@ footer {
 
 <header>
   <div class="shell header-inner">
+
     <a class="brand" href="#top">
-      <span>MATT</span>  SALVADORI
+      <span>MATT</span> / SALVADORI
       <small>PROJECT TERMINAL</small>
     </a>
+
     <nav aria-label="Main navigation">
       <a href="#top" class="active">Overview</a>
       <a href="#projects">Projects</a>
       <a href="#about">About</a>
     </nav>
+
   </div>
 </header>
 
 <main id="top">
 
-  <section class="hero">
-    <div class="shell">
-      <div class="eyebrow">
-        <span class="dot"></span>
-        Independent Development / Project Index
-      </div>
+<section class="hero">
+  <div class="shell">
 
-      <h1>
-        BUILD.<br>
-        TEST.<br>
-        <em>REFINE.</em>
-      </h1>
-
-      <p class="hero-description">
-        A collection of interactive experiments, practical tools,
-        and programming projects. Built to learn, solve problems,
-        and improve through iteration.
-      </p>
-
-      <div class="hero-meta">
-        <div class="meta-chip">FOCUS <strong>/ WEB DEVELOPMENT</strong></div>
-        <div class="meta-chip">STACK <strong>/ HTML · CSS · JS</strong></div>
-        <div class="meta-chip">PROJECTS <strong>/ 02</strong></div>
-      </div>
+    <div class="eyebrow">
+      <span class="dot"></span>
+      Independent Development / Project Index
     </div>
-  </section>
 
-  <section class="section" id="projects">
-    <div class="shell">
+    <h1>
+      BUILD.<br>
+      TEST.<br>
+      <em>REFINE.</em>
+    </h1>
 
-      <div class="section-heading">
-        <div>
-          <div class="section-label">01 / PROJECT DIRECTORY</div>
-          <h2>Selected Work</h2>
-        </div>
-        <span class="section-count">DISPLAYING 02 PROJECTS</span>
+    <p class="hero-description">
+      A collection of interactive experiments, practical tools,
+      and programming projects. Built to learn, solve problems,
+      and improve through iteration.
+    </p>
+
+    <div class="hero-meta">
+
+      <div class="meta-chip">
+        FOCUS <strong>/ WEB DEVELOPMENT</strong>
       </div>
 
-      <div class="project-grid">
-
-        <!-- REACTION TIME TEST -->
-        <a class="project-card"
-           href="./learningNodes/masterinjavascript/Chapter4/game14-ext-done/">
-
-          <div class="project-visual">
-            <span class="visual-corner">MODULE / 001</span>
-
-            <div class="reaction-display">
-              <div class="reaction-number">247</div>
-              <div class="reaction-unit">MS / REACTION TIME</div>
-            </div>
-
-            <span class="visual-bottom">INPUT RESPONSE TEST</span>
-          </div>
-
-          <div class="project-body">
-            <div class="project-index">PROJECT 001 / INTERACTIVE</div>
-            <h3 class="project-title">Reaction Time Test</h3>
-            <p class="project-description">
-              An interactive JavaScript experiment designed to
-              measure reaction speed and practice event handling,
-              timing, and user interaction.
-            </p>
-
-            <div class="tags">
-              <span class="tag">JavaScript</span>
-              <span class="tag">HTML</span>
-              <span class="tag">Interactive</span>
-            </div>
-
-            <div class="project-link">
-              <span>Launch Project</span>
-              <span aria-hidden="true">→</span>
-            </div>
-          </div>
-        </a>
-
-        <!-- POE2 LOOT HELPER -->
-        <a class="project-card"
-           href="https://amplitudeee.github.io/OfflinePractice/qol/poe2ipadlootfilter/">
-
-          <div class="project-visual">
-            <span class="visual-corner">MODULE / 002</span>
-
-            <div class="loot-display">
-              <div class="loot-symbol">
-                <span>✦</span>
-              </div>
-
-              <div class="loot-data" aria-hidden="true">
-                <div class="loot-line"></div>
-                <div class="loot-line"></div>
-                <div class="loot-line"></div>
-                <div class="loot-line"></div>
-              </div>
-            </div>
-
-            <span class="visual-bottom">EQUIPMENT ANALYSIS SYSTEM</span>
-          </div>
-
-          <div class="project-body">
-            <div class="project-index">PROJECT 002 / UTILITY</div>
-            <h3 class="project-title">PoE2 Loot Helper</h3>
-            <p class="project-description">
-              A companion tool for Path of Exile 2 that helps
-              players evaluate equipment, identify useful loot,
-              and manage inventory efficiently throughout the campaign.
-            </p>
-
-            <div class="tags">
-              <span class="tag">JavaScript</span>
-              <span class="tag">CSS</span>
-              <span class="tag">Game Utility</span>
-            </div>
-
-            <div class="project-link">
-              <span>Launch Project</span>
-              <span aria-hidden="true">→</span>
-            </div>
-          </div>
-        </a>
-
+      <div class="meta-chip">
+        STACK <strong>/ HTML · CSS · JS</strong>
       </div>
+
+      <div class="meta-chip">
+        PROJECTS <strong id="total-projects">/ 00</strong>
+      </div>
+
     </div>
-  </section>
 
-  <section class="about" id="about">
-    <div class="shell about-grid">
+  </div>
+</section>
+
+<section class="section" id="projects">
+  <div class="shell">
+
+    <div class="section-heading">
       <div>
-        <div class="section-label">02 / ABOUT</div>
-        <h2>Behind the Projects</h2>
+        <div class="section-label">01 / PROJECT DIRECTORY</div>
+        <h2>Selected Work</h2>
       </div>
-      <p>
-        I'm Matt, a developer learning through hands-on projects
-        and experimentation. My focus is building practical applications,
-        understanding how they work, and continuously improving
-        their functionality and design.
-      </p>
+
+      <span class="section-count" id="project-count">
+        DISPLAYING 00 PROJECTS
+      </span>
     </div>
-  </section>
+
+    <!-- PROJECT CATEGORY SELECTOR -->
+
+    <div class="category-selector" aria-label="Project categories">
+
+      <button
+        type="button"
+        class="category-btn active"
+        data-category="big"
+        aria-pressed="true"
+      >
+
+        <div class="category-top">
+          <span class="category-code">DIRECTORY / 01</span>
+          <span class="category-indicator"></span>
+        </div>
+
+        <div>
+          <div class="category-name">Big Projects</div>
+          <div class="category-description">
+            Applications &amp; side projects
+          </div>
+        </div>
+
+      </button>
+
+      <button
+        type="button"
+        class="category-btn"
+        data-category="small"
+        aria-pressed="false"
+      >
+
+        <div class="category-top">
+          <span class="category-code">DIRECTORY / 02</span>
+          <span class="category-indicator"></span>
+        </div>
+
+        <div>
+          <div class="category-name">Small Projects</div>
+          <div class="category-description">
+            Games &amp; programming exercises
+          </div>
+        </div>
+
+      </button>
+
+    </div>
+
+    <!-- PROJECTS GENERATED BY JAVASCRIPT -->
+
+    <div
+      class="project-grid"
+      id="project-grid"
+      aria-live="polite"
+    ></div>
+
+  </div>
+</section>
+
+<section class="about" id="about">
+  <div class="shell about-grid">
+
+    <div>
+      <div class="section-label">02 / ABOUT</div>
+      <h2>Behind the Projects</h2>
+    </div>
+
+    <p>
+      I'm Matt, a developer learning through hands-on projects
+      and experimentation. My focus is building practical
+      applications, understanding how they work, and continuously
+      improving their functionality and design.
+    </p>
+
+  </div>
+</section>
 
 </main>
 
 <footer>
   <div class="shell footer-inner">
-    <span>© <span id="year">2026</span> MATT SALVADORI</span>
+
+    <span>
+      © <span id="year"></span> MATT SALVADORI
+    </span>
+
     <span class="status">
       <span class="dot"></span>
       PROJECT TERMINAL / ONLINE
     </span>
+
   </div>
 </footer>
 
 <script>
-  document.getElementById("year").textContent =
-    new Date().getFullYear();
+/* ==========================================================
+   PROJECT DIRECTORY
+
+   Add all your projects here.
+
+   category:
+     "big"   = Side projects and applications
+     "small" = Games and programming exercises
+
+   rank:
+     1 = Most impressive
+     2 = Second most impressive
+     3 = Third most impressive
+
+   Projects are automatically sorted by rank.
+   ========================================================== */
+
+const projects = [
+
+  {
+    title: "PoE2 Loot Helper",
+
+    category: "big",
+
+    rank: 1,
+
+    description:
+      "A companion tool for Path of Exile 2 that helps players evaluate equipment, identify useful loot, and manage inventory efficiently throughout the campaign.",
+
+    url:
+      "https://amplitudeee.github.io/OfflinePractice/qol/poe2ipadlootfilter/",
+
+    tags: ["JavaScript", "CSS", "Game Utility"],
+
+    symbol: "✦",
+
+    color: "gold"
+  },
+
+  {
+    title: "Reaction Time Test",
+
+    category: "small",
+
+    rank: 1,
+
+    description:
+      "An interactive JavaScript experiment designed to measure reaction speed and practice event handling, timing, and user interaction.",
+
+    url:
+      "./learningNodes/masterinjavascript/Chapter4/game14-ext-done/",
+
+    tags: ["JavaScript", "HTML", "Interactive"],
+
+    symbol: "247",
+
+    color: "orange"
+  }
+
+];
+
+
+/* ==========================================================
+   PROJECT RENDERING
+   ========================================================== */
+
+const projectGrid = document.querySelector("#project-grid");
+const projectCount = document.querySelector("#project-count");
+const totalProjects = document.querySelector("#total-projects");
+
+const categoryButtons =
+  document.querySelectorAll(".category-btn");
+
+let activeCategory = "big";
+
+
+/* Create project card */
+
+function createProjectCard(project, index) {
+
+  const card = document.createElement("a");
+  card.className = "project-card";
+  card.href = project.url;
+
+  const visual = document.createElement("div");
+  visual.className = "project-visual";
+
+  const corner = document.createElement("span");
+  corner.className = "visual-corner";
+  corner.textContent =
+    `MODULE / ${String(index + 1).padStart(3, "0")}`;
+
+  const symbol = document.createElement("div");
+  symbol.className = "visual-symbol";
+
+  if (project.color === "gold") {
+    symbol.classList.add("gold");
+  }
+
+  symbol.textContent = project.symbol;
+
+  const bottom = document.createElement("span");
+  bottom.className = "visual-bottom";
+  bottom.textContent =
+    project.category === "big"
+      ? "APPLICATION SYSTEM"
+      : "INTERACTIVE EXPERIMENT";
+
+  visual.append(corner, symbol, bottom);
+
+
+  const body = document.createElement("div");
+  body.className = "project-body";
+
+  const projectIndex = document.createElement("div");
+  projectIndex.className = "project-index";
+  projectIndex.textContent =
+    `PROJECT ${String(index + 1).padStart(3, "0")} / ` +
+    project.category.toUpperCase();
+
+  const title = document.createElement("h3");
+  title.className = "project-title";
+  title.textContent = project.title;
+
+  const description = document.createElement("p");
+  description.className = "project-description";
+  description.textContent = project.description;
+
+  const tags = document.createElement("div");
+  tags.className = "tags";
+
+  project.tags.forEach(tag => {
+    const tagElement = document.createElement("span");
+    tagElement.className = "tag";
+    tagElement.textContent = tag;
+    tags.appendChild(tagElement);
+  });
+
+  const link = document.createElement("div");
+  link.className = "project-link";
+
+  const linkText = document.createElement("span");
+  linkText.textContent = "Launch Project";
+
+  const arrow = document.createElement("span");
+  arrow.textContent = "→";
+  arrow.setAttribute("aria-hidden", "true");
+
+  link.append(linkText, arrow);
+
+  body.append(
+    projectIndex,
+    title,
+    description,
+    tags,
+    link
+  );
+
+  card.append(visual, body);
+
+  return card;
+}
+
+
+/* ==========================================================
+   FILTER AND SORT PROJECTS
+   ========================================================== */
+
+function renderProjects(category) {
+
+  activeCategory = category;
+
+  const filteredProjects = projects
+    .filter(project => project.category === category)
+    .sort((a, b) => a.rank - b.rank);
+
+  projectGrid.replaceChildren();
+
+  projectGrid.classList.remove("empty-state");
+
+  if (filteredProjects.length === 0) {
+
+    projectGrid.classList.add("empty-state");
+
+    const message = document.createElement("div");
+
+    const heading = document.createElement("h3");
+    heading.textContent = "No projects yet";
+
+    const text = document.createElement("p");
+    text.textContent =
+      "New projects will appear here when completed.";
+
+    message.append(heading, text);
+    projectGrid.appendChild(message);
+
+  } else {
+
+    filteredProjects.forEach((project, index) => {
+      projectGrid.appendChild(
+        createProjectCard(project, index)
+      );
+    });
+
+  }
+
+  projectCount.textContent =
+    `DISPLAYING ${String(filteredProjects.length).padStart(2, "0")} PROJECTS`;
+
+  categoryButtons.forEach(button => {
+
+    const isActive =
+      button.dataset.category === activeCategory;
+
+    button.classList.toggle("active", isActive);
+
+    button.setAttribute(
+      "aria-pressed",
+      String(isActive)
+    );
+
+  });
+
+}
+
+
+/* ==========================================================
+   CATEGORY BUTTON EVENTS
+   ========================================================== */
+
+categoryButtons.forEach(button => {
+
+  button.addEventListener("click", () => {
+
+    renderProjects(button.dataset.category);
+
+  });
+
+});
+
+
+/* ==========================================================
+   INITIALIZATION
+   ========================================================== */
+
+totalProjects.textContent =
+  `/ ${String(projects.length).padStart(2, "0")}`;
+
+document.querySelector("#year").textContent =
+  new Date().getFullYear();
+
+renderProjects("big");
+
 </script>
 
 </body>
