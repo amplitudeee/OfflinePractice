@@ -1540,7 +1540,9 @@
     return out.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
   }
 
-  // → { verdict: use|sell, places: [{ socket, lines: [judged line] }] }
+  // → { verdict: use|stash, places: [{ socket, lines: [judged line] }] }
+  // A rune that doesn't help now is stashed, never sold: another weapon or a
+  // later character may use it.
   // The best place comes first.
   function evaluateRune(profile, runeId, lang = "en") {
     const rune = itemData.runes.find((r) => r.id === runeId);
@@ -1555,7 +1557,7 @@
     const score = (p) => Math.max(-1, ...p.lines.map((l) => (l.id ? rank(l.tier) : -1)));
     places.sort((a, b) => score(b) - score(a));
     const useful = places.some((p) => score(p) >= rank("useful"));
-    return { verdict: useful ? "use" : "sell", places };
+    return { verdict: useful ? "use" : "stash", places };
   }
 
   // Hand-written advice for currency, gems, jewels… (item-guide.js),

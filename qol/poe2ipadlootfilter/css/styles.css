@@ -747,27 +747,6 @@ details.sum-block summary {
 .verdict-skip { border-color: #4b5563; }
 .verdict-lookup { border-color: #e0884a; background: #2a1d12; }
 
-/* Recommended armor type */
-.chip-btn.base-ok {
-  border-color: #3a4352;
-  color: var(--text);
-  background: #222833;
-}
-
-/* Gold recommendation star */
-.chip-btn.base-ok::after {
-  content: "★";
-  color: #eab308;
-  font-size: 0.85rem;
-  margin-left: 6px;
-}
-
-/* Selected armor type */
-.chip-btn.base-ok.selected {
-  border-color: #68849b;
-  background: #293847;
-  color: var(--text);
-}
 
 .fit-spirit .fit-badge { background: #2a1f45; color: #c4b5fd; }
 
@@ -1305,24 +1284,6 @@ h3 {
    08. ARMOR RECOMMENDATIONS
    ---------------------------------------------------------- */
 
-.chip-btn.base-ok {
-  background: var(--terminal-surface);
-  border-color: var(--terminal-border);
-  color: var(--text);
-}
-
-.chip-btn.base-ok::after {
-  content: "★";
-  color: var(--accent);
-  font-size: 0.8rem;
-  margin-left: 6px;
-}
-
-.chip-btn.base-ok.selected {
-  background: var(--terminal-blue-bg);
-  border-color: var(--terminal-blue);
-  color: var(--text);
-}
 
 
 /* ----------------------------------------------------------
@@ -1693,23 +1654,6 @@ h3 {
 
 /* 08. RECOMMENDED EQUIPMENT */
 
-.chip-btn.base-ok {
-  background: #1a1e22;
-  border-color: #30363b;
-  color: var(--text);
-}
-
-.chip-btn.base-ok::after {
-  content: "★";
-  color: #eab308;
-  font-size: 0.8rem;
-  margin-left: 6px;
-}
-
-.chip-btn.base-ok.selected {
-  background: #25333e;
-  border-color: #68849b;
-}
 
 
 /* 09. ITEM MODIFIERS */
@@ -1973,4 +1917,71 @@ button:focus-visible {
 
 .town-footer .town-nav {
   margin: 0;
+}
+
+/* Recommended choice (defence type): a small gold star beside the label.
+   No other highlight: the button looks like any other until it's selected. */
+.rec-star {
+  color: #eab308;
+  font-size: 0.85em;
+  margin-left: 6px;
+}
+
+/* Item check, "What did you find?": Gear in a left column as tall as the
+   other kinds, which wrap in a flexible area beside it. Icons keep one size. */
+.kind-layout {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(0, 3fr);
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.kind-others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kind-others .slot-card {
+  flex: 1 1 130px;
+}
+
+.kind-layout .slot-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 88px;
+}
+
+.kind-layout .slot-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.kind-layout .slot-card strong {
+  overflow-wrap: anywhere;
+}
+
+/* Narrow panel (phones): Gear across the top, the rest two or three a row.
+   Measured on the panel itself, so it holds whatever the screen size. */
+.kind-wrap {
+  container-type: inline-size;
+}
+
+@container (max-width: 480px) {
+  .kind-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kind-layout .kind-gear {
+    flex-direction: row;
+    min-height: 64px;
+  }
+
+  .kind-others .slot-card {
+    flex-basis: 96px;
+  }
 }

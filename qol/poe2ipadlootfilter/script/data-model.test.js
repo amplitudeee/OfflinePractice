@@ -528,6 +528,12 @@ test("evaluateRune: sockets follow the weapon", () => {
   assert.ok(iron.places.some((p) => p.socket === "martial"));
 });
 
+test("evaluateRune: a rune that doesn't help is stashed, never sold", () => {
+  const verdicts = new Set();
+  for (const p of [sparkSorc, laRanger]) for (const r of engine.itemData.runes) verdicts.add(engine.evaluateRune(p, r.id).verdict);
+  assert.deepEqual([...verdicts].sort(), ["stash", "use"]);
+});
+
 test("item guide: bilingual advice, pictures for every item and rune", () => {
   const fs = require("node:fs");
   const path = require("node:path");

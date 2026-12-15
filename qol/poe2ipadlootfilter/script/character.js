@@ -248,6 +248,8 @@ const icon = (url, cls = "") => {
   return url ? `<img class="${cls}" src="${url}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : "";
 };
 const activeProfile = () => CharStore.getActive(charState);
+// Gold star for a recommended choice; the label is for screen readers.
+const recStar = () => `<span class="rec-star" role="img" aria-label="${lang === "es" ? "recomendado" : "recommended"}">★</span>`;
 const hasCharacters = () => charState.profiles.length > 0;
 
 function persist(next) {
@@ -460,7 +462,8 @@ function defencePicker(current, classId) {
   const chips = CharEngine.defenceOptions
     .map((opt) => {
       const on = opt.length === current.length && opt.every((d) => current.includes(d));
-      return `<button type="button" class="chip-btn ${on ? "selected" : ""}" data-action="pick-defence" data-defences="${opt.join(",")}">${defenceLabel(opt)}</button>`;
+      const usual = opt.length === cls.defences.length && opt.every((d) => cls.defences.includes(d));
+      return `<button type="button" class="chip-btn ${on ? "selected" : ""}" data-action="pick-defence" data-defences="${opt.join(",")}" aria-pressed="${on}">${defenceLabel(opt)}${usual ? recStar() : ""}</button>`;
     })
     .join("");
   return `<h3>${t.defence}</h3><p class="note">${t.defenceHelp(tr(cls.name), defenceLabel(cls.defences))}</p><div class="chip-row">${chips}</div>`;

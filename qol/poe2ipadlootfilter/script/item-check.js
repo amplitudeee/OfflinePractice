@@ -68,7 +68,7 @@ const checkI18n = {
     spirit: "✦ Spirit",
     moreWeapons: "Other weapon types",
     baseTitle: "What defence does it have?",
-    baseHelp: (d) => `Look at the base stats under the name. You use ${d}: anything with another defence is a sell.`,
+    baseHelp: (d) => `Look at the base stats under the name. ★ marks what you use (${d}): anything with another defence is a sell.`,
     statsTitle: "Tick the stats the item has",
     statsHelp: (skill) => `Only stats that matter for ${skill} on this slot. Ignore everything else on the item.`,
     noStats: "Nothing that can roll here helps your build.",
@@ -88,8 +88,8 @@ const checkI18n = {
     runeTitle: "Which rune is it?",
     level: (n) => `Level ${n}`,
     uniqueVerdict: { use: "✅ Try it on", later: "⏳ Keep it for later", sell: "💰 Sell it" },
-    runeVerdict: { use: "✅ Use it", sell: "💰 Sell it" },
-    runeNone: "None of its effects helps your build.",
+    runeVerdict: { use: "✅ Use it", stash: "📦 Stash it!" },
+    runeNone: "You don't need this rune right now, but it may be useful later: another weapon or a future character could use it. Once you start trading, you could trade it too.",
     runeTiers: "Lesser, Greater and Perfect versions do the same thing with smaller or bigger numbers.",
     sockets: { all: "Anywhere", armour: "In your armour", martial: "In your weapon", caster: "In your wand or staff" },
     legend: "✓ helps you · ⚠ hurts you · ✦ special effect: read it",
@@ -120,7 +120,7 @@ const checkI18n = {
     spirit: "✦ Espíritu",
     moreWeapons: "Otros tipos de arma",
     baseTitle: "¿Qué defensa tiene?",
-    baseHelp: (d) => `Mira las estadísticas base bajo el nombre. Usas ${d}: cualquier otra defensa se vende.`,
+    baseHelp: (d) => `Mira las estadísticas base bajo el nombre. ★ marca lo que usas (${d}): cualquier otra defensa se vende.`,
     statsTitle: "Marca las estadísticas que tiene el objeto",
     statsHelp: (skill) => `Solo las que importan para ${skill} en esta pieza. Ignora todo lo demás.`,
     noStats: "Nada de lo que puede salir aquí ayuda a tu build.",
@@ -140,8 +140,8 @@ const checkI18n = {
     runeTitle: "¿Qué runa es?",
     level: (n) => `Nivel ${n}`,
     uniqueVerdict: { use: "✅ Pruébatelo", later: "⏳ Guárdalo para más tarde", sell: "💰 Véndelo" },
-    runeVerdict: { use: "✅ Úsala", sell: "💰 Véndela" },
-    runeNone: "Ninguno de sus efectos ayuda a tu build.",
+    runeVerdict: { use: "✅ Úsala", stash: "📦 ¡Guárdala en el alijo!" },
+    runeNone: "Ahora no necesitas esta runa, pero puede servirte más adelante: otra arma o un personaje futuro podría usarla. Cuando empieces a comerciar, también podrías cambiarla.",
     runeTiers: "Las versiones Lesser, Greater y Perfect hacen lo mismo con números menores o mayores.",
     sockets: { all: "En cualquier sitio", armour: "En tu armadura", martial: "En tu arma", caster: "En tu varita o bastón" },
     legend: "✓ te ayuda · ⚠ te perjudica · ✦ efecto especial: léelo",
@@ -193,14 +193,15 @@ function checkVerdict(profile) {
 // --- pieces ----------------------------------------------------------------
 function kindButtons(p) {
   const t = kt();
-  const card = (id, art, label) =>
-    `<button type="button" class="pick-card slot-card ${checkItem.kind === id ? "selected" : ""}" data-action="check-kind" data-id="${id}">${art}<strong>${escapeHtml(label)}</strong></button>`;
-  const equipment = card("equipment", icon(CharEngine.weaponIconUrl(p.weapon || "sword"), "slot-icon"), t.equipment);
+  const card = (id, art, label, extra = "") =>
+    `<button type="button" class="pick-card slot-card ${extra} ${checkItem.kind === id ? "selected" : ""}" data-action="check-kind" data-id="${id}">${art}<strong>${escapeHtml(label)}</strong></button>`;
+  const equipment = card("equipment", icon(CharEngine.weaponIconUrl(p.weapon || "sword"), "slot-icon"), t.equipment, "kind-gear");
   const others = CharEngine.itemGuide.categories.map((c) => {
     const art = icon(CharEngine.itemIconUrl(c.icon), "slot-icon");
     return card(c.id, art, c.name[lang] || c.name.en);
   });
-  return `<h3>${t.kindTitle}</h3><div class="card-grid slot-grid">${equipment}${others.join("")}</div>`;
+  // Gear in its own column (as tall as the rest); the other kinds wrap beside it.
+  return `<h3>${t.kindTitle}</h3><div class="kind-wrap"><div class="kind-layout">${equipment}<div class="kind-others">${others.join("")}</div></div></div>`;
 }
 
 // A grid of pictures to pick from: [{ id, name, url, sub }]
@@ -322,7 +323,7 @@ function baseButtons(p) {
     .map((opt) => {
       const value = opt.join(",");
       const fits = opt.every((d) => p.defences.includes(d));
-      return `<button type="button" class="chip-btn ${fits ? "base-ok" : ""} ${value === current ? "selected" : ""}" data-action="check-base" data-defences="${value}">${fits ? "✓ " : ""}${defenceLabel(opt)}</button>`;
+      return `<button type="button" class="chip-btn ${fits ? "base-ok" : ""} ${value === current ? "selected" : ""}" data-action="check-base" data-defences="${value}" aria-pressed="${value === current}">${defenceLabel(opt)}${fits ? recStar() : ""}</button>`;
     })
     .join("")}</div>`;
 }
@@ -391,7 +392,7 @@ function runeCard(p) {
     .map((place) => `<h3>${t.sockets[place.socket]}</h3>${statLines(place.lines)}`)
     .join("");
   const tiers = runeFamilies().find((f) => f.id === checkItem.pick)?.tiers > 1 ? `<p class="hint">${t.runeTiers}</p>` : "";
-  return verdictBlock(r.verdict === "use" ? "compare" : "sell", t.runeVerdict[r.verdict], r.verdict === "use" ? [] : [t.runeNone], `${places}${tiers}<p class="hint">${t.englishOnly}</p>`);
+  return verdictBlock(r.verdict === "use" ? "compare" : "lookup", t.runeVerdict[r.verdict], r.verdict === "use" ? [] : [t.runeNone], `${places}${tiers}<p class="hint">${t.englishOnly}</p>`);
 }
 
 function adviceCard(p) {
