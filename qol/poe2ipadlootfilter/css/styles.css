@@ -78,7 +78,7 @@ button {
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   /* Same width as the character card and the panels below it. */
   max-width: 680px;
@@ -1901,4 +1901,76 @@ button:focus-visible {
   height: 24px;
   flex: none;
   accent-color: var(--accent);
+}
+
+/* In town: numbered step buttons, one step shown at a time. */
+.town-chips {
+  list-style: none;
+  margin: 14px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
+  gap: 6px;
+}
+
+.town-chip {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #343b47;
+  border-radius: 10px;
+  background: #151821;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.town-chip-n {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #262b36;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.town-chip.done .town-chip-n {
+  background: #1f6b3c;
+}
+
+.town-chip.current {
+  border-color: var(--accent);
+}
+
+.town-chip:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.town-step .progress {
+  margin: 0 0 4px;
+}
+
+.town-done {
+  padding: 10px 12px;
+  border-left: 3px solid #22c55e;
+  border-radius: 6px;
+  background: #15281c;
+}
+
+#townFooter {
+  max-width: 680px;
+  margin: 12px auto 0;
+}
+
+.town-footer .town-nav {
+  margin: 0;
 }

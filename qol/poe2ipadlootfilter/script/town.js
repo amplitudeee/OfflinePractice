@@ -1,25 +1,42 @@
 "use strict";
 /*
- * Town tab: a short checklist for each town visit, with one vendor search
- * made for the active character (engine.vendorRegex) to paste into both
- * vendors. Loaded after character.js (uses CharEngine, escapeHtml,
+ * In town: the app's main screen. A town visit one step at a time
+ * (identify → check your items → salvage → stash → sell → shop), then back
+ * to the fight. Step 2 shows the item check (item-check.js, #viewCheck) under
+ * it; step 6 has one vendor search made for the active character
+ * (engine.vendorRegex) to paste into both vendors. Loaded after character.js (uses CharEngine, escapeHtml,
  * activeProfile, className, skillName) and before script.js (uses lang, tab,
  * $, render only inside functions).
  */
 let townCopyState = null; // null | "copied" | "failed"
+const TOWN_STEPS = ["identify", "evaluate", "salvage", "stash", "sell", "shop"];
+let townStep = 0; // index in TOWN_STEPS, remembered with the UI state
+let townDone = false; // "back to the fight" message on step 1
+
+// Open the item check (town step 2) from anywhere.
+function openItemCheck() {
+  tab = "town";
+  townStep = TOWN_STEPS.indexOf("evaluate");
+  townDone = false;
+}
 
 const townI18n = {
   en: {
     heading: "Town visit",
-    intro: "Five quick steps, then back to the fight.",
+    intro: "Six quick steps, one at a time, then back to the fight.",
+    stepOf: (n, total) => `Step ${n} of ${total}`,
     steps: {
-      identify: ["1. Identify", "Identify the magic and rare items you picked up, so you can read their stats."],
-      check: ["2. Check and equip", "Check each one on the Found an item tab. Wear the upgrades; the rest is for selling."],
-      checkButton: "Check an item",
-      salvage: ["3. Salvage", "Items with a cyan border (quality or sockets, weapons too): if they aren't an upgrade, break them at the Salvage Bench."],
-      sell: ["4. Sell", "Sell everything marked Sell. Never sell currency: orbs and scrolls are worth more than gold."],
-      shop: ["5. Shop both vendors", "Paste this into the search box of each vendor. Highlighted items have stats your build wants: check them before you buy."],
+      identify: ["Identify", "Identify the magic and rare items you picked up, so you can read their stats."],
+      evaluate: ["Check your items", "Check each item you picked up below: tap what you found and get Keep, Sell or Leave it. Wear the upgrades."],
+      salvage: ["Salvage", "Items with a cyan border (quality or sockets, weapons too): if they aren't an upgrade, break them at the Salvage Bench for crafting materials."],
+      stash: ["Stash", "Put currency, runes, gems, jewels and items marked Keep for later in your stash. They're worth more than gold."],
+      sell: ["Sell", "Sell everything marked Sell, and the gear you just replaced. Never sell currency: orbs and scrolls are worth more than gold."],
+      shop: ["Shop both vendors", "Paste this into the search box of each vendor. Highlighted items have stats your build wants: check them before you buy."],
     },
+    back: "Back",
+    next: (name) => `Next: ${name}`,
+    done: "⚔️ Back to the fight",
+    doneMessage: "All done. Good hunting! Next time you're in town, start here.",
     copy: "📋 Copy vendor search",
     copied: "✅ Copied! Paste it into the vendor's search box.",
     failed: "Couldn't copy: hold your finger on the text above to copy it.",
@@ -32,15 +49,20 @@ const townI18n = {
   },
   es: {
     heading: "Visita al pueblo",
-    intro: "Cinco pasos rápidos y de vuelta al combate.",
+    intro: "Seis pasos rápidos, uno a uno, y de vuelta al combate.",
+    stepOf: (n, total) => `Paso ${n} de ${total}`,
     steps: {
-      identify: ["1. Identificar", "Identifica los objetos mágicos y raros que recogiste para poder leer sus estadísticas."],
-      check: ["2. Revisar y equipar", "Revisa cada uno en la pestaña Encontré un objeto. Ponte las mejoras; el resto es para vender."],
-      checkButton: "Revisar un objeto",
-      salvage: ["3. Desguazar", "Objetos con borde cian (calidad o engarces, también armas): si no son una mejora, desgúazalos en el Salvage Bench."],
-      sell: ["4. Vender", "Vende todo lo marcado Véndelo. Nunca vendas moneda: los orbes y pergaminos valen más que el oro."],
-      shop: ["5. Comprar en ambos vendedores", "Pega esto en la búsqueda de cada vendedor. Los objetos resaltados tienen estadísticas que tu build quiere: revísalos antes de comprar."],
+      identify: ["Identificar", "Identifica los objetos mágicos y raros que recogiste para poder leer sus estadísticas."],
+      evaluate: ["Revisar tus objetos", "Revisa abajo cada objeto que recogiste: toca lo que encontraste y verás Guárdalo, Véndelo o Déjalo. Ponte las mejoras."],
+      salvage: ["Desguazar", "Objetos con borde cian (calidad o engarces, también armas): si no son una mejora, desgúazalos en el Salvage Bench para obtener materiales."],
+      stash: ["Guardar en el alijo", "Guarda en el alijo la moneda, las runas, las gemas, las joyas y los objetos marcados Guárdalo para más tarde. Valen más que el oro."],
+      sell: ["Vender", "Vende todo lo marcado Véndelo y el equipo que acabas de reemplazar. Nunca vendas moneda: los orbes y pergaminos valen más que el oro."],
+      shop: ["Comprar en ambos vendedores", "Pega esto en la búsqueda de cada vendedor. Los objetos resaltados tienen estadísticas que tu build quiere: revísalos antes de comprar."],
     },
+    back: "Atrás",
+    next: (name) => `Siguiente: ${name}`,
+    done: "⚔️ De vuelta al combate",
+    doneMessage: "Listo. ¡Buena caza! La próxima vez que estés en el pueblo, empieza aquí.",
     copy: "📋 Copiar búsqueda de tienda",
     copied: "✅ ¡Copiado! Pégalo en la búsqueda del vendedor.",
     failed: "No se pudo copiar: mantén el dedo sobre el texto de arriba para copiarlo.",
@@ -54,8 +76,15 @@ const townI18n = {
 };
 const tt = () => townI18n[lang];
 
-function townStep([title, text], extra = "") {
-  return `<article class="town-step"><h2>${title}</h2><p>${text}</p>${extra}</article>`;
+// Back / Next (or "back to the fight" on the last step).
+function townNav() {
+  const t = tt();
+  const last = townStep === TOWN_STEPS.length - 1;
+  const back = townStep > 0 ? `<button type="button" class="secondary" data-action="town-back">${t.back}</button>` : "";
+  const next = last
+    ? `<button type="button" class="primary" data-action="town-done">${t.done}</button>`
+    : `<button type="button" class="primary" data-action="town-next">${t.next(t.steps[TOWN_STEPS[townStep + 1]][0])}</button>`;
+  return `<div class="actions town-nav">${back}${next}</div>`;
 }
 
 function vendorBlock(p) {
@@ -77,13 +106,23 @@ function renderTown() {
   if (!view) return;
   const t = tt();
   const p = activeProfile();
+  const id = TOWN_STEPS[townStep];
+  const [title, text] = t.steps[id];
+  // Numbered step buttons: tap any to jump; done ones are ticked.
+  const chips = TOWN_STEPS.map(
+    (s, i) => `<li><button type="button" class="town-chip ${i === townStep ? "current" : ""} ${i < townStep ? "done" : ""}" data-action="town-step" data-step="${i}" ${i === townStep ? 'aria-current="step"' : ""}>
+      <span class="town-chip-n">${i < townStep ? "✓" : i + 1}</span><span>${t.steps[s][0]}</span></button></li>`,
+  ).join("");
+  const extra = id === "shop" ? vendorBlock(p) : "";
   view.innerHTML = `<div class="guide-panel char-panel town-panel"><h2>${t.heading}</h2><p>${t.intro}</p>
-    ${townStep(t.steps.identify)}
-    ${townStep(t.steps.check, `<div class="actions"><button type="button" class="secondary" data-action="town-to-check">${t.steps.checkButton}</button></div>`)}
-    ${townStep(t.steps.salvage)}
-    ${townStep(t.steps.sell)}
-    ${townStep(t.steps.shop, vendorBlock(p))}
+    ${townDone ? `<p class="town-done" role="status">${t.doneMessage}</p>` : ""}
+    <ol class="town-chips">${chips}</ol>
+    <article class="town-step current"><p class="progress">${t.stepOf(townStep + 1, TOWN_STEPS.length)}</p><h2>${title}</h2><p>${text}</p>${extra}</article>
+    ${townNav()}
     ${p ? `<p class="hint">${t.newAct}</p>` : ""}</div>`;
+  // Under the item check (step 2): the same Back / Next, so nobody scrolls up.
+  const footer = $("townFooter");
+  if (footer) footer.innerHTML = id === "evaluate" ? `<div class="guide-panel town-footer">${townNav()}</div>` : "";
 }
 
 async function copyVendorRegex() {
@@ -110,17 +149,23 @@ function onTownClick(event) {
   const el = event.target.closest("[data-action]");
   if (!el) return;
   const { action } = el.dataset;
-  if (action === "town-copy") copyVendorRegex();
-  else if (action === "town-to-check" || action === "town-to-character") {
-    tab = action === "town-to-check" ? "check" : "character";
-    townCopyState = null;
-    render();
-    window.scrollTo({ top: 0 });
-  }
+  if (action === "town-copy") return copyVendorRegex();
+  if (action === "town-to-character") tab = "character";
+  else if (action === "town-next") townStep = Math.min(townStep + 1, TOWN_STEPS.length - 1);
+  else if (action === "town-back") townStep = Math.max(townStep - 1, 0);
+  else if (action === "town-step") townStep = Number(el.dataset.step);
+  else if (action === "town-done") {
+    townStep = 0;
+    townDone = true;
+  } else return;
+  if (action !== "town-done") townDone = false;
+  townCopyState = null;
+  render();
+  window.scrollTo({ top: 0 });
 }
 
 function initTownView() {
-  const view = document.getElementById("viewTown");
-  if (view) view.addEventListener("click", onTownClick);
+  document.getElementById("viewTown")?.addEventListener("click", onTownClick);
+  document.getElementById("townFooter")?.addEventListener("click", onTownClick);
 }
 initTownView();

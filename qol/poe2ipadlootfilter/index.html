@@ -20,13 +20,15 @@
     </header>
     <section id="charCard" aria-label="Your character"></section>
     <nav id="tabs" class="tabs" role="tablist" aria-label="Guide sections">
-      <button id="tabCheck" class="tab-btn" type="button" role="tab"></button
-      ><button id="tabTown" class="tab-btn" type="button" role="tab"></button
+      <button id="tabTown" class="tab-btn" type="button" role="tab"></button
       ><button id="tabColors" class="tab-btn" type="button" role="tab"></button>
     </nav>
     <section id="viewCharacter" class="hidden"></section>
-    <section id="viewCheck" class="hidden"></section>
     <section id="viewTown" class="hidden"></section>
+    <!-- The item check is step 2 of the town visit: shown under it, with the
+         step's Back / Next again below it (townFooter). -->
+    <section id="viewCheck" class="hidden"></section>
+    <section id="townFooter" class="hidden"></section>
     <section id="viewColors" class="grid hidden"></section>
 
     <script src="./script/skill-data.js"></script>

@@ -672,7 +672,8 @@ function onCharacterClick(event) {
     persist(CharStore.upsertProfile(charState, saved));
     wizard = null;
     actReminder = false;
-    tab = "check"; // straight to what the app is for
+    tab = "town"; // the town visit is the app's main screen
+    townStep = 0;
   } else if (action === "switch") {
     persist(CharStore.setActive(charState, id));
     actReminder = false;
@@ -687,7 +688,7 @@ function onCharacterClick(event) {
     tab = "character";
   } else if (action === "reminder-dismiss") actReminder = false;
   else if (action === "open-guide") {
-    tab = "check";
+    openItemCheck();
     render();
     return;
   }

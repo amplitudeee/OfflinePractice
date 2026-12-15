@@ -1,6 +1,6 @@
 "use strict";
 let lang = "en",
-  tab = "check"; // check | town | colors, or "character" (the character screen)
+  tab = "town"; // town | colors, or "character" (the character screen). The item check is step 2 of town.
 const lootData = [
   {
     border: "#ff3232",
@@ -167,7 +167,7 @@ const copy = {
   es: {
     title: "PoE 2 — Guía Visual de Botín",
     sub: "El filtro colorea el botín en el suelo, no en el inventario.",
-    tabs: ["🔍 Encontré un objeto", "🏘️ En el pueblo", "🎨 Colores del filtro"],
+    tabs: ["🏘️ En el pueblo", "🎨 Filtro de botín"],
     tap: "Toca para ver los pasos ▾",
     filter: {
       title: "Tu filtro de botín",
@@ -197,7 +197,7 @@ const copy = {
   en: {
     title: "PoE 2 — Visual Loot Guide",
     sub: "Loot filters recolor ground drops, not inventory items.",
-    tabs: ["🔍 Found an item", "🏘️ In town", "🎨 Filter colours"],
+    tabs: ["🏘️ In town", "🎨 Loot filter"],
     tap: "Tap for steps ▾",
     filter: {
       title: "Your loot filter",
@@ -290,20 +290,22 @@ function filterPanel() {
     <h3>${f.installTitle}</h3>${filterInstallSteps(o)}
     <h3>${f.updateTitle}</h3><p>${f.update}</p><p class="hint">${f.console}</p><p class="credit">${f.credit}</p></div>`;
 }
-const TAB_IDS = [["Check", "check"], ["Town", "town"], ["Colors", "colors"]];
+const TAB_IDS = [["Town", "town"], ["Colors", "colors"]];
 
 // Remember the language and the last screen between visits.
 const UI_KEY = "poe2-helper.ui";
 function saveUi() {
   try {
-    localStorage.setItem(UI_KEY, JSON.stringify({ lang, tab }));
+    localStorage.setItem(UI_KEY, JSON.stringify({ lang, tab, townStep }));
   } catch {}
 }
 function loadUi() {
   try {
     const ui = JSON.parse(localStorage.getItem(UI_KEY) || "{}");
     if (ui.lang === "es" || ui.lang === "en") lang = ui.lang;
-    if (["check", "town", "colors", "character"].includes(ui.tab)) tab = ui.tab;
+    if (["town", "colors", "character"].includes(ui.tab)) tab = ui.tab;
+    if (Number.isInteger(ui.townStep) && TOWN_STEPS[ui.townStep]) townStep = ui.townStep;
+    if (ui.tab === "check") openItemCheck(); // saved before Found an item moved into the town visit
   } catch {}
 }
 function render() {
@@ -327,6 +329,10 @@ function render() {
     b.setAttribute("aria-selected", String(shown === id));
   });
   [["Character", "character"], ...TAB_IDS].forEach(([name, id]) => $("view" + name).classList.toggle("hidden", shown !== id));
+  // Step 2 of the town visit shows the item check under it.
+  const checking = shown === "town" && TOWN_STEPS[townStep] === "evaluate";
+  $("viewCheck").classList.toggle("hidden", !checking);
+  $("townFooter").classList.toggle("hidden", !checking);
   if (!linkFilter) saveUi();
   renderCharacter();
   $("charCard").classList.toggle("hidden", Boolean(linkFilter));
