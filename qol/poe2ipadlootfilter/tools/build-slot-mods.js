@@ -18,7 +18,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const SOURCE = "https://repoe-fork.github.io/poe2";
+const { SOURCE, fromDir, load, gameVersion, plain } = require("./repoe.js");
 const OUT_DIR = path.join(__dirname, "..", "data");
 // Campaign ends around this area level; mods whose lowest tier needs more are
 // flagged as "endgame only" so we don't teach beginners to look for them.
@@ -76,13 +76,6 @@ const DEFENCE_LABEL = {
   str_dex_int_armour: "all",
 };
 
-async function load(name, fromDir) {
-  if (fromDir) return JSON.parse(fs.readFileSync(path.join(fromDir, name), "utf8"));
-  const res = await fetch(`${SOURCE}/${name}`);
-  if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
-  return res.json();
-}
-
 // PoE rule: walk spawn_weights in order; the FIRST tag the item has decides.
 function canSpawn(mod, itemTags) {
   for (const { tag, weight } of mod.spawn_weights) {
@@ -91,8 +84,6 @@ function canSpawn(mod, itemTags) {
   return false;
 }
 
-// "[Armour|Armour]" / "[Attack]" link markup → plain text
-const plain = (text) => text.replace(/\[([^\]|]+)\|([^\]]+)\]/g, "$2").replace(/\[([^\]]+)\]/g, "$1");
 // "+(10-19) to maximum Life" → "+# to maximum Life"
 const template = (text) => plain(text).replace(/\((-?[\d.]+)-(-?[\d.]+)\)|-?\d+(\.\d+)?/g, "#");
 
@@ -105,14 +96,8 @@ function variantKey(base) {
 }
 
 async function main() {
-  const fromIdx = process.argv.indexOf("--from");
-  const fromDir = fromIdx > -1 ? process.argv[fromIdx + 1] : null;
-
-  console.log(fromDir ? `Reading ${fromDir}` : `Downloading from ${SOURCE}`);
-  const [mods, bases] = await Promise.all([
-    load("mods.min.json", fromDir),
-    load("base_items.min.json", fromDir),
-  ]);
+  console.log(fromDir() ? `Reading ${fromDir()}` : `Downloading from ${SOURCE}`);
+  const [mods, bases] = await Promise.all([load("mods.min.json"), load("base_items.min.json")]);
 
   // Only regular prefixes/suffixes that drop on items (no essences, uniques, corruptions…).
   const affixes = Object.entries(mods).filter(
@@ -173,9 +158,7 @@ async function main() {
     };
   }
 
-  const version = await (fromDir ? Promise.resolve(null) : fetch(SOURCE).then((r) => r.text()))
-    .then((html) => (html && html.match(/PoE2 version ([\d.]+)/)?.[1]) || "unknown")
-    .catch(() => "unknown");
+  const version = await gameVersion();
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const generated = new Date().toISOString().slice(0, 10);

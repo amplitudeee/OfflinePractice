@@ -1,19 +1,23 @@
 (function (root, factory) {
-  const api = factory();
+  const isNode = typeof module === "object" && module.exports;
+  // Generated game data (tools/build-skill-data.js). In the browser,
+  // script/skill-data.js must load before this file.
+  const generatedSkills = isNode ? require("./skill-data.js") : root.PoeSkillData;
+  const api = factory(generatedSkills);
 
-  if (typeof module === "object" && module.exports) {
+  if (isNode) {
     module.exports = api;
   }
 
   root.PoeRecommendationEngine = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (generatedSkills) {
   "use strict";
 
   /*
    * PoE 2 campaign loot engine.
    *
    * Four static data structures + one runtime structure:
-   *   skillData       what a skill IS (tags, weapons, unlock act)
+   *   skillData       what a skill IS (generated game facts + our weapon advice)
    *   modifierData    what a modifier HELPS (match rules, base tier, explanation)
    *   equipmentRules  how each SLOT and RARITY is judged
    *   classDefaults   starting defence / attribute / skill suggestions per class
@@ -25,8 +29,9 @@
    */
 
   const meta = {
-    dataVersion: 1,
-    gameVersion: "unverified",
+    dataVersion: 2,
+    gameVersion: generatedSkills?.meta?.gameVersion || "unknown",
+    iconBase: generatedSkills?.meta?.iconBase || "",
   };
 
   // ---------------------------------------------------------------------------
@@ -48,52 +53,64 @@
   };
 
   // ---------------------------------------------------------------------------
-  // 1. skillData
+  // 1. skillData = generated game facts (script/skill-data.js)
+  //               + default weapon advice by skill type
+  //               + hand-written overrides below
   // ---------------------------------------------------------------------------
-  // tags             : delivery (spell/attack/minion), damage types, mechanics
+  // tags             : gem tags (spell/attack/minion/melee, damage types, mechanics)
   // conditionalTags  : tags the skill CAN use through an optional mechanic;
   //                    matching mods are shown as "conditional", never counted
-  // weapons          : required (must use) / best (⭐) / viable (✓)
-  // attributes       : helps rate attribute mods (equipment requirements)
-  const skillData = {
+  // weapons          : required (must use) / best (⭐) / viable (✓); anything
+  //                    else is "other" and sold by evaluateItem
+  // attributes       : from the gem's requirement weights
+  // gemTier          : Uncut Skill Gem level needed (when it becomes available)
+  // canBePrimary     : deals damage (not a pure buff / curse / mark / warcry)
+  const MELEE_WEAPONS = ["mace", "quarterstaff", "sword", "axe", "spear", "dagger", "claw", "flail", "talisman"];
+  const OFFHANDS = ["focus", "quiver", "shield"];
+
+  // Weapon advice when no override exists. Melee weapon needs are not in the
+  // game export, so melee skills get "all melee weapons viable" rather than a
+  // guess that could make the app sell a usable weapon.
+  function defaultWeapons(skill) {
+    const required = skill.requiredWeapons.filter((w) => !OFFHANDS.includes(w));
+    const has = (t) => skill.tags.includes(t);
+    if (required.length) return { required, best: [...required], viable: [] };
+    if (has("minion")) return { required: [], best: ["sceptre"], viable: ["wand", "staff", "focus"] };
+    if (has("spell") && !has("attack")) return { required: [], best: ["wand", "staff"], viable: ["focus", "sceptre"] };
+    if (has("sword")) return { required: [], best: ["sword"], viable: MELEE_WEAPONS.filter((w) => w !== "sword") };
+    if (has("melee")) return { required: [], best: [], viable: [...MELEE_WEAPONS] };
+    if (has("projectile")) return { required: [], best: [], viable: ["bow", "crossbow", "spear"] };
+    return { required: [], best: [], viable: [...MELEE_WEAPONS, "bow", "crossbow"] };
+  }
+
+  // Our own knowledge on top of the generated data. Keep this list short:
+  // only what the export can't tell us. `verified: true` once checked in game.
+  const skillOverrides = {
     spark: {
-      id: "spark",
-      name: { en: "Spark", es: "Spark" },
-      tags: ["spell", "lightning", "projectile", "duration"],
       conditionalTags: ["cold"],
       conditionalNote: {
         en: "Spark can consume Cold Infusion to add cold damage.",
         es: "Spark puede consumir Infusión de Frío para añadir daño de frío.",
       },
-      weapons: { required: [], best: ["wand", "staff"], viable: ["focus", "sceptre"] },
-      attributes: ["int"],
-      defaultRole: "primary",
-      unlockAct: 1,
-      verified: false,
     },
-    frostbolt: {
-      id: "frostbolt",
-      name: { en: "Frostbolt", es: "Frostbolt" },
-      tags: ["spell", "cold", "projectile"],
-      conditionalTags: [],
-      weapons: { required: [], best: ["wand", "staff"], viable: ["focus", "sceptre"] },
-      attributes: ["int"],
-      defaultRole: "secondary",
-      unlockAct: 1,
-      verified: false,
-    },
-    lightningArrow: {
-      id: "lightningArrow",
-      name: { en: "Lightning Arrow", es: "Lightning Arrow" },
-      tags: ["attack", "lightning", "projectile", "bow"],
-      conditionalTags: [],
-      weapons: { required: ["bow"], best: ["bow"], viable: [] },
-      attributes: ["dex"],
-      defaultRole: "primary",
-      unlockAct: 1,
-      verified: false,
-    },
+    rollingSlam: { weapons: { required: [], best: ["mace"], viable: MELEE_WEAPONS.filter((w) => w !== "mace") } },
+    tempestFlurry: { weapons: { required: [], best: ["quarterstaff"], viable: MELEE_WEAPONS.filter((w) => w !== "quarterstaff") } },
+    iceStrike: { weapons: { required: [], best: ["quarterstaff"], viable: MELEE_WEAPONS.filter((w) => w !== "quarterstaff") } },
   };
+
+  const skillData = {};
+  for (const [id, raw] of Object.entries(generatedSkills?.skills || {})) {
+    const override = skillOverrides[id] || {};
+    skillData[id] = {
+      ...raw,
+      name: { en: raw.name, es: raw.name }, // the export is English-only
+      conditionalTags: [],
+      weapons: defaultWeapons(raw),
+      defaultRole: raw.canBePrimary ? "secondary" : "utility",
+      verified: false,
+      ...override,
+    };
+  }
 
   // ---------------------------------------------------------------------------
   // 2. modifierData
@@ -651,17 +668,46 @@
   // ---------------------------------------------------------------------------
   // 4. classDefaults
   // ---------------------------------------------------------------------------
-  // defences: suggested preference (player can override any time)
+  // defences        : suggested preference (player can override any time)
+  // attributes      : the class's main starting attributes (game data,
+  //                   characters.min.json: the highest base stats)
+  // recommendedSkills: hand-picked skills shown first; getSuggestedSkills()
+  //                   adds every main skill whose attributes fit the class
   const classDefaults = {
-    warrior: { name: { en: "Warrior", es: "Guerrero" }, defences: ["armour"], attributes: ["str"], recommendedSkills: [] },
+    warrior: { name: { en: "Warrior", es: "Guerrero" }, defences: ["armour"], attributes: ["str"], recommendedSkills: ["rollingSlam"] },
     sorceress: { name: { en: "Sorceress", es: "Hechicera" }, defences: ["energyShield"], attributes: ["int"], recommendedSkills: ["spark", "frostbolt"] },
     ranger: { name: { en: "Ranger", es: "Cazadora" }, defences: ["evasion"], attributes: ["dex"], recommendedSkills: ["lightningArrow"] },
-    monk: { name: { en: "Monk", es: "Monje" }, defences: ["evasion", "energyShield"], attributes: ["dex", "int"], recommendedSkills: [] },
+    monk: { name: { en: "Monk", es: "Monje" }, defences: ["evasion", "energyShield"], attributes: ["dex", "int"], recommendedSkills: ["tempestFlurry", "iceStrike"] },
     mercenary: { name: { en: "Mercenary", es: "Mercenario" }, defences: ["armour", "evasion"], attributes: ["str", "dex"], recommendedSkills: [] },
-    witch: { name: { en: "Witch", es: "Bruja" }, defences: ["energyShield"], attributes: ["int"], recommendedSkills: [] },
-    huntress: { name: { en: "Huntress", es: "Cazadora" }, defences: ["evasion"], attributes: ["dex"], recommendedSkills: [] },
-    druid: { name: { en: "Druid", es: "Druida" }, defences: ["armour"], attributes: ["str"], recommendedSkills: [] },
+    witch: { name: { en: "Witch", es: "Bruja" }, defences: ["energyShield"], attributes: ["int"], recommendedSkills: ["raiseZombie"] },
+    huntress: { name: { en: "Huntress", es: "Cazadora" }, defences: ["evasion"], attributes: ["dex"], recommendedSkills: ["explosiveSpear", "fangsOfFrost"] },
+    druid: { name: { en: "Druid", es: "Druida" }, defences: ["armour", "energyShield"], attributes: ["str", "int"], recommendedSkills: [] },
   };
+
+  // Skill picker list for a class: hand-picked first, then every main skill
+  // whose attribute needs fit the class, easiest-to-get (lowest gem tier) first.
+  // Players can still search all skills; this only orders the suggestions.
+  function getSuggestedSkills(classId) {
+    const cls = classDefaults[classId];
+    if (!cls) return [];
+    const fits = (s) => s.attributes.length > 0 && s.attributes.every((a) => cls.attributes.includes(a));
+    // Exact match first: a Dex/Int Monk sees Dex/Int skills before Dex-only ones.
+    const exact = (s) => (s.attributes.length === cls.attributes.length ? 0 : 1);
+    const rest = Object.values(skillData)
+      .filter((s) => s.canBePrimary && fits(s) && !cls.recommendedSkills.includes(s.id))
+      .sort((a, b) => exact(a) - exact(b) || a.gemTier - b.gemTier || a.name.en.localeCompare(b.name.en))
+      .map((s) => s.id);
+    return [...cls.recommendedSkills.filter((id) => skillData[id]), ...rest];
+  }
+
+  // Search all skills by name (case-insensitive), main skills first.
+  function searchSkills(query, { primaryOnly = false } = {}) {
+    const q = query.trim().toLowerCase();
+    return Object.values(skillData)
+      .filter((s) => (!primaryOnly || s.canBePrimary) && s.name.en.toLowerCase().includes(q))
+      .sort((a, b) => Number(b.canBePrimary) - Number(a.canBePrimary) || a.name.en.localeCompare(b.name.en))
+      .map((s) => s.id);
+  }
 
   // ---------------------------------------------------------------------------
   // Runtime: character profile (one per saved character)
@@ -883,6 +929,8 @@
     createProfile,
     getModifierRelevance,
     getWeaponOptions,
+    getSuggestedSkills,
+    searchSkills,
     getChecklist,
     evaluateItem,
     getRecommendations,

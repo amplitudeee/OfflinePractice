@@ -162,7 +162,6 @@ test("weapon options: Spark suggests wand/staff, Lightning Arrow requires bow", 
   assert.equal(la.find((o) => o.type === "wand").allowed, false);
 });
 
-// --- legacy adapter keeps the current UI working ----------------------------
 test("amulet: +projectile levels count for Spark and Lightning Arrow, +melee levels don't", () => {
   assert.equal(tier(sparkSorc, "projectileSkillLevels"), "exceptional");
   assert.equal(tier(laRanger, "projectileSkillLevels"), "exceptional");
@@ -175,6 +174,74 @@ test("utility mods never count: rarity is irrelevant, flasks useful", () => {
   assert.equal(verdict(sparkSorc, { slot: "belt", rarity: "magic", modifiers: ["flasks"] }), "sell");
 });
 
+// --- generated skill data (script/skill-data.js, from tools/build-skill-data.js)
+const skill = (id) => engine.skillData[id];
+const fit = (skillId, weapon) => engine.getWeaponOptions(skillId).find((o) => o.type === weapon);
+
+test("skill data is generated from the game, not hand-written", () => {
+  assert.ok(Object.keys(engine.skillData).length > 200);
+  assert.ok(engine.meta.gameVersion);
+  assert.deepEqual(skill("spark").tags, ["duration", "lightning", "projectile", "spell"]);
+  assert.deepEqual(skill("lightningArrow").requiredWeapons, ["bow"]);
+  assert.equal(skill("spark").gemTier, 1);
+});
+
+test("buffs, curses and marks can't be a main skill; traps, totems and minions can", () => {
+  assert.equal(skill("vulnerability").canBePrimary, false);
+  assert.equal(skill("spark").canBePrimary, true);
+  assert.equal(skill("raiseZombie").canBePrimary, true);
+  assert.ok(Object.values(engine.skillData).some((s) => s.tags.includes("trap") && s.canBePrimary));
+});
+
+test("default weapon advice by skill type", () => {
+  // spells → wand/staff; minions → sceptre
+  assert.equal(fit("frostbolt", "wand").fit, "best");
+  assert.equal(fit("raiseZombie", "sceptre").fit, "best");
+  // weapon-locked skills from the game data
+  assert.equal(fit("explosiveSpear", "spear").fit, "best");
+  assert.equal(fit("explosiveSpear", "mace").allowed, false);
+  assert.equal(fit("armourPiercingRounds", "crossbow").fit, "best");
+  // melee without an override: every melee weapon viable, ranged/caster weapons not
+  assert.equal(fit("boneshatter", "mace").fit, "viable");
+  assert.equal(fit("boneshatter", "bow").fit, "other");
+  // hand-written override
+  assert.equal(fit("rollingSlam", "mace").fit, "best");
+});
+
+test("Rolling Slam Warrior: maces compare, bows sell, +melee levels exceptional", () => {
+  const warrior = engine.createProfile({ classId: "warrior", primarySkill: "rollingSlam", weapon: "mace" });
+  assert.equal(verdict(warrior, { weaponType: "mace", rarity: "rare", modifiers: ["localPhysicalDamage", "attackSpeed"] }), "compare");
+  assert.equal(verdict(warrior, { weaponType: "bow", rarity: "rare", modifiers: ["localPhysicalDamage", "attackSpeed"] }), "sell");
+  assert.equal(tier(warrior, "meleeSkillLevels"), "exceptional");
+  assert.equal(tier(warrior, "spellDamage"), "irrelevant");
+});
+
+test("Raise Zombie Witch: minion levels exceptional, spell damage not", () => {
+  const witch = engine.createProfile({ classId: "witch", primarySkill: "raiseZombie", weapon: "sceptre" });
+  assert.equal(tier(witch, "minionSkillLevels"), "exceptional");
+  assert.equal(tier(witch, "allyBuffs"), "high");
+  assert.equal(tier(witch, "castSpeed"), "irrelevant");
+});
+
+test("class suggestions: hand-picked first, then attribute matches, exact matches before partial", () => {
+  const sorc = engine.getSuggestedSkills("sorceress");
+  assert.deepEqual(sorc.slice(0, 2), ["spark", "frostbolt"]);
+  assert.ok(sorc.every((id) => skill(id).attributes.every((a) => a === "int")));
+  assert.ok(sorc.every((id) => skill(id).canBePrimary));
+  const monk = engine.getSuggestedSkills("monk");
+  const firstSingle = monk.findIndex((id, i) => i >= 2 && skill(id).attributes.length === 1);
+  assert.ok(monk.slice(2, firstSingle).every((id) => skill(id).attributes.length === 2));
+  assert.notDeepEqual(engine.getSuggestedSkills("huntress").slice(0, 2), engine.getSuggestedSkills("ranger").slice(0, 2));
+});
+
+test("skill search finds by name, main skills first", () => {
+  const hits = engine.searchSkills("arrow");
+  assert.ok(hits.includes("lightningArrow"));
+  const firstNonPrimary = hits.findIndex((id) => !skill(id).canBePrimary);
+  assert.ok(firstNonPrimary === -1 || hits.slice(firstNonPrimary).every((id) => !skill(id).canBePrimary));
+});
+
+// --- legacy adapter keeps the current UI working ----------------------------
 test("legacy getRecommendations still returns keep/ignore rows", () => {
   const rows = engine.getRecommendations("spark", "sorceress", "energyShield", "weapons");
   assert.ok(rows.some((r) => r.status === "keep"));
