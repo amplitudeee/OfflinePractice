@@ -70,32 +70,32 @@ const lootData = [
     border: "#ffa500",
     bg: "#261808",
     text: "#8888ff",
-    pill: "Magic Sword",
+    pill: "Magic Item",
     es: [
-      "Arma Mágica",
-      "Arma mágica sin huecos ni calidad prioritarios.",
-      "Revisa daño, nivel de habilidades y requisitos. Conserva mejoras y vende lo demás.",
+      "Equipo Mágico Para Ti",
+      "Arma de tu tipo, armadura con tu defensa, anillo, amuleto o cinturón.",
+      "Revísalo en «Encontré un objeto». Conserva mejoras y vende lo demás.",
     ],
     en: [
-      "Magic Weapon",
-      "Magic weapon without higher-priority salvage traits.",
-      "Check damage, skill levels and requirements. Keep upgrades, sell the rest.",
+      "Magic Gear For You",
+      "Your weapon type, armour with your defence, or a ring, amulet or belt.",
+      "Check it in Found an item. Keep upgrades, sell the rest.",
     ],
   },
   {
     border: "#ffa500",
     bg: "#261808",
     text: "#ffff77",
-    pill: "Rare Sword",
+    pill: "Rare Item",
     es: [
-      "Arma Rara",
-      "Arma rara sin huecos ni calidad prioritarios.",
-      "Comprueba si es una mejora. Si no la necesitas, véndela.",
+      "Equipo Raro Para Ti",
+      "Arma de tu tipo o armadura con tu defensa.",
+      "Comprueba si es una mejora en «Encontré un objeto». Si no la necesitas, véndela.",
     ],
     en: [
-      "Rare Weapon",
-      "Rare weapon without higher-priority salvage traits.",
-      "Check if it is an upgrade. Sell if not useful.",
+      "Rare Gear For You",
+      "Your weapon type or armour with your defence.",
+      "Check if it's an upgrade in Found an item. Sell it if not.",
     ],
   },
   {
@@ -131,6 +131,22 @@ const lootData = [
     ],
   },
   {
+    border: "#b478ff",
+    bg: "#190f28",
+    text: "#ffffff",
+    pill: "Greater Life Flask",
+    es: [
+      "Frasco o Charm",
+      "Frascos de vida y maná que aún son una mejora, y charms.",
+      "Recógelo y cambia tu frasco si este es más grande.",
+    ],
+    en: [
+      "Flask or Charm",
+      "Life and mana flasks that are still an upgrade, and charms.",
+      "Pick it up and swap your flask if this one is bigger.",
+    ],
+  },
+  {
     border: "#646464",
     bg: "#141414",
     text: "#b4b4b4",
@@ -154,21 +170,27 @@ const copy = {
     tabs: ["🔍 Encontré un objeto", "🏘️ En el pueblo", "🎨 Colores del filtro"],
     tap: "Toca para ver los pasos ▾",
     filter: {
-      title: "Consigue el filtro de botín",
-      intro: "Este filtro colorea el botín en el suelo con los colores de abajo y oculta lo que no sirve. Está hecho para la campaña con Duelista y Hechicera: resalta espadas, varitas, bastones y focos.",
-      other: "¿Juegas otra clase? Funciona igual, pero las armas de otro tipo solo se ven si son raras pequeñas o tienen huecos o calidad. Mantén Alt pulsado para ver lo oculto.",
+      title: "Tu filtro de botín",
+      intro: (who, weapons, defs) => `Hecho para ${who}: resalta ${weapons}, armaduras de ${defs}, frascos, charms, runas, moneda y joyería. Oculta todo lo demás.`,
+      noChar: "Crea un personaje primero: el filtro se adapta a su arma y su defensa.",
       download: "Descargar el filtro",
       version: (v) => `Versión del filtro: ${v}`,
+      pcTitle: "¿Juegas en un PC?",
+      pcHelp: "Tus personajes se guardan solo en este dispositivo. Abre este enlace en el PC donde juegas: abre este mismo filtro, listo para descargar.",
+      copyLink: "Copiar el enlace",
+      copied: "Enlace copiado",
       installTitle: "Cómo instalarlo (PC)",
       install: [
-        "Descarga el filtro en el PC donde juegas.",
-        "Mueve el archivo a Documentos › My Games › Path of Exile 2.",
-        "En el juego: Esc › Opciones › Juego › Filtro de objetos, y elige d-s-campaign.",
+        "Descarga el filtro en el PC donde juegas. Se llama poe2-helper-campaign.filter.",
+        "En el juego: Esc › Opciones › Juego › Filtro de objetos. Pulsa el botón de carpeta que hay al lado: abre la carpeta correcta (normalmente Documentos › My Games › Path of Exile 2, o dentro de OneDrive).",
+        "Mueve el archivo descargado a esa carpeta, no a una carpeta dentro de ella.",
+        "Pulsa el botón de recargar junto a Filtro de objetos y elige poe2-helper-campaign.",
         "Compruébalo: los montones de oro pequeños desaparecen. Mantén Alt para ver lo oculto.",
       ],
-      updateTitle: "Cómo actualizarlo",
-      update: "Si la versión de arriba cambió desde que lo descargaste, descárgalo otra vez y reemplaza el archivo viejo. En el juego, pulsa el botón de recargar junto al filtro.",
+      updateTitle: "Cuándo descargarlo otra vez",
+      update: "Cuando cambie la versión de arriba, o cuando cambies de arma o de tipo de defensa. Reemplaza el archivo viejo y pulsa recargar en el juego.",
       console: "Los archivos de filtro solo funcionan en PC. En consola, añádelo como filtro en línea en pathofexile.com (Mi cuenta › Filtros de objetos).",
+      credit: "Basado en un filtro hecho a mano para Duelista y Hechicera; los pasos de frascos y los nombres de clases siguen el filtro de PoE 2 de NeverSink.",
     },
   },
   en: {
@@ -177,39 +199,84 @@ const copy = {
     tabs: ["🔍 Found an item", "🏘️ In town", "🎨 Filter colours"],
     tap: "Tap for steps ▾",
     filter: {
-      title: "Get the loot filter",
-      intro: "This filter paints ground loot with the colours below and hides the junk. It's made for the campaign as Duelist or Sorceress: it highlights swords, wands, staves and foci.",
-      other: "Playing another class? It still works, but other weapon types only show when they're small rares or have sockets or quality. Hold Alt to see hidden items.",
+      title: "Your loot filter",
+      intro: (who, weapons, defs) => `Made for ${who}: highlights ${weapons}, armour with ${defs}, flasks, charms, runes, currency and jewellery. Everything else is hidden.`,
+      noChar: "Create a character first: the filter fits its weapon and defence.",
       download: "Download the filter",
       version: (v) => `Filter version: ${v}`,
+      pcTitle: "Playing on a PC?",
+      pcHelp: "Your characters are saved on this device only. Open this link on the PC you play on: it opens this same filter, ready to download.",
+      copyLink: "Copy the link",
+      copied: "Link copied",
       installTitle: "How to install it (PC)",
       install: [
-        "Download the filter on the PC you play on.",
-        "Move the file to Documents › My Games › Path of Exile 2.",
-        "In game: Esc › Options › Game › Item Filter, and pick d-s-campaign.",
+        "Download the filter on the PC you play on. It's called poe2-helper-campaign.filter.",
+        "In game: Esc › Options › Game › Item Filter. Press the folder button next to it: it opens the right folder (usually Documents › My Games › Path of Exile 2, or inside OneDrive).",
+        "Move the downloaded file into that folder, not into a folder inside it.",
+        "Press the reload button next to Item Filter, then pick poe2-helper-campaign.",
         "Check it works: small gold piles disappear. Hold Alt to see hidden items.",
       ],
-      updateTitle: "How to update it",
-      update: "If the version above changed since you downloaded it, download it again and replace the old file. In game, press the reload button next to the filter.",
+      updateTitle: "When to download it again",
+      update: "When the version above changes, or when you change weapon or defence type. Replace the old file, then press reload in game.",
       console: "Filter files only work on PC. On console, add it as an online filter at pathofexile.com (My Account › Item Filters).",
+      credit: "Built on a hand-made Duelist & Sorceress filter; flask steps and class names follow NeverSink's PoE 2 filter.",
     },
   },
 };
 const $ = (id) => document.getElementById(id);
 
-// The loot filter lives one folder up (qol/d-s-campaign.filter), so editing
-// that one file and pushing updates the download. Its "# VERSION:" line is
-// read here so players can tell when to download again.
-const FILTER_URL = "../d-s-campaign.filter";
-let filterVersion = null;
-function loadFilterVersion() {
-  fetch(FILTER_URL, { cache: "no-cache" })
-    .then((res) => (res.ok ? res.text() : ""))
-    .then((text) => {
-      filterVersion = text.match(/^#\s*VERSION:\s*(.+)$/m)?.[1].trim() || null;
-      if (filterVersion) renderColors();
-    })
-    .catch(() => {}); // opened from disk: no version, the download still works
+// Loot filter: built in the browser for the active character
+// (CharEngine.buildLootFilter). A link with ?filter=<weapon>&def=<a.b>
+// opens just the filter on another device, such as the PC the game runs on.
+const FILTER_FILE = "poe2-helper-campaign.filter";
+const linkFilter = (() => {
+  try {
+    const q = new URLSearchParams(location.search);
+    const weapon = q.get("filter");
+    if (!weapon || CharEngine.equipmentRules.weaponTypes[weapon] !== "weapon") return null;
+    const defences = (q.get("def") || "").split(".").filter((d) => d in CharEngine.defenceNames);
+    return { weapon, defences: defences.length ? defences : ["armour"], spiritSceptre: q.get("spirit") === "1" };
+  } catch {
+    return null;
+  }
+})();
+function filterLink(o) {
+  const q = new URLSearchParams({ filter: o.weapon, def: o.defences.join(".") });
+  if (o.spiritSceptre) q.set("spirit", "1");
+  return `${location.origin}${location.pathname}?${q}`;
+}
+function currentFilter() {
+  if (linkFilter) return { options: linkFilter, name: weaponName(linkFilter.weapon) };
+  const p = activeProfile();
+  return p ? { options: CharEngine.filterOptions(p), name: p.name || className(p.classId) } : null;
+}
+function downloadFilter() {
+  const f = currentFilter();
+  if (!f) return;
+  const text = CharEngine.buildLootFilter(f.options, f.name);
+  const url = URL.createObjectURL(new Blob([text], { type: "application/octet-stream" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = FILTER_FILE;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+function filterPanel() {
+  const f = copy[lang].filter;
+  const cur = currentFilter();
+  if (!cur) return `<div class="guide-panel filter-panel"><h2>${f.title}</h2><p>${f.noChar}</p></div>`;
+  const o = cur.options;
+  const w = CharEngine.filterWeaponClasses(o);
+  const weapons = [...w.main, ...w.offhand].join(", ");
+  const link = filterLink(o);
+  return `<div class="guide-panel filter-panel"><h2>${f.title}</h2><p>${f.intro(escapeHtml(cur.name), weapons, defenceLabel(o.defences))}</p>
+    <div class="actions"><button type="button" class="primary" data-action="filter-download">⬇ ${f.download}</button><span class="hint">${f.version(CharEngine.FILTER_VERSION)}</span></div>
+    ${linkFilter ? "" : `<h3>${f.pcTitle}</h3><p class="hint">${f.pcHelp}</p>
+    <div class="filter-link"><input type="text" class="search" readonly value="${escapeHtml(link)}" aria-label="${f.pcTitle}"><button type="button" class="secondary" data-action="filter-copy">${f.copyLink}</button></div>`}
+    <h3>${f.installTitle}</h3><ol>${f.install.map((x) => `<li>${x}</li>`).join("")}</ol>
+    <h3>${f.updateTitle}</h3><p>${f.update}</p><p class="hint">${f.console}</p><p class="credit">${f.credit}</p></div>`;
 }
 const TAB_IDS = [["Check", "check"], ["Town", "town"], ["Colors", "colors"]];
 
@@ -237,9 +304,10 @@ function render() {
   );
   // No character yet, or the setup wizard is open: show only the character
   // screen. The advice is wrong without a character, so nothing else is reachable.
-  const setupOnly = !hasCharacters() || Boolean(wizard);
-  const shown = setupOnly ? "character" : tab;
-  $("tabs").classList.toggle("hidden", setupOnly);
+  // Opened from a filter link: only the filter, no character needed.
+  const setupOnly = !linkFilter && (!hasCharacters() || Boolean(wizard));
+  const shown = linkFilter ? "colors" : setupOnly ? "character" : tab;
+  $("tabs").classList.toggle("hidden", setupOnly || Boolean(linkFilter));
   TAB_IDS.forEach(([name, id], i) => {
     const b = $("tab" + name);
     b.textContent = t.tabs[i];
@@ -247,8 +315,9 @@ function render() {
     b.setAttribute("aria-selected", String(shown === id));
   });
   [["Character", "character"], ...TAB_IDS].forEach(([name, id]) => $("view" + name).classList.toggle("hidden", shown !== id));
-  saveUi();
+  if (!linkFilter) saveUi();
   renderCharacter();
+  $("charCard").classList.toggle("hidden", Boolean(linkFilter));
   renderColors();
   renderTown();
   renderItemCheck();
@@ -257,12 +326,7 @@ function renderColors() {
   const open = [...document.querySelectorAll("#viewColors details.loot-card")].map(
     (d, i) => (d.open ? i : -1),
   );
-  const f = copy[lang].filter;
-  const panel = `<div class="guide-panel filter-panel"><h2>${f.title}</h2><p>${f.intro}</p>
-    <div class="actions"><a class="primary filter-download" href="${FILTER_URL}" download="d-s-campaign.filter">⬇ ${f.download}</a>${filterVersion ? `<span class="hint">${escapeHtml(f.version(filterVersion))}</span>` : ""}</div>
-    <p class="hint">${f.other}</p>
-    <h3>${f.installTitle}</h3><ol>${f.install.map((x) => `<li>${x}</li>`).join("")}</ol>
-    <h3>${f.updateTitle}</h3><p>${f.update}</p><p class="hint">${f.console}</p></div>`;
+  const panel = filterPanel();
   $("viewColors").innerHTML = panel + lootData
     .map((item, i) => {
       const [title, short, steps] = item[lang];
@@ -285,6 +349,15 @@ TAB_IDS.forEach(([name, id]) =>
     window.scrollTo({ top: 0 });
   }),
 );
+$("viewColors").addEventListener("click", (event) => {
+  const el = event.target.closest("[data-action]");
+  if (!el) return;
+  if (el.dataset.action === "filter-download") downloadFilter();
+  if (el.dataset.action === "filter-copy") {
+    const input = el.parentElement.querySelector("input");
+    const done = () => (el.textContent = copy[lang].filter.copied);
+    navigator.clipboard?.writeText(input.value).then(done, () => input.select()) ?? input.select();
+  }
+});
 loadUi();
 render();
-loadFilterVersion();

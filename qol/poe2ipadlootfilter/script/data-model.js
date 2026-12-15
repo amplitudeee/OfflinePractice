@@ -1306,6 +1306,170 @@
     return sockets;
   }
 
+  // ---------------------------------------------------------------------------
+  // Campaign loot filter, built for one character
+  // ---------------------------------------------------------------------------
+  // Based on the hand-made Duelist & Sorceress filter (qol/d-s-campaign.filter):
+  // same rule order and colours, with the weapon classes swapped for the
+  // character's, plus rules for armour of their defence type, flasks, charms,
+  // runes and jewellery. Class names and base-defence conditions follow the
+  // game's filter names (item_classes.json) and NeverSink's PoE 2 filter.
+  // Change FILTER_VERSION whenever the rules change: the site shows it, so
+  // players know to download again.
+  const FILTER_VERSION = "2026-12-15";
+  const FILTER_WEAPON_CLASSES = {
+    wand: ["Wands"], staff: ["Staves"], sceptre: ["Sceptres"], bow: ["Bows"], crossbow: ["Crossbows"],
+    spear: ["Spears"], mace: ["One Hand Maces", "Two Hand Maces"], quarterstaff: ["Quarterstaves"],
+    sword: ["One Hand Swords", "Two Hand Swords"], axe: ["One Hand Axes", "Two Hand Axes"],
+    dagger: ["Daggers"], claw: ["Claws"], flail: ["Flails"], talisman: ["Talismans"],
+  };
+  const FILTER_ARMOUR_CLASSES = ["Body Armours", "Boots", "Gloves", "Helmets"];
+  // The shield that carries the character's defences (an Energy Shield-only
+  // character holds a focus instead).
+  function shieldClassFor(defences) {
+    const has = (d) => defences.includes(d);
+    if (has("armour") && has("evasion")) return "Targes";
+    if (has("armour") && has("energyShield")) return "Crest Shields";
+    if (has("armour")) return "Tower Shields";
+    if (has("evasion")) return "Bucklers";
+    return "Foci";
+  }
+
+  // What the filter needs from a character: { weapon, defences, spiritSceptre }.
+  const filterOptions = (profile) => ({
+    weapon: profile.weapon,
+    defences: profile.defences?.length ? profile.defences : ["armour"],
+    spiritSceptre: profile.weapon !== "sceptre" && sceptreUse(profile) === "spirit",
+  });
+
+  // → { main: [weapon classes], offhand: [off-hand classes] }
+  function filterWeaponClasses({ weapon, defences, spiritSceptre }) {
+    const main = FILTER_WEAPON_CLASSES[weapon] || [];
+    const offhand = new Set();
+    if (weapon === "bow") offhand.add("Quivers");
+    else if (["wand", "sceptre"].includes(weapon)) offhand.add("Foci");
+    else if (["one", "either"].includes(weaponHands[weapon])) offhand.add(shieldClassFor(defences));
+    if (spiritSceptre) offhand.add("Sceptres");
+    for (const c of main) offhand.delete(c);
+    return { main, offhand: [...offhand] };
+  }
+
+  function buildLootFilter(options, label = "") {
+    const { weapon, defences } = options;
+    label = String(label).replace(/[^\p{L}\p{N} '-]/gu, " ").trim().slice(0, 40); // a comment line, nothing else
+    const { main, offhand } = filterWeaponClasses(options);
+    const q = (list) => list.map((x) => `"${x}"`).join(" ");
+    const out = [];
+    const title = (text) => out.push("", "# " + "=".repeat(56), `# ${text}`, "# " + "=".repeat(56), "");
+    const rule = (kind, lines) => out.push(kind, ...lines.map((l) => "    " + l), "");
+    const has = (d) => defences.includes(d);
+    const defenceLines = [
+      `BaseArmour ${has("armour") ? "> 0" : "0"}`,
+      `BaseEvasion ${has("evasion") ? "> 0" : "0"}`,
+      `BaseEnergyShield ${has("energyShield") ? "> 0" : "0"}`,
+    ];
+    const NORMAL = "SetTextColor 255 255 255 255";
+    const MAGIC = "SetTextColor 136 136 255 255";
+    const RARE = "SetTextColor 255 255 119 255";
+    const ORANGE = "SetBorderColor 255 165 0 255";
+    const CYAN = "SetBorderColor 0 255 255 255";
+    const defenceText = defences.map((d) => ({ armour: "Armour", evasion: "Evasion", energyShield: "Energy Shield" })[d]).join(" / ");
+
+    out.push(
+      "# " + "=".repeat(56),
+      "# POE 2 - CAMPAIGN LOOT FILTER" + (label ? ` FOR ${label.toUpperCase()}` : ""),
+      "# Made by the PoE 2 Loot & Town Helper",
+      "# " + "=".repeat(56),
+      "#",
+      `# VERSION: ${FILTER_VERSION}`,
+      `# Weapons: ${q([...main, ...offhand]) || "none"}`,
+      `# Armour:  ${defenceText} bases`,
+      "#",
+      "# TEXT COLOR = ITEM RARITY, BORDER COLOR = PURPOSE",
+      "# Rules are read top to bottom: the first match wins.",
+      "# Hold Alt in game to see hidden items.",
+      "#",
+      "# " + "=".repeat(56),
+    );
+
+    title("1. GOLD: piles of 250 or more");
+    rule("Show", ['BaseType == "Gold"', "StackSize >= 250", "SetTextColor 180 180 180 255", "SetBorderColor 100 100 100 180", "SetBackgroundColor 20 20 20 200"]);
+    rule("Hide", ['BaseType == "Gold"']);
+
+    title("2. HIDE SCROLLS OF WISDOM");
+    rule("Hide", ['BaseType == "Scroll of Wisdom"']);
+
+    title("3. SPECIAL REFORGING MATERIALS (red)");
+    rule("Show", ['Class == "Stackable Currency"', 'BaseType "Iron" "Copper" "Hide" "Leather" "Gold" "Silver" "Bloodstone" "Bloodvial" "Mark of Silas"', "SetTextColor 255 90 90 255", "SetBorderColor 255 50 50 255", "SetBackgroundColor 45 0 0 240", "SetFontSize 42", "PlayAlertSound 6 250"]);
+
+    title("4. CURRENCY, RUNES, OMENS, UNCUT GEMS, JEWELS & KEYS");
+    rule("Show", ['Class == "Stackable Currency" "Augment" "Omen" "Uncut Skill Gems" "Uncut Support Gems" "Uncut Spirit Gems" "Jewels" "Inscribed Ultimatum" "Trial Coins" "Waystones" "Pinnacle Keys" "Relics"', "SetTextColor 255 207 132 255", "SetBorderColor 255 207 132 255", "SetFontSize 40", "PlayAlertSound 2 200"]);
+
+    title("5. UNIQUE ITEMS");
+    rule("Show", ["Rarity Unique", "SetTextColor 175 96 37 255", "SetBorderColor 175 96 37 255", "SetBackgroundColor 36 19 7 230", "SetFontSize 42", "PlayAlertSound 3 250"]);
+
+    title("6. FLASKS AND CHARMS (purple): only flasks that are still an upgrade");
+    const FLASK = ["SetTextColor 255 255 255 255", "SetBorderColor 180 120 255 255", "SetBackgroundColor 25 15 40 230", "SetFontSize 36"];
+    for (const [base, maxArea] of [["Medium", 9], ["Greater", 15], ["Grand", 22], ["Giant", 29], ["Colossal", 39], ["Gargantuan", 49], ["Transcendent", 59], ["Ultimate", 65]]) {
+      rule("Show", ['Class == "Life Flasks" "Mana Flasks"', `BaseType "${base}"`, `AreaLevel <= ${maxArea}`, ...FLASK]);
+    }
+    rule("Show", ['Class == "Life Flasks" "Mana Flasks"', "Quality >= 1", ...FLASK]);
+    rule("Show", ['Class == "Charms"', ...FLASK]);
+
+    if (main.length) {
+      title("7. YOUR WEAPONS: on-level normal bases (green)");
+      const W = `Class == ${q(main)}`;
+      const green = ["SetTextColor 255 255 255 255", "SetBorderColor 0 255 100 255", "SetBackgroundColor 15 25 15 230", "SetFontSize 40", "MinimapIcon 1 Green Triangle"];
+      for (const [from, to] of [[65, null], [56, 65], [45, 56], [33, 45], [22, 33]]) {
+        rule("Show", [W, "Rarity == Normal", `AreaLevel >= ${from}`, ...(to ? [`AreaLevel < ${to}`] : []), `DropLevel >= ${from}`, ...green]);
+      }
+      rule("Show", [W, "Rarity == Normal", "AreaLevel < 22", "DropLevel >= 16", ...green]);
+    }
+
+    const gearClasses = [...main, ...offhand];
+    if (gearClasses.length) {
+      title("8. YOUR WEAPONS: sockets or quality (cyan = salvage)");
+      const G = `Class == ${q(gearClasses)}`;
+      for (const [rarity, text] of [["Normal", NORMAL], ["Magic", MAGIC], ["Rare", RARE]]) {
+        rule("Show", [G, `Rarity == ${rarity}`, "Sockets >= 1", text, CYAN, "SetBackgroundColor 7 34 39 230", "SetFontSize 36"]);
+        rule("Show", [G, `Rarity == ${rarity}`, "Quality >= 1", text, CYAN, "SetBackgroundColor 7 34 39 230", "SetFontSize 36"]);
+      }
+      title("9. HIDE OUTDATED NORMAL / MAGIC WEAPONS (no sockets, no quality)");
+      for (const [area, drop] of [[65, 56], [56, 48], [45, 35], [33, 25], [22, 16], [16, 10]]) {
+        rule("Hide", [G, "Rarity <= Magic", `AreaLevel >= ${area}`, `DropLevel < ${drop}`, "Sockets == 0", "Quality == 0"]);
+      }
+      title("10. YOUR MAGIC AND RARE WEAPONS (orange)");
+      rule("Show", [G, "Rarity == Magic", MAGIC, ORANGE, "SetBackgroundColor 25 20 10 230", "SetFontSize 36"]);
+      rule("Show", [G, "Rarity == Rare", RARE, ORANGE, "SetBackgroundColor 38 24 8 230", "SetFontSize 36"]);
+    }
+
+    title(`11. ARMOUR WITH YOUR DEFENCE: ${defenceText.toUpperCase()} (orange)`);
+    const A = `Class == ${q(FILTER_ARMOUR_CLASSES)}`;
+    rule("Show", [A, ...defenceLines, "Rarity == Rare", RARE, ORANGE, "SetBackgroundColor 38 24 8 230", "SetFontSize 36"]);
+    rule("Show", [A, ...defenceLines, "Rarity == Magic", "AreaLevel < 45", MAGIC, ORANGE, "SetBackgroundColor 25 20 10 230", "SetFontSize 36"]);
+
+    title("12. RINGS, AMULETS AND BELTS: every character uses them");
+    rule("Show", ['Class == "Amulets" "Belts" "Rings"', "Rarity == Rare", RARE, "SetBorderColor 255 215 0 255", "SetFontSize 38"]);
+    rule("Show", ['Class == "Amulets" "Belts" "Rings"', "Rarity == Magic", MAGIC, ORANGE, "SetBackgroundColor 25 20 10 230", "SetFontSize 36"]);
+
+    title("13. COMPACT RARES FOR GOLD & QUICK CHECKS (gold border)");
+    rule("Show", ["Rarity Rare", "Width <= 2", "Height <= 2", RARE, "SetBorderColor 255 215 0 255", "SetFontSize 38"]);
+    rule("Show", ["Rarity Rare", "Width == 1", "Height <= 3", RARE, "SetBorderColor 255 215 0 255", "SetFontSize 38"]);
+
+    title("14. OTHER GEAR WITH SOCKETS OR QUALITY (cyan = salvage)");
+    for (const [rarity, text] of [["Normal", NORMAL], ["Magic", MAGIC], ["Rare", RARE]]) {
+      rule("Show", [`Rarity == ${rarity}`, "Sockets >= 1", text, CYAN, "SetFontSize 36"]);
+      rule("Show", [`Rarity == ${rarity}`, "Quality >= 1", text, CYAN, "SetFontSize 36"]);
+    }
+
+    title("15. FIRST ZONES: show every magic item while you gear up");
+    rule("Show", ["Rarity == Magic", "AreaLevel <= 3", MAGIC, "SetFontSize 34"]);
+
+    title("16. HIDE ALL OTHER CLUTTER (hold Alt to see it)");
+    rule("Hide", ["SetFontSize 24"]);
+    return out.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
+  }
+
   // → { verdict: use|sell, places: [{ socket, lines: [judged line] }] }
   // The best place comes first.
   function evaluateRune(profile, runeId, lang = "en") {
@@ -1380,6 +1544,10 @@
     evaluateUnique,
     evaluateRune,
     runeSockets,
+    FILTER_VERSION,
+    filterOptions,
+    filterWeaponClasses,
+    buildLootFilter,
     itemAdvice,
   };
 });

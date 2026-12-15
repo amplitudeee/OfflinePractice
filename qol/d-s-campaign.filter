@@ -4,8 +4,9 @@
 # ========================================================
 #
 # VERSION: 2026-12-15
-# Change this date whenever you edit the filter: the
-# helper site shows it so players know to download again.
+# This hand-made filter is the base of the helper site's
+# per-character filters (buildLootFilter in data-model.js).
+# The site doesn't serve this file itself.
 #
 # TEXT COLOR = ITEM RARITY
 # BORDER COLOR = ITEM PRIORITY / PURPOSE

@@ -1045,9 +1045,13 @@ details.sum-block summary {
   align-items: center;
 }
 
-a.filter-download {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  text-decoration: none;
+.filter-link {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filter-link input {
+  flex: 1 1 240px;
+  font-size: 0.85rem;
 }

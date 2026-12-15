@@ -555,3 +555,45 @@ test("itemAdvice tailors weapon currency", () => {
   assert.equal(engine.itemAdvice(sparkSorc, "nope"), null);
   assert.match(engine.itemAdvice(sparkSorc, "scrollOfWisdom", "es").advice, /Identifica/);
 });
+
+test("loot filter: weapon and off-hand classes follow the character", () => {
+  const classes = (o) => engine.filterWeaponClasses(o);
+  assert.deepEqual(classes({ weapon: "sword", defences: ["armour", "evasion"] }), { main: ["One Hand Swords", "Two Hand Swords"], offhand: ["Targes"] });
+  assert.deepEqual(classes({ weapon: "bow", defences: ["evasion"] }).offhand, ["Quivers"]);
+  assert.deepEqual(classes({ weapon: "wand", defences: ["energyShield"], spiritSceptre: true }).offhand, ["Foci", "Sceptres"]);
+  assert.deepEqual(classes({ weapon: "quarterstaff", defences: ["evasion"] }).offhand, []);
+  assert.deepEqual(classes({ weapon: "mace", defences: ["armour"] }).offhand, ["Tower Shields"]);
+});
+
+test("loot filter: valid syntax and only real class names", () => {
+  // Filter class names from the game's item_classes.json.
+  const known = new Set([
+    "Stackable Currency", "Augment", "Omen", "Uncut Skill Gems", "Uncut Support Gems", "Uncut Spirit Gems", "Jewels",
+    "Inscribed Ultimatum", "Trial Coins", "Waystones", "Pinnacle Keys", "Relics", "Life Flasks", "Mana Flasks", "Charms",
+    "Body Armours", "Boots", "Gloves", "Helmets", "Amulets", "Belts", "Rings", "Quivers", "Foci", "Tower Shields", "Bucklers",
+    "Targes", "Crest Shields", "Wands", "Staves", "Sceptres", "Bows", "Crossbows", "Spears", "One Hand Maces", "Two Hand Maces",
+    "Quarterstaves", "One Hand Swords", "Two Hand Swords", "One Hand Axes", "Two Hand Axes", "Daggers", "Claws", "Flails", "Talismans",
+  ]);
+  const keywords = /^(Class|BaseType|Rarity|AreaLevel|DropLevel|StackSize|Sockets|Quality|Width|Height|BaseArmour|BaseEvasion|BaseEnergyShield|SetTextColor|SetBorderColor|SetBackgroundColor|SetFontSize|PlayAlertSound|MinimapIcon)\b/;
+  const p = engine.createProfile({ name: "", classId: "duelist", primarySkill: "rollingSlam", weapon: "mace" });
+  for (const weapon of Object.keys(engine.equipmentRules.weaponTypes).filter((w) => engine.equipmentRules.weaponTypes[w] === "weapon")) {
+    for (const defences of engine.defenceOptions) {
+      const text = engine.buildLootFilter({ ...engine.filterOptions({ ...p, weapon, defences }) });
+      assert.match(text, new RegExp(`# VERSION: ${engine.FILTER_VERSION}`));
+      for (const line of text.split("\n")) {
+        if (!line.trim() || line.startsWith("#") || line === "Show" || line === "Hide") continue;
+        assert.ok(line.startsWith("    ") && keywords.test(line.trim()), `bad line for ${weapon}: ${line}`);
+        if (line.trim().startsWith("Class")) {
+          for (const name of line.match(/"[^"]+"/g)) assert.ok(known.has(name.slice(1, -1)), `unknown class ${name}`);
+        }
+      }
+      assert.ok(text.trimEnd().endsWith("SetFontSize 24"), "ends with the hide-all rule");
+    }
+  }
+});
+
+test("loot filter: armour rules match the character's defences exactly", () => {
+  const text = engine.buildLootFilter({ weapon: "wand", defences: ["energyShield"] });
+  assert.match(text, /BaseArmour 0\n {4}BaseEvasion 0\n {4}BaseEnergyShield > 0/);
+  assert.doesNotMatch(text, /BaseArmour > 0/);
+});
