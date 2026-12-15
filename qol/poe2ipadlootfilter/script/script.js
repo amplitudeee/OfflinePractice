@@ -153,15 +153,64 @@ const copy = {
     sub: "El filtro colorea el botín en el suelo, no en el inventario.",
     tabs: ["🔍 Encontré un objeto", "🏘️ En el pueblo", "🎨 Colores del filtro"],
     tap: "Toca para ver los pasos ▾",
+    filter: {
+      title: "Consigue el filtro de botín",
+      intro: "Este filtro colorea el botín en el suelo con los colores de abajo y oculta lo que no sirve. Está hecho para la campaña con Duelista y Hechicera: resalta espadas, varitas, bastones y focos.",
+      other: "¿Juegas otra clase? Funciona igual, pero las armas de otro tipo solo se ven si son raras pequeñas o tienen huecos o calidad. Mantén Alt pulsado para ver lo oculto.",
+      download: "Descargar el filtro",
+      version: (v) => `Versión del filtro: ${v}`,
+      installTitle: "Cómo instalarlo (PC)",
+      install: [
+        "Descarga el filtro en el PC donde juegas.",
+        "Mueve el archivo a Documentos › My Games › Path of Exile 2.",
+        "En el juego: Esc › Opciones › Juego › Filtro de objetos, y elige d-s-campaign.",
+        "Compruébalo: los montones de oro pequeños desaparecen. Mantén Alt para ver lo oculto.",
+      ],
+      updateTitle: "Cómo actualizarlo",
+      update: "Si la versión de arriba cambió desde que lo descargaste, descárgalo otra vez y reemplaza el archivo viejo. En el juego, pulsa el botón de recargar junto al filtro.",
+      console: "Los archivos de filtro solo funcionan en PC. En consola, añádelo como filtro en línea en pathofexile.com (Mi cuenta › Filtros de objetos).",
+    },
   },
   en: {
     title: "PoE 2 — Visual Loot Guide",
     sub: "Loot filters recolor ground drops, not inventory items.",
     tabs: ["🔍 Found an item", "🏘️ In town", "🎨 Filter colours"],
     tap: "Tap for steps ▾",
+    filter: {
+      title: "Get the loot filter",
+      intro: "This filter paints ground loot with the colours below and hides the junk. It's made for the campaign as Duelist or Sorceress: it highlights swords, wands, staves and foci.",
+      other: "Playing another class? It still works, but other weapon types only show when they're small rares or have sockets or quality. Hold Alt to see hidden items.",
+      download: "Download the filter",
+      version: (v) => `Filter version: ${v}`,
+      installTitle: "How to install it (PC)",
+      install: [
+        "Download the filter on the PC you play on.",
+        "Move the file to Documents › My Games › Path of Exile 2.",
+        "In game: Esc › Options › Game › Item Filter, and pick d-s-campaign.",
+        "Check it works: small gold piles disappear. Hold Alt to see hidden items.",
+      ],
+      updateTitle: "How to update it",
+      update: "If the version above changed since you downloaded it, download it again and replace the old file. In game, press the reload button next to the filter.",
+      console: "Filter files only work on PC. On console, add it as an online filter at pathofexile.com (My Account › Item Filters).",
+    },
   },
 };
 const $ = (id) => document.getElementById(id);
+
+// The loot filter lives one folder up (qol/d-s-campaign.filter), so editing
+// that one file and pushing updates the download. Its "# VERSION:" line is
+// read here so players can tell when to download again.
+const FILTER_URL = "../d-s-campaign.filter";
+let filterVersion = null;
+function loadFilterVersion() {
+  fetch(FILTER_URL, { cache: "no-cache" })
+    .then((res) => (res.ok ? res.text() : ""))
+    .then((text) => {
+      filterVersion = text.match(/^#\s*VERSION:\s*(.+)$/m)?.[1].trim() || null;
+      if (filterVersion) renderColors();
+    })
+    .catch(() => {}); // opened from disk: no version, the download still works
+}
 const TAB_IDS = [["Check", "check"], ["Town", "town"], ["Colors", "colors"]];
 
 // Remember the language and the last screen between visits.
@@ -205,10 +254,16 @@ function render() {
   renderItemCheck();
 }
 function renderColors() {
-  const open = [...document.querySelectorAll("#viewColors details")].map(
+  const open = [...document.querySelectorAll("#viewColors details.loot-card")].map(
     (d, i) => (d.open ? i : -1),
   );
-  $("viewColors").innerHTML = lootData
+  const f = copy[lang].filter;
+  const panel = `<div class="guide-panel filter-panel"><h2>${f.title}</h2><p>${f.intro}</p>
+    <div class="actions"><a class="primary filter-download" href="${FILTER_URL}" download="d-s-campaign.filter">⬇ ${f.download}</a>${filterVersion ? `<span class="hint">${escapeHtml(f.version(filterVersion))}</span>` : ""}</div>
+    <p class="hint">${f.other}</p>
+    <h3>${f.installTitle}</h3><ol>${f.install.map((x) => `<li>${x}</li>`).join("")}</ol>
+    <h3>${f.updateTitle}</h3><p>${f.update}</p><p class="hint">${f.console}</p></div>`;
+  $("viewColors").innerHTML = panel + lootData
     .map((item, i) => {
       const [title, short, steps] = item[lang];
       return `<details class="loot-card" style="border-color:${item.border};background:${item.bg}" ${open.includes(i) ? "open" : ""}><summary><span class="pill-preview" style="background:${item.bg};color:${item.text};border:2px solid ${item.border}">${item.pill}</span>${item.border === "#00ffff" ? `<div class="rarity-examples"><span class="rarity-label" style="color:#ffffff">Normal Item</span><span class="rarity-label" style="color:#8888ff">Magic Item</span><span class="rarity-label" style="color:#ffff77">Rare Item</span></div>` : ""}<h2 class="card-title" style="color:${item.text}">${title}</h2><p class="card-short">${short}</p><span class="tap-hint">${copy[lang].tap}</span></summary><div class="card-steps">${steps}</div></details>`;
@@ -232,3 +287,4 @@ TAB_IDS.forEach(([name, id]) =>
 );
 loadUi();
 render();
+loadFilterVersion();

@@ -3,6 +3,10 @@
 # INVENTORY-MATCHING COLORS + SALVAGE PRIORITY FIX
 # ========================================================
 #
+# VERSION: 2026-12-15
+# Change this date whenever you edit the filter: the
+# helper site shows it so players know to download again.
+#
 # TEXT COLOR = ITEM RARITY
 # BORDER COLOR = ITEM PRIORITY / PURPOSE
 #

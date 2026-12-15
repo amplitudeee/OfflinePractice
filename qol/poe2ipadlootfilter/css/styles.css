@@ -1020,3 +1020,34 @@ details.sum-block summary {
 .credit a {
   color: inherit;
 }
+
+/* Filter colours tab: download + install steps, across the whole grid. */
+.filter-panel {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.filter-panel h3 {
+  margin: 18px 0 6px;
+}
+
+.filter-panel ol {
+  margin: 0;
+  padding-left: 22px;
+  color: #d1d5db;
+}
+
+.filter-panel li + li {
+  margin-top: 4px;
+}
+
+.filter-panel .actions {
+  align-items: center;
+}
+
+a.filter-download {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  text-decoration: none;
+}
