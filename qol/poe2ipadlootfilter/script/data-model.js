@@ -831,12 +831,15 @@
   // Campaign acts by town, from the game data.
   const acts = generatedSkills?.acts || [];
   const weaponIcons = generatedSkills?.weaponIcons || {};
+  // One picture per armour / jewellery slot (helmet, ring…), from the game data.
+  const slotIcons = generatedSkills?.slotIcons || {};
   // "one" | "two" | "either" per main-hand weapon type, from the game data.
   const weaponHands = generatedSkills?.weaponHands || {};
   // Game art copied into the repo by tools/fetch-icons.js (paths relative to
   // index.html); null when the game has no picture for it.
   const skillIconUrl = (skillId) => (skillData[skillId]?.icon ? `img/skills/${skillId}.webp` : null);
   const weaponIconUrl = (type) => (weaponIcons[type] ? `img/weapons/${type}.webp` : null);
+  const slotIconUrl = (slot) => (slotIcons[slot] ? `img/slots/${slot}.webp` : null);
 
   // ---------------------------------------------------------------------------
   // Engine
@@ -1354,8 +1357,10 @@
     attributeNames,
     acts,
     weaponIcons,
+    slotIcons,
     skillIconUrl,
     weaponIconUrl,
+    slotIconUrl,
     searchSkills,
     getChecklist,
     evaluateItem,

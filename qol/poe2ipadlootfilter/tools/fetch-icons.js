@@ -4,6 +4,7 @@
  * on another website staying up:
  *   img/skills/<skillId>.webp     one per skill in script/skill-data.js
  *   img/weapons/<weaponType>.webp one per weapon type
+ *   img/slots/<slot>.webp         one per armour / jewellery slot
  *   img/uniques/<uniqueId>.webp   one per unique in script/unique-data.js
  *   img/items/<itemId>.webp       currency, gems, runes… (script/item-data.js)
  *
@@ -29,6 +30,7 @@ const jobs = [
     .filter((s) => s.icon)
     .map((s) => ({ art: s.icon, file: path.join(IMG, "skills", `${s.id}.webp`) })),
   ...Object.entries(data.weaponIcons).map(([type, art]) => ({ art, file: path.join(IMG, "weapons", `${type}.webp`) })),
+  ...Object.entries(data.slotIcons || {}).map(([slot, art]) => ({ art, file: path.join(IMG, "slots", `${slot}.webp`) })),
   ...Object.values(uniques.uniques)
     .filter((u) => u.icon)
     .map((u) => ({ art: u.icon, file: path.join(IMG, "uniques", `${u.id}.webp`) })),
@@ -59,7 +61,7 @@ async function main() {
 
   if (process.argv.includes("--prune")) {
     const wanted = new Set(jobs.map((j) => path.resolve(j.file)));
-    for (const dir of ["skills", "weapons", "uniques", "items"]) {
+    for (const dir of ["skills", "weapons", "slots", "uniques", "items"]) {
       const full = path.join(IMG, dir);
       if (!fs.existsSync(full)) continue;
       for (const name of fs.readdirSync(full)) {

@@ -346,7 +346,7 @@ test("same-attribute classes are told apart by their signature weapon", () => {
   assert.ok(mercenary.every((id) => skill(id).tags.includes("crossbow")));
 });
 
-test("every skill and weapon picture is in img/ (run node tools/fetch-icons.js)", () => {
+test("every skill, weapon and slot picture is in img/ (run node tools/fetch-icons.js)", () => {
   const fs = require("node:fs");
   const path = require("node:path");
   const root = path.join(__dirname, "..");
@@ -356,6 +356,10 @@ test("every skill and weapon picture is in img/ (run node tools/fetch-icons.js)"
   }
   for (const type of Object.keys(engine.weaponIcons)) {
     assert.ok(fs.existsSync(path.join(root, engine.weaponIconUrl(type))), `missing weapon ${type}`);
+  }
+  for (const slot of ["helmet", "chest", "gloves", "boots", "belt", "ring", "amulet"]) {
+    const url = engine.slotIconUrl(slot);
+    assert.ok(url && fs.existsSync(path.join(root, url)), `missing slot ${slot}`);
   }
 });
 

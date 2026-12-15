@@ -64,6 +64,18 @@ async function main() {
       .sort((a, b) => a.drop_level - b.drop_level)[0];
     if (base) weaponIcons[type] = base.visual_identity.dds_file.replace(/\.dds$/, "");
   }
+  // The same for armour and jewellery slots (the item check's slot cards).
+  const SLOT_CLASSES = {
+    helmet: "Helmet", chest: "Body Armour", gloves: "Gloves", boots: "Boots", belt: "Belt", ring: "Ring", amulet: "Amulet",
+  };
+  const slotIcons = {};
+  for (const [slot, itemClass] of Object.entries(SLOT_CLASSES)) {
+    const base = Object.values(bases)
+      .filter((b) => b.item_class === itemClass && b.release_state === "released" && b.domain === "item")
+      .filter((b) => b.visual_identity?.dds_file && !/Demigod/i.test(b.visual_identity.dds_file))
+      .sort((a, b) => a.drop_level - b.drop_level)[0];
+    if (base) slotIcons[slot] = base.visual_identity.dds_file.replace(/\.dds$/, "");
+  }
 
   // Hands each main-hand weapon type needs: "one", "two" or "either" (maces,
   // swords and axes come in both). A one-handed weapon leaves the other hand
@@ -141,6 +153,7 @@ async function main() {
     meta: ${JSON.stringify({ source: SOURCE, gameVersion: version, generated, iconBase: `${SOURCE}/`, iconExt: ".webp" })},
     acts: ${JSON.stringify(acts)},
     weaponIcons: ${JSON.stringify(weaponIcons)},
+    slotIcons: ${JSON.stringify(slotIcons)},
     weaponHands: ${JSON.stringify(weaponHands)},
     skills: {
 ${lines.join("\n")}

@@ -19,10 +19,26 @@ let uniqueQuery = "";
 let checkAllWeapons = false;
 
 const CHECK_RARITIES = ["normal", "magic", "rare", "unique"];
+// Runes come in tiers (Lesser, normal, Greater, Perfect) with the same effects
+// and bigger numbers, so the picker shows one card per family: the plain
+// tier when there is one. → [{ id, name, tiers }]
+function runeFamilies() {
+  const families = new Map();
+  for (const r of CharEngine.itemData.runes) {
+    const name = r.name.replace(/^(Lesser|Greater|Perfect) /, "");
+    const family = families.get(name) || { name, runes: [] };
+    family.runes.push(r);
+    families.set(name, family);
+  }
+  return [...families.values()].map((f) => ({
+    id: (f.runes.find((r) => r.name === f.name) || f.runes[0]).id,
+    name: f.name,
+    tiers: f.runes.length,
+  }));
+}
 // Non-equipment kinds come from item-guide.js (currency, gems, jewels, runes…).
 const guideCategory = (id) => CharEngine.itemGuide.categories.find((c) => c.id === id);
 const CHECK_SLOTS = ["weapon", "offhand", "helmet", "chest", "gloves", "boots", "belt", "ring", "amulet"];
-const CHECK_SLOT_EMOJI = { helmet: "🪖", chest: "🛡️", gloves: "🧤", boots: "🥾", belt: "🎗️", ring: "💍", amulet: "📿" };
 // Armour pieces and shields show their defence type on the base; a focus is
 // always Energy Shield; quivers and jewellery have none.
 const BASE_DEFENCE_SLOTS = ["helmet", "chest", "gloves", "boots"];
@@ -71,6 +87,7 @@ const checkI18n = {
     uniqueVerdict: { use: "✅ Try it on", later: "⏳ Keep it for later", sell: "💰 Sell it" },
     runeVerdict: { use: "✅ Use it", sell: "💰 Sell it" },
     runeNone: "None of its effects helps your build.",
+    runeTiers: "Lesser, Greater and Perfect versions do the same thing with smaller or bigger numbers.",
     sockets: { all: "Anywhere", armour: "In your armour", martial: "In your weapon", caster: "In your wand or staff" },
     legend: "✓ helps you · ⚠ hurts you · ✦ special effect: read it",
     stats: "Its stats",
@@ -122,6 +139,7 @@ const checkI18n = {
     uniqueVerdict: { use: "✅ Pruébatelo", later: "⏳ Guárdalo para más tarde", sell: "💰 Véndelo" },
     runeVerdict: { use: "✅ Úsala", sell: "💰 Véndela" },
     runeNone: "Ninguno de sus efectos ayuda a tu build.",
+    runeTiers: "Las versiones Lesser, Greater y Perfect hacen lo mismo con números menores o mayores.",
     sockets: { all: "En cualquier sitio", armour: "En tu armadura", martial: "En tu arma", caster: "En tu varita o bastón" },
     legend: "✓ te ayuda · ⚠ te perjudica · ✦ efecto especial: léelo",
     stats: "Sus estadísticas",
@@ -209,7 +227,7 @@ function guideButtons() {
   const t = kt();
   const category = guideCategory(checkItem.kind);
   if (checkItem.kind === "runes") {
-    const entries = CharEngine.itemData.runes.map((r) => ({ id: r.id, name: r.name, url: CharEngine.itemIconUrl(r.id) }));
+    const entries = runeFamilies().map((f) => ({ id: f.id, name: f.name, url: CharEngine.itemIconUrl(f.id) }));
     return `<h3>${t.runeTitle}</h3><p class="hint">${escapeHtml(category.note[lang] || category.note.en)}</p>${pictureGrid(entries)}`;
   }
   const entries = category.items.map((i) => ({ id: i.id, name: i.name, url: CharEngine.itemIconUrl(i.id) }));
@@ -244,7 +262,7 @@ function slotButtons(p) {
       ? icon(CharEngine.weaponIconUrl(p.weapon || "sword"), "slot-icon")
       : slot === "offhand"
         ? icon(CharEngine.weaponIconUrl("shield"), "slot-icon")
-        : `<span class="slot-emoji" aria-hidden="true">${CHECK_SLOT_EMOJI[slot]}</span>`;
+        : icon(CharEngine.slotIconUrl(slot), "slot-icon");
   return `<h3>${t.slotTitle}</h3><div class="card-grid slot-grid">${CHECK_SLOTS.map(
     (s) => `<button type="button" class="pick-card slot-card ${checkItem.slot === s ? "selected" : ""}" data-action="check-slot" data-id="${s}">${art(s)}<strong>${t.slots[s]}</strong></button>`,
   ).join("")}</div>`;
@@ -366,7 +384,8 @@ function runeCard(p) {
   const places = r.places
     .map((place) => `<h3>${t.sockets[place.socket]}</h3>${statLines(place.lines)}`)
     .join("");
-  return verdictBlock(r.verdict === "use" ? "compare" : "sell", t.runeVerdict[r.verdict], r.verdict === "use" ? [] : [t.runeNone], `${places}<p class="hint">${t.englishOnly}</p>`);
+  const tiers = runeFamilies().find((f) => f.id === checkItem.pick)?.tiers > 1 ? `<p class="hint">${t.runeTiers}</p>` : "";
+  return verdictBlock(r.verdict === "use" ? "compare" : "sell", t.runeVerdict[r.verdict], r.verdict === "use" ? [] : [t.runeNone], `${places}${tiers}<p class="hint">${t.englishOnly}</p>`);
 }
 
 function adviceCard(p) {
@@ -421,7 +440,7 @@ function renderItemCheck() {
   }
   if (checkReady() && !result) result = verdictCard(p);
   const footer = checkReady()
-    ? `${result}<div class="actions"><button type="button" class="primary wide" data-action="check-reset">${t.another}</button></div>`
+    ? `${result}<div class="actions check-end"><button type="button" class="primary wide" data-action="check-reset">${t.another}</button></div>`
     : "";
   view.innerHTML = `<div class="guide-panel char-panel check-panel"><h2>${t.heading}</h2>${parts.join("")}${footer}</div>`;
   if (uniqueQuery) filterUniques(uniqueQuery);
@@ -473,6 +492,11 @@ function onCheckClick(event) {
     "check-kind": "kind", "check-rarity": "rarity", "check-slot": "slot", "check-type": "type", "check-base": "base", "check-pick": "pick",
   }[action];
   if (answered) scrollToNextQuestion(answered);
+  // Ticking a stat: show the whole result, down to "Check another item",
+  // without scrolling the tapped stat off the top of the screen.
+  if (action === "check-stat") {
+    revealResult($("viewCheck").querySelector(`[data-action="check-stat"][data-id="${id}"]`));
+  }
 }
 
 // One question at a time: bring the next question (or the verdict) into view.
@@ -480,10 +504,29 @@ function scrollToNextQuestion(answered) {
   const view = $("viewCheck");
   const blocks = [...view.querySelectorAll("[data-q]")];
   const i = blocks.findIndex((b) => b.dataset.q === answered);
-  const target = blocks[i + 1] || view.querySelector(".verdict-bar");
-  if (!target) return;
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  const next = blocks[i + 1];
+  if (next) next.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+  else revealResult();
+}
+
+const scrollBehavior = () => (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+
+// Scrolls down until the end of the result ("Check another item") is on
+// screen, but never past the top of the verdict bar, nor past `keep` (an
+// element that must stay visible). The bar is sticky, so its own position
+// can't be used: its place in the page is just above the reasons card.
+function revealResult(keep) {
+  const view = $("viewCheck");
+  const bar = view.querySelector(".verdict-bar");
+  const end = view.querySelector(".check-end");
+  if (!bar || !end) return;
+  const reasons = bar.nextElementSibling;
+  const gap = reasons ? parseFloat(getComputedStyle(reasons).marginTop) || 0 : 0;
+  const barTop = (reasons ? reasons.getBoundingClientRect().top - gap : bar.getBoundingClientRect().top) - bar.offsetHeight;
+  let delta = end.getBoundingClientRect().bottom + 16 - window.innerHeight;
+  delta = Math.min(delta, barTop - 8);
+  if (keep) delta = Math.min(delta, keep.getBoundingClientRect().top - 8);
+  if (delta > 0) window.scrollBy({ top: delta, behavior: scrollBehavior() });
 }
 
 function initItemCheckView() {

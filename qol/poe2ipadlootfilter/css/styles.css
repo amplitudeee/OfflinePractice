@@ -76,7 +76,9 @@ button {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-bottom: 18px;
+  /* Same width as the character card and the panels below it. */
+  max-width: 680px;
+  margin: 0 auto 18px;
 }
 
 .tab-btn {
@@ -657,11 +659,6 @@ details.sum-block summary {
   width: 40px;
   height: 40px;
   object-fit: contain;
-}
-
-.slot-emoji {
-  font-size: 1.9rem;
-  line-height: 40px;
 }
 
 .stat-list {

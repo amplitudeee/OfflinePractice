@@ -2,12 +2,11 @@
 (function (root) {
   const data = {
  "meta": {
-  "gameVersion": "unknown",
+  "gameVersion": "1.0.0.4",
   "generated": "2026-12-15"
  },
  "icons": {
   "scrollOfWisdom": "Art/2DItems/Currency/CurrencyIdentification",
-  "portalScroll": "Art/2DItems/Currency/CurrencyPortal",
   "armourersScrap": "Art/2DItems/Currency/CurrencyArmourQuality",
   "blacksmithsWhetstone": "Art/2DItems/Currency/CurrencyWeaponQuality",
   "arcanistsEtcher": "Art/2DItems/Currency/CurrencyWeaponMagicQuality",
