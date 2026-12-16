@@ -21,7 +21,7 @@ let skillQuery = "";
 let showAllSkills = false;
 let actReminder = false;
 let saveFailed = false;
-let cardOpen = false; // the status bar's details
+let lastTab = "town"; // where the character screen's Back returns to
 
 const WIZARD_STEPS = ["class", "skill", "weapon", "act", "summary", "filter"];
 
@@ -139,21 +139,11 @@ const charI18n = {
   welcomeSteps: ["Pick your class", "Pick your main skill", "Pick your weapon and off-hand", "Pick your act", "Check your build", "Set up your loot filter"],
   filterAlready: "You've already installed this filter for another character. Make sure it's the one picked in the game's options, then finish.",
   welcomeTime: "Takes a few minutes, most of it installing the loot filter. Everything else in the app depends on it.",
-  nextAct: "Next act ▸",
-  bar: {
-    weapons: "Weapons",
-    level: (n) => `Level ${n}`,
-    edit: "Edit",
-    details: "Details",
-    hide: "Hide details",
-    town: "Town",
-    defence: "Defence",
-    noLevel: "Level not set: add it with Edit.",
-    switchChar: "Switch character",
+  chip: {
+    open: (name) => `${name}: open your character`,
+    back: "← Back",
+    noLevel: "Level not set: add it with Edit character.",
   },
-  lastAct: "Final act",
-  manage: "Edit / switch",
-  done: "Done",
   others: "Other characters",
   switchTo: "Switch",
   remove: "Delete",
@@ -512,12 +502,16 @@ function renderHome() {
         )
         .join("")}</ul>`
     : "";
-  return `<div class="guide-panel char-panel">${banner}${buildHeader(p)}
-    <div class="actions"><button type="button" class="primary" data-action="open-guide">${t.done}</button>
-    <button type="button" class="secondary" data-action="edit">${t.edit}</button>
+  // The character screen: opened from the chip at the top right. Everything
+  // the old status bar showed lives here; Back returns to the screen it came from.
+  return `<div class="guide-panel char-panel">${banner}
+    <div class="actions"><button type="button" class="secondary" data-action="char-back">${t.chip.back}</button></div>
+    ${buildHeader(p)}${p.level ? "" : `<p class="hint">${t.chip.noLevel}</p>`}
+    <div class="actions"><button type="button" class="primary" data-action="edit">${t.edit}</button>
     <button type="button" class="secondary" data-action="new">${t.newChar}</button>
     <button type="button" class="secondary danger" data-action="delete" data-id="${escapeHtml(p.id)}">${t.remove}</button></div>
-    <h3>${t.actTitle}</h3><div class="card-grid acts">${actButtons(p.act)}</div>
+    ${loadoutBox(p)}
+    <h3>${t.actTitle}</h3><div class="card-grid acts">${actButtons(p.act)}</div>${reminderBlock()}
     ${defencePicker(p.defences, p.classId)}
     ${renderSummary(p)}
     ${otherList}</div>`;
@@ -531,58 +525,24 @@ function reminderBlock() {
     : "";
 }
 
-// "Mace + Tower Shield": the recommended weapons, main hand first.
-function loadoutLabel(profile) {
-  const l = CharEngine.recommendedLoadout(profile);
-  if (!l) return weaponName(profile.weapon);
-  if (l.twoHandedGrip) return ct().twoHandedName(weaponName(l.main));
-  const off = l.shield ? CharEngine.shieldNames[l.shield] : l.offhand ? weaponName(l.offhand) : "";
-  return off ? `${weaponName(l.main)} + ${off}` : weaponName(l.main);
-}
-
-// Compact status bar: who, what they use, where they are; details on demand.
+// The character chip at the top right of the header: skill icon, name and
+// act (the level is on the character screen). Tapping it opens the character screen. Hidden during setup, on the
+// character screen itself and on a shared-code page.
 function renderCharCard() {
-  const card = $("charCard");
-  if (!card) return;
+  const chip = $("charChip");
+  if (!chip) return;
   const p = activeProfile();
-  if (!p || wizard) {
-    card.innerHTML = "";
+  const show = p && !wizard && !linkFilter && tab !== "character";
+  chip.classList.toggle("hidden", !show);
+  if (!show) {
+    chip.innerHTML = "";
     return;
   }
   const t = ct();
-  const b = t.bar;
   const skillId = p.skills.find((s) => s.role === "primary")?.id;
-  const acts = CharEngine.acts;
-  const town = acts.find((a) => a.act === p.act)?.town || "";
-  const last = p.act >= (acts[acts.length - 1]?.act || 6);
   const name = escapeHtml(p.name || className(p.classId));
-  const who = [className(p.classId), escapeHtml(skillName(skillId))].filter((x) => x !== name).join(" · ");
-  const where = [t.act(p.act), p.level ? b.level(p.level) : ""].filter(Boolean).join(" | ");
-  const l = CharEngine.recommendedLoadout(p);
-  const why = l ? t.loadoutWhy[l.reason](weaponName(l.main).toLowerCase(), l.shield ? CharEngine.shieldNames[l.shield] : weaponName(l.offhand || ""), skillName(skillId)) : "";
-  const details = cardOpen
-    ? `<div class="status-details" id="statusDetails">
-        <dl>
-          <div><dt>${b.town}</dt><dd>${escapeHtml(town)}</dd></div>
-          <div><dt>${b.defence}</dt><dd>${defenceLabel(p.defences)}</dd></div>
-          <div><dt>${b.weapons}</dt><dd>${escapeHtml(loadoutLabel(p))}${why ? `<small>${escapeHtml(why)}</small>` : ""}</dd></div>
-        </dl>
-        ${p.level ? "" : `<p class="hint">${b.noLevel}</p>`}
-        <div class="actions"><button type="button" class="secondary" data-action="manage">${b.switchChar}</button></div>
-      </div>`
-    : "";
-  card.innerHTML = `<div class="status-bar">
-    ${icon(CharEngine.skillIconUrl(skillId), "status-icon")}
-    <div class="status-text">
-      <p class="status-who"><strong>${name}</strong>${who ? ` <span>${who}</span>` : ""}</p>
-      <p class="status-gear"><span class="status-label">${b.weapons}:</span> <span class="status-weapons">${escapeHtml(loadoutLabel(p))}</span> <span class="status-where">${where}</span></p>
-    </div>
-    <div class="status-actions">
-      <button type="button" class="primary" data-action="next-act" ${last ? "disabled" : ""}>${last ? t.lastAct : t.nextAct}</button>
-      <button type="button" class="secondary" data-action="edit">${b.edit}</button>
-      <button type="button" class="secondary" data-action="card-details" aria-expanded="${cardOpen}" aria-controls="statusDetails">${cardOpen ? b.hide : b.details} ${cardOpen ? "▴" : "▾"}</button>
-    </div>
-  </div>${details}${reminderBlock()}`;
+  chip.setAttribute("aria-label", t.chip.open(p.name || className(p.classId)));
+  chip.innerHTML = `${icon(CharEngine.skillIconUrl(skillId), "chip-icon")}<span class="chip-text"><strong>${name}</strong><small>${t.act(p.act)}</small></span>`;
 }
 
 function renderCharacter() {
@@ -614,16 +574,12 @@ function onCharacterClick(event) {
     startWizard(activeProfile());
     tab = "character";
   } else if (action === "manage") {
+    if (tab !== "character") lastTab = tab;
     tab = "character";
-    cardOpen = false;
-  } else if (action === "card-details") cardOpen = !cardOpen;
-  else if (action === "next-act") {
-    const p = activeProfile();
-    const result = CharStore.setAct(charState, charState.activeId, p.act + 1);
-    persist(result.state);
-    actReminder = result.remind;
-  }
-  else if (action === "pick-class") {
+  } else if (action === "char-back") {
+    tab = lastTab;
+    actReminder = false;
+  } else if (action === "pick-class") {
     // A different class: its skills, weapon and defences start over. Tapping
     // the same class again (or going back) keeps what was picked.
     if (d.classId !== id) {
@@ -696,13 +652,8 @@ function onCharacterClick(event) {
     startWizard(activeProfile(), "skill");
     tab = "character";
   } else if (action === "reminder-dismiss") actReminder = false;
-  else if (action === "open-guide") {
-    openItemCheck();
-    render();
-    return;
-  }
   render();
-  if (["wiz-next", "wiz-back", "new", "edit", "reminder-update", "manage", "wiz-save"].includes(action)) window.scrollTo({ top: 0 });
+  if (["wiz-next", "wiz-back", "new", "edit", "reminder-update", "manage", "char-back", "wiz-save"].includes(action)) window.scrollTo({ top: 0 });
 }
 
 function onCharacterInput(event) {
@@ -732,6 +683,6 @@ function initCharacterView() {
   view.addEventListener("change", (event) => {
     if (event.target.id === "filterConfirm") onCharacterInput(event); // older Safari: no input event on checkboxes
   });
-  document.getElementById("charCard")?.addEventListener("click", onCharacterClick);
+  document.getElementById("charChip")?.addEventListener("click", onCharacterClick);
 }
 initCharacterView();

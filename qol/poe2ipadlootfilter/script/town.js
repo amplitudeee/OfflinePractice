@@ -46,7 +46,7 @@ const townI18n = {
   toCharacter: "Create your character",
   // Act 2 onwards: the Hooded One (woken in act 1) identifies for free.
   identifyFree: "Talk to the Hooded One in town: he identifies every item in your bag for free. Stop buying Scrolls of Wisdom. Only keep a few in your bag to check an item before you get back to town.",
-  newAct: "Reached a new act? Tap Next act on your character card at the top: the advice gets stricter from act 3.",
+  newAct: "Reached a new act? Tap your character at the top right and pick the act: the advice gets stricter from act 3.",
 };
 const tt = () => townI18n;
 

@@ -338,7 +338,6 @@ function render() {
   $("townFooter").classList.toggle("hidden", !checking);
   if (!linkFilter) saveUi();
   renderCharacter();
-  $("charCard").classList.toggle("hidden", Boolean(linkFilter));
   renderColors();
   renderTown();
   renderItemCheck();
