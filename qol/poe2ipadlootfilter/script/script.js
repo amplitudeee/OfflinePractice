@@ -20,7 +20,7 @@ const lootData = [
     words: [
       "Unique Item",
       "Unique item with special effects.",
-      "Check its effects before selling.",
+      "Check it in step 2 of your town visit. Never sell a unique to a vendor before checking its market value.",
     ],
   },
   {
@@ -125,17 +125,18 @@ const copy = {
     version: (v) => `Filter version: ${v}`,
     pcTitle: "Playing on a PC?",
     codeLabel: "Your code",
+    copyCode: "Copy code",
     copyLink: "Copy the link",
+    codeCopied: "Code copied",
     copied: "Link copied",
     share: "📤 Send the link",
     shareText: (who) => `Loot filter and vendor search for ${who}`,
     codeTitle: "Have a code from your phone or tablet?",
-    codeHelp: "Type it here to open that character's loot filter and vendor search.",
+    codeHelp: "Type it here to bring that character to this device, with its loot filter and vendor search.",
     codeOpen: "Open",
     codeBad: "That code doesn't look right. Check the letters and try again.",
-    fromPhone: (who) => `From your phone: ${who}. Download its filter here, and copy the vendor search when you're in town.`,
+    fromCode: (who) => `Character from a transfer code: ${who}. Set up its loot filter, then continue to keep this character on this device.`,
     vendorTitle: "Vendor search",
-    fullApp: "Open the full app",
     installTitle: "How to install it (PC)",
     install: (file) => [
       `Download the filter on the PC you play on. It's called ${file}.`,
@@ -148,31 +149,33 @@ const copy = {
     update: "When the version above changes, or when you change weapon or defence type. Replace the old file, then press reload in game. A character with another weapon or defence has its own file: pick it in game when you switch characters.",
     confirmed: "✓ You confirmed this filter is installed.",
     console: "Filter files only work on PC. On console, add it as an online filter at pathofexile.com (My Account › Item Filters).",
+    // The loot filter setup page: five sections, in order (filterSetupPage).
+    whatTitle: "1. What is a loot filter?",
+    what: "A loot filter changes how items look on the ground. It colours the drops worth picking up and hides the junk, so you don't stop for every item, your bag fills with useful loot and the campaign goes faster. This site then tells you what to do with each item in town.",
+    howTitle: "2. How to install it",
+    howDevice: "Loot filters only work in the PC game. On a phone or tablet: send the file to your PC with Share file (section 3), or type your transfer code (section 4) on this site on your PC and download it there. Then, on the PC:",
+    getTitle: "3. Download or share the filter",
+    shareFile: "📤 Share file",
+    shareHelp: "Sends the filter file itself through email, Discord or a messaging app, for example to yourself on the PC.",
+    fileLine: (file, v) => `File: ${file} · version ${v}`,
+    transferTitle: "4. Your character transfer code",
+    transferHelp: "Type this code on this site on another device, such as your PC, to bring this character there without setting it up again. The link does the same.",
+    continueTitle: "5. Continue to In Town",
+    choiceDone: "I've downloaded or shared the filter.",
+    choiceSkip: "Skip it for now: I'll set it up later from the Loot filter tab.",
+    choiceHelp: "The site can't see your game, so it only remembers what you pick here. You can come back to this page any time from the Loot filter tab or your character.",
+    continue: "Continue to In Town",
     credit: "Built on a hand-made Duelist & Sorceress filter; flask steps and class names follow NeverSink's PoE 2 filter.",
   },
 };
 const $ = (id) => document.getElementById(id);
-
-// Phone or tablet? No single signal is reliable, so several are combined:
-// the browser's own "mobile" flag (Chromium only), a mobile user agent, or a
-// touch screen whose short side is at most 1024 px. The last one still works
-// when the browser hides the others (Firefox in desktop-site mode, an iPad
-// that reports a Mac), and leaves out touch-screen laptops. The player can
-// switch if the guess is wrong (deviceOverride, not saved).
-let deviceOverride = null; // null: guess | true: phone or tablet | false: PC
-function onHandheld() {
-  if (deviceOverride !== null) return deviceOverride;
-  if (navigator.userAgentData?.mobile) return true;
-  if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return true;
-  return navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) <= 1024;
-}
 
 // Loot filter: built in the browser for the active character
 // (CharEngine.buildLootFilter). A link with ?c=<share code> opens a character
 // on another device, such as the PC the game runs on: its filter and its
 // vendor search, without saving it. Older ?filter=<weapon>&def=<a.b> links
 // still open just the filter.
-const linkProfile = (() => {
+let linkProfile = (() => {
   try {
     const c = new URLSearchParams(location.search).get("c");
     return c ? CharEngine.profileFromShareCode(c) : null;
@@ -180,7 +183,7 @@ const linkProfile = (() => {
     return null;
   }
 })();
-const linkFilter = (() => {
+let linkFilter = (() => {
   if (linkProfile) return CharEngine.filterOptions(linkProfile);
   try {
     const q = new URLSearchParams(location.search);
@@ -219,17 +222,35 @@ function downloadFilter(f = currentFilter()) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
-// Copy the "open on your PC" link next to the button (falls back to selecting it).
+// Copy the code or the link next to the button (falls back to selecting it).
 function copyFilterLink(button) {
-  const input = button.closest(".share-box").querySelector("input");
-  const done = () => (button.textContent = copy.filter.copied);
+  const input = button.closest(".filter-link").querySelector("input");
+  const done = () => (button.textContent = input.dataset.link ? copy.filter.copied : copy.filter.codeCopied);
   navigator.clipboard?.writeText(input.value).then(done, () => input.select()) ?? input.select();
 }
 // Phones and tablets: the share sheet sends the link (AirDrop, Messages,
 // Discord, email...) in one tap. Closing the sheet is not an error to show.
 function shareFilterLink(button) {
   const box = button.closest(".share-box");
-  navigator.share?.({ title: document.title, text: box.dataset.text, url: box.querySelector("input").value }).catch(() => {});
+  navigator.share?.({ title: document.title, text: box.dataset.text, url: box.querySelector("input[data-link]").value }).catch(() => {});
+}
+// The filter file itself, for the share sheet (Web Share API with files).
+const filterFor = (p) => ({ options: CharEngine.filterOptions(p), name: p.name || className(p.classId) });
+const filterFile = (f) =>
+  new File([CharEngine.buildLootFilter(f.options, f.name)], CharEngine.filterFileName(f.options), { type: "text/plain" });
+// Only where the browser can share this file; the download stays the fallback.
+function canShareFile(f) {
+  try {
+    return Boolean(navigator.share && navigator.canShare?.({ files: [filterFile(f)] }));
+  } catch {
+    return false;
+  }
+}
+function shareFilterFile(f) {
+  if (!f) return;
+  try {
+    navigator.share({ files: [filterFile(f)], title: CharEngine.filterFileName(f.options) }).catch(() => {});
+  } catch {}
 }
 // The "open it on your PC" box for a character: its share code to type on the
 // PC, and the same code as a link to copy or send. Shared with the wizard.
@@ -239,8 +260,8 @@ function filterLinkBox(p) {
   if (!code) return "";
   const share = navigator.share ? `<button type="button" class="secondary" data-action="filter-share">${f.share}</button>` : "";
   return `<div class="share-box" data-text="${escapeHtml(f.shareText(profileLabel(p)))}">
-    <p class="share-code">${f.codeLabel}: <strong>${prettyCode(code)}</strong></p>
-    <div class="filter-link"><input type="text" class="search" readonly value="${escapeHtml(shareLink(code))}" aria-label="${f.pcTitle}">${share}<button type="button" class="secondary" data-action="filter-copy">${f.copyLink}</button></div></div>`;
+    <div class="filter-link"><input type="text" class="search share-code" readonly value="${prettyCode(code)}" aria-label="${f.codeLabel}"><button type="button" class="secondary" data-action="filter-copy">${f.copyCode}</button></div>
+    <div class="filter-link"><input type="text" class="search" readonly data-link="1" value="${escapeHtml(shareLink(code))}" aria-label="${f.pcTitle}">${share}<button type="button" class="secondary" data-action="filter-copy">${f.copyLink}</button></div></div>`;
 }
 // "Have a code?": typing a share code on the PC opens that character.
 // A ?c= link with a wrong code lands on the form with the error showing.
@@ -266,37 +287,83 @@ document.addEventListener("submit", (event) => {
   }
 });
 const filterInstallSteps = (o) => `<ol>${copy.filter.install(CharEngine.filterFileName(o)).map((x) => `<li>${x}</li>`).join("")}</ol>`;
+// The loot filter setup page for a character, in five sections: what a
+// filter is, how to install it (phone or PC), download or share the file,
+// the transfer code, and (`finish`, when given) the way on to In Town. Used
+// by setup step 6, by the page a transfer code opens, and by the Loot filter tab.
+function filterSetupPage(p, finish = "") {
+  const f = copy.filter;
+  const file = filterFor(p);
+  const o = file.options;
+  const w = CharEngine.filterWeaponClasses(o);
+  const share = canShareFile(file) ? `<button type="button" class="secondary big" data-action="filter-share-file">${f.shareFile}</button>` : "";
+  return `<section class="filter-section"><h3>${f.whatTitle}</h3><p>${f.what}</p>
+      <p class="note">${f.intro(escapeHtml(file.name), [...w.main, ...w.offhand].join(", "), defenceLabel(o.defences))}</p></section>
+    <section class="filter-section"><h3>${f.howTitle}</h3><p class="note">${f.howDevice}</p>${filterInstallSteps(o)}<p class="hint">${f.console}</p></section>
+    <section class="filter-section"><h3>${f.getTitle}</h3>
+      <div class="actions"><button type="button" class="primary big" data-action="filter-download">⬇ ${f.download}</button>${share}</div>
+      <p class="hint">${f.fileLine(CharEngine.filterFileName(o), CharEngine.FILTER_VERSION)}</p>${share ? `<p class="hint">${f.shareHelp}</p>` : ""}</section>
+    <section class="filter-section"><h3>${f.transferTitle}</h3><p class="note">${f.transferHelp}</p>${filterLinkBox(p)}</section>
+    ${finish}`;
+}
+// Section 5: downloaded or shared, or skipped on purpose; one must be picked
+// before going on. `already`: this filter was confirmed before, so it comes
+// ticked and locked. `button`: the Continue button, when it sits here.
+function filterFinish(choice, already, button = "") {
+  const f = copy.filter;
+  const pick = already ? "done" : choice;
+  const radio = (value, label) =>
+    `<label class="confirm-row"><input type="radio" name="filterChoice" value="${value}" ${pick === value ? "checked" : ""} ${already ? "disabled" : ""}><span>${label}</span></label>`;
+  return `<section class="filter-section"><h3>${f.continueTitle}</h3>
+    ${already ? `<p class="town-done" role="status">${charI18n.filterAlready}</p>` : ""}
+    ${radio("done", f.choiceDone)}${radio("skip", f.choiceSkip)}<p class="hint">${f.choiceHelp}</p>${button}</section>`;
+}
+// A transfer code opened on this device: section 5's pick (null until made).
+let importChoice = null;
+// Continue on the transfer code page: keep the character on this device (or
+// switch to it, when the same code is already saved here) and open In Town.
+function importLinkProfile() {
+  const code = CharEngine.shareCode(linkProfile);
+  const existing = charState.profiles.find((x) => CharEngine.shareCode(x) === code);
+  const p = existing || { ...linkProfile, id: `${linkProfile.classId}-${Date.now().toString(36)}`, name: className(linkProfile.classId) };
+  persist(existing ? CharStore.setActive(charState, existing.id) : CharStore.upsertProfile(charState, p));
+  if (importChoice === "done") confirmFilter(CharEngine.filterOptions(p));
+  linkProfile = null;
+  linkFilter = null;
+  codeError = false;
+  codeDraft = "";
+  importChoice = null;
+  try {
+    history.replaceState(null, "", location.pathname);
+  } catch {}
+  tab = "town";
+  townStep = townStartStep(p);
+  townDone = false;
+}
 function filterPanel() {
   const f = copy.filter;
+  // Opened from a transfer code: the setup page, then on to In Town.
+  if (linkProfile) {
+    const already = filterConfirmed(CharEngine.filterOptions(linkProfile));
+    const button = `<div class="actions"><button type="button" class="primary" data-action="import-continue" ${already || importChoice ? "" : "disabled"}>${f.continue}</button></div>`;
+    return `<div class="guide-panel filter-panel"><h2>${charI18n.filterTitle}</h2><p>${f.fromCode(escapeHtml(profileLabel(linkProfile)))}</p>
+      ${filterSetupPage(linkProfile, filterFinish(importChoice, already, button))}
+      <details class="filter-how"><summary>${f.vendorTitle}</summary><div class="vendor-block"><p class="hint">${tt().steps.shop[1]}</p>${vendorBlock(linkProfile)}</div></details>
+      <p class="credit">${f.credit}</p></div>`;
+  }
   const cur = currentFilter();
   if (!cur) return `<div class="guide-panel filter-panel"><h2>${f.title}</h2><p>${f.noChar}</p></div>`;
   const o = cur.options;
-  const w = CharEngine.filterWeaponClasses(o);
-  const weapons = [...w.main, ...w.offhand].join(", ");
-  const confirmed = !linkFilter && filterConfirmed(o) ? `<p class="hint">${f.confirmed}</p>` : "";
   const download = `<div class="actions"><button type="button" class="primary" data-action="filter-download">⬇ ${f.download}</button><span class="hint">${f.version(CharEngine.FILTER_VERSION)}</span></div>`;
-  const rest = `<h3>${f.installTitle}</h3>${filterInstallSteps(o)}
-    <h3>${f.updateTitle}</h3><p>${f.update}</p><p class="hint">${f.console}</p>`;
-  // Opened from a share code (on the PC): the filter and the vendor search.
-  if (linkProfile)
-    return `<div class="guide-panel filter-panel"><h2>${f.title}</h2><p>${f.fromPhone(escapeHtml(profileLabel(linkProfile)))}</p>${download}
-      <h3>${f.vendorTitle}</h3><div class="vendor-block"><p class="hint">${tt().steps.shop[1]}</p>${vendorBlock(linkProfile)}</div>
-      ${rest}<p><a href="${location.pathname}">${f.fullApp}</a></p><p class="credit">${f.credit}</p></div>`;
-  const head = `<div class="guide-panel filter-panel"><h2>${f.title}</h2><p>${f.intro(escapeHtml(cur.name), weapons, defenceLabel(o.defences))}</p>`;
   // An old ?filter= link: just the filter.
-  if (linkFilter) return `${head}${download}${rest}<p class="credit">${f.credit}</p></div>`;
-  // One path per device, as in the setup's filter step (onHandheld). Phone
-  // or tablet: the code for the PC first, the PC steps folded away. PC: the
-  // download, the steps and the "Have a code?" form.
-  const c = charI18n;
-  const swap = `<p><button type="button" class="link-btn" data-action="filter-device">${onHandheld() ? c.filterOnPc : c.filterOnPhone}</button></p>`;
-  if (onHandheld())
-    return `${head}${confirmed}
-      <h3>${c.filterGetTitle}</h3><p class="note">${c.filterCodeHelp}</p>${filterLinkBox(activeProfile())}
-      <details class="filter-how"><summary>${c.filterHowPc}</summary>${filterInstallSteps(o)}<p class="hint">${f.console}</p></details>
-      <details class="filter-how"><summary>${f.updateTitle}</summary><p>${f.update}</p><p class="hint">${f.version(CharEngine.FILTER_VERSION)}</p></details>
-      ${swap}<p class="credit">${f.credit}</p></div>`;
-  return `${head}${download}${confirmed}${rest}${codeForm()}${swap}<p class="credit">${f.credit}</p></div>`;
+  if (linkFilter)
+    return `<div class="guide-panel filter-panel"><h2>${f.title}</h2>${download}<h3>${f.installTitle}</h3>${filterInstallSteps(o)}
+      <h3>${f.updateTitle}</h3><p>${f.update}</p><p class="hint">${f.console}</p><p class="credit">${f.credit}</p></div>`;
+  // The active character's setup page (no Continue: this is the tab itself).
+  const confirmed = filterConfirmed(o) ? `<p class="hint">${f.confirmed}</p>` : "";
+  return `<div class="guide-panel filter-panel"><h2>${f.title}</h2>${confirmed}${filterSetupPage(activeProfile())}
+    <section class="filter-section"><h3>${f.updateTitle}</h3><p>${f.update}</p></section>
+    ${codeForm()}<p class="credit">${f.credit}</p></div>`;
 }
 const TAB_IDS = [["Town", "town"], ["Colors", "colors"]];
 
@@ -312,6 +379,8 @@ function loadUi() {
     const ui = JSON.parse(localStorage.getItem(UI_KEY) || "{}");
     if (["town", "colors", "character"].includes(ui.tab)) tab = ui.tab;
     if (Number.isInteger(ui.townStep) && TOWN_STEPS[ui.townStep]) townStep = ui.townStep;
+    // From act 2 a visit never reopens on "Identify": the Hooded One does it.
+    if (townStep === 0) townStep = townStartStep(activeProfile());
     if (ui.tab === "check") openItemCheck(); // saved before Found an item moved into the town visit
   } catch {}
 }
@@ -364,14 +433,24 @@ TAB_IDS.forEach(([name, id]) =>
 $("viewColors").addEventListener("click", (event) => {
   const el = event.target.closest("[data-action]");
   if (!el) return;
+  if (el.disabled) return;
   if (el.dataset.action === "filter-download") downloadFilter();
+  if (el.dataset.action === "filter-share-file") shareFilterFile(currentFilter());
   if (el.dataset.action === "filter-copy") copyFilterLink(el);
   if (el.dataset.action === "filter-share") shareFilterLink(el);
-  if (el.dataset.action === "filter-device") {
-    deviceOverride = !onHandheld();
-    render();
-  }
   if (el.dataset.action === "town-copy") copyVendorRegex(el);
+  if (el.dataset.action === "import-continue" && linkProfile) {
+    importLinkProfile();
+    render();
+    window.scrollTo({ top: 0 });
+  }
+});
+// Section 5's pick on the transfer code page.
+$("viewColors").addEventListener("change", (event) => {
+  if (event.target.name !== "filterChoice" || !linkProfile) return;
+  importChoice = event.target.value;
+  const button = $("viewColors").querySelector('[data-action="import-continue"]');
+  if (button) button.disabled = false;
 });
 loadUi();
 render();

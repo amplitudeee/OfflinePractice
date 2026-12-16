@@ -13,7 +13,7 @@
  * activeProfile, skillName, className, weaponName, defenceLabel) and before
  * script.js (uses tab, $, render only inside functions).
  */
-const EMPTY_CHECK = { kind: null, pick: null, rarity: null, slot: null, weaponType: null, baseDefences: null, mods: [] };
+const EMPTY_CHECK = { kind: null, pick: null, rarity: null, slot: null, weaponType: null, baseDefences: null, mods: [], market: [] };
 let checkItem = { ...EMPTY_CHECK };
 let uniqueQuery = "";
 let checkAllWeapons = false;
@@ -73,12 +73,17 @@ const checkI18n = {
   noStats: "Nothing that can roll here helps your build.",
   counted: (have, need) => `Good stats: ${have} of ${need} needed`,
   lateBar: (act) => `You're in act ${act}: items need one more good stat than early on.`,
+  // The four outcomes, the same everywhere: KEEP, CHECK MARKET, STASH, VENDOR.
   verdict: {
-    compare: "✅ Keep it: compare with what you wear",
-    sell: "💰 Sell it",
-    skip: "⏭️ Leave it on the ground",
-    lookup: "🟠 Unique: worth a look",
+    compare: "✅ KEEP: compare with what you wear",
+    sell: "💰 VENDOR: sell it to an NPC",
+    skip: "💰 VENDOR: sell it to an NPC",
+    lookup: "🔎 CHECK MARKET",
+    market: "🔎 CHECK MARKET: may sell for currency",
   },
+  marketTitle: "Before you sell it: does it have any of these?",
+  marketHelp: "Stats many builds want. Other players may pay currency for them, even if you can't use the item.",
+  marketHow: 'No price is known here. Search the item on the <a href="https://www.pathofexile.com/trade2" target="_blank" rel="noopener">official PoE2 trade site</a>: if similar items sell for currency, stash it and sell it there. If nobody lists it, sell it to a vendor.',
   uniqueTitle: "Which unique is it?",
   uniqueSearch: "Type part of the name",
   noUniques: "No uniques of this kind drop in the campaign.",
@@ -86,8 +91,8 @@ const checkI18n = {
   pickTitle: "Which one is it?",
   runeTitle: "Which rune is it?",
   level: (n) => `Level ${n}`,
-  uniqueVerdict: { use: "✅ Try it on", later: "⏳ Keep it for later", sell: "💰 Sell it" },
-  runeVerdict: { use: "✅ Use it", stash: "📦 Stash it!" },
+  uniqueVerdict: { use: "✅ KEEP: try it on", later: "📦 STASH: keep it for later", market: "🔎 CHECK MARKET: may sell for currency" },
+  runeVerdict: { use: "✅ KEEP: use it", stash: "📦 STASH it!" },
   runeNone: "You don't need this rune right now, but it may be useful later: another weapon or a future character could use it. Once you start trading, you could trade it too.",
   runeTiers: "Lesser, Greater and Perfect versions do the same thing with smaller or bigger numbers.",
   sockets: { all: "Anywhere", armour: "In your armour", martial: "In your weapon", caster: "In your wand or staff" },
@@ -289,9 +294,45 @@ function statButtons(p) {
   return `<h3>${t.statsTitle}</h3><p class="hint">${t.statsHelp(escapeHtml(skillName(skillId)))}</p>${list}`;
 }
 
+// Is the stat list on screen? Only once the base is known to fit.
+function statsShown(p) {
+  const base = checkItem.weaponType === "focus" ? ["energyShield"] : checkItem.baseDefences;
+  const baseOk = base && base.every((d) => p.defences.includes(d));
+  return Boolean(baseOk || (!asksBaseDefence() && checkItem.weaponType !== "focus"));
+}
+// The market check for a rare this character would vendor (engine.marketCheck).
+// Ticks in a stat list that is no longer shown (the base changed) don't count.
+const checkMarket = (p) =>
+  CharEngine.marketCheck(p, {
+    slot: checkItem.slot, weaponType: checkItem.weaponType || undefined, rarity: checkItem.rarity,
+    modifiers: statsShown(p) ? checkItem.mods : [], market: checkItem.market,
+  });
+
+// "Before you sell it": market stats that roll on this slot and aren't in the
+// stat list already (`statsShown`: the stat list is on screen). Asked only
+// when the verdict would be VENDOR.
+function marketButtons(p, statsShown) {
+  const t = kt();
+  const shown = new Set(statsShown ? CharEngine.getItemStats(p, checkKey()).map((s) => s.id) : []);
+  const stats = CharEngine.marketStats(checkKey()).filter((s) => !shown.has(s.id));
+  if (!stats.length) return "";
+  return `<h3>${t.marketTitle}</h3><p class="hint">${t.marketHelp}</p><div class="stat-list">${stats
+    .map((s) => {
+      const on = checkItem.market.includes(s.id);
+      return `<button type="button" class="stat-toggle ${on ? "selected" : ""}" data-action="check-market" data-id="${s.id}" aria-pressed="${on}">
+        <span class="tick" aria-hidden="true">${on ? "✓" : ""}</span><span><strong>${escapeHtml(s.name)}</strong></span></button>`;
+    })
+    .join("")}</div>`;
+}
+
+const marketHow = () => `<p class="hint market-how">${kt().marketHow}</p>`;
+
 function verdictCard(p) {
   const t = kt();
   const r = checkVerdict(p);
+  // A rare we'd vendor that other players may want: check the market first.
+  const market = r.verdict === "sell" ? checkMarket(p) : null;
+  if (market) return verdictBlock("market", t.verdict.market, [...r.reasons, ...market.reasons], marketHow());
   const need = r.needed;
   const early = CharEngine.equipmentRules.rarity[checkItem.rarity]?.minimum;
   const extra = [];
@@ -320,13 +361,13 @@ function uniqueCard(p) {
   const r = CharEngine.evaluateUnique(p, checkItem.pick);
   const u = CharEngine.uniqueList[checkItem.pick];
   if (!r || !u) return "";
-  const cls = { use: "compare", later: "lookup", sell: "sell" }[r.verdict];
+  const cls = { use: "compare", later: "lookup", market: "market" }[r.verdict];
   const count = r.needed ? `<p class="count">${t.counted(r.importantCount, r.needed)}</p>` : "";
   const details = `<div class="unique-detail">${icon(CharEngine.uniqueIconUrl(u.id), "unique-art")}
       <div><h3>${escapeHtml(u.name)}</h3><p class="hint">${escapeHtml(u.base)} · ${t.level(u.level)}</p>${count}</div></div>
     <h3>${t.stats}</h3><p class="hint">${t.legend}${t.englishOnly ? ` ${t.englishOnly}` : ""}</p>${statLines(r.lines)}
     <p class="credit">${t.credit}</p>`;
-  return verdictBlock(cls, t.uniqueVerdict[r.verdict], r.reasons, details);
+  return verdictBlock(cls, t.uniqueVerdict[r.verdict], r.reasons, `${r.verdict === "market" ? marketHow() : ""}${details}`);
 }
 
 function runeCard(p) {
@@ -343,7 +384,7 @@ function runeCard(p) {
 function adviceCard(p) {
   const r = CharEngine.itemAdvice(p, checkItem.pick);
   if (!r) return "";
-  const cls = { use: "compare", keep: "lookup", stash: "lookup", sell: "sell", ignore: "skip" }[r.verdict];
+  const cls = { use: "compare", keep: "compare", stash: "lookup", sell: "sell", ignore: "skip" }[r.verdict];
   return verdictBlock(cls, r.label, [r.advice]);
 }
 
@@ -367,6 +408,8 @@ function renderItemCheck() {
   if (checkKey()) {
     const offered = new Set(CharEngine.getItemStats(p, checkKey()).map((s) => s.id));
     checkItem.mods = checkItem.mods.filter((id) => offered.has(id));
+    const market = new Set(CharEngine.marketStats(checkKey()).map((s) => s.id));
+    checkItem.market = checkItem.market.filter((id) => market.has(id));
   }
   const q = (name, html) => `<div class="question" data-q="${name}">${html}</div>`;
   const parts = [q("kind", kindButtons(p))];
@@ -387,11 +430,15 @@ function renderItemCheck() {
     parts.push(q("slot", slotButtons(p)));
     if (["weapon", "offhand"].includes(checkItem.slot)) parts.push(q("type", typeButtons(p)));
     if (checkKey()) {
-      const base = checkItem.weaponType === "focus" ? ["energyShield"] : checkItem.baseDefences;
-      const baseOk = base && base.every((d) => p.defences.includes(d));
       if (asksBaseDefence()) parts.push(q("base", baseButtons(p)));
       // Ask for the stats only once the base is known to fit.
-      if (baseOk || (!asksBaseDefence() && checkItem.weaponType !== "focus")) parts.push(q("stats", statButtons(p)));
+      const shown = statsShown(p);
+      if (shown) parts.push(q("stats", statButtons(p)));
+      // A rare we'd vendor: ask about the stats other players pay for.
+      if (checkItem.rarity === "rare" && checkReady() && checkVerdict(p).verdict === "sell") {
+        const html = marketButtons(p, shown);
+        if (html) parts.push(q("market", html));
+      }
     }
   }
   if (checkReady() && !result) result = verdictCard(p);
@@ -414,15 +461,15 @@ function onCheckClick(event) {
   } else if (action === "check-pick") {
     checkItem.pick = id;
   } else if (action === "check-rarity") {
-    if (checkItem.rarity !== id) checkItem = { ...checkItem, rarity: id, pick: null };
+    if (checkItem.rarity !== id) checkItem = { ...checkItem, rarity: id, pick: null, market: [] };
   } else if (action === "check-slot") {
     if (checkItem.slot !== id) {
-      checkItem = { ...checkItem, slot: id, weaponType: null, baseDefences: null, mods: [], pick: null };
+      checkItem = { ...checkItem, slot: id, weaponType: null, baseDefences: null, mods: [], market: [], pick: null };
       checkAllWeapons = false;
       uniqueQuery = "";
     }
   } else if (action === "check-type") {
-    if (checkItem.weaponType !== id) checkItem = { ...checkItem, weaponType: id, baseDefences: null, mods: [], pick: null };
+    if (checkItem.weaponType !== id) checkItem = { ...checkItem, weaponType: id, baseDefences: null, mods: [], market: [], pick: null };
     uniqueQuery = "";
   } else if (action === "check-more-weapons") checkAllWeapons = true;
   else if (action === "check-base") {
@@ -432,6 +479,9 @@ function onCheckClick(event) {
   } else if (action === "check-stat") {
     const mods = checkItem.mods;
     checkItem.mods = mods.includes(id) ? mods.filter((m) => m !== id) : [...mods, id];
+  } else if (action === "check-market") {
+    const list = checkItem.market;
+    checkItem.market = list.includes(id) ? list.filter((m) => m !== id) : [...list, id];
   } else if (action === "check-reset") {
     resetCheck();
     renderItemCheck();
@@ -450,8 +500,8 @@ function onCheckClick(event) {
   if (answered) scrollToNextQuestion(answered);
   // Ticking a stat: show the whole result, down to "Check another item",
   // without scrolling the tapped stat off the top of the screen.
-  if (action === "check-stat") {
-    revealResult($("viewCheck").querySelector(`[data-action="check-stat"][data-id="${id}"]`));
+  if (action === "check-stat" || action === "check-market") {
+    revealResult($("viewCheck").querySelector(`[data-action="${action}"][data-id="${id}"]`));
   }
 }
 

@@ -15,11 +15,11 @@
 
   // verdict → label, shown big on the result card
   const verdicts = {
-    use: "✅ Use it",
-    keep: "💎 Keep it",
-    stash: "📦 Stash it for later",
-    sell: "💰 Sell it",
-    ignore: "⏭️ Leave it",
+    use: "✅ KEEP: use it",
+    keep: "✅ KEEP",
+    stash: "📦 STASH: save it for later",
+    sell: "💰 VENDOR: sell it to an NPC",
+    ignore: "💰 VENDOR: sell it to an NPC",
   };
 
   const KEEP_TRADE = "Valuable currency. Don't spend it on random items: save it and trade it later for gear upgrades.";
@@ -42,16 +42,16 @@
         { id: "greaterJewellersOrb", name: "Greater Jeweller's Orb", verdict: "use", advice: "Use it on your main skill gem: 4 support sockets." },
         { id: "perfectJewellersOrb", name: "Perfect Jeweller's Orb", verdict: "keep", advice: "Gives a skill gem 5 support sockets. Very valuable: use it on your main skill, or trade it." },
         { id: "artificersOrb", name: "Artificer's Orb", verdict: "use", advice: "Adds a socket to your weapon or body armour. Then put a rune in it." },
-        { id: "orbOfTransmutation", name: "Orb of Transmutation", verdict: "keep", advice: KEEP_SMALL },
-        { id: "orbOfAugmentation", name: "Orb of Augmentation", verdict: "keep", advice: KEEP_SMALL },
-        { id: "regalOrb", name: "Regal Orb", verdict: "keep", advice: KEEP_TRADE },
-        { id: "orbOfAlchemy", name: "Orb of Alchemy", verdict: "keep", advice: KEEP_TRADE },
-        { id: "exaltedOrb", name: "Exalted Orb", verdict: "keep", advice: "The main trading currency. Never spend it on random items: buy gear upgrades with it." },
-        { id: "chaosOrb", name: "Chaos Orb", verdict: "keep", advice: KEEP_TRADE },
-        { id: "divineOrb", name: "Divine Orb", verdict: "keep", advice: "Very valuable. Keep it: it's worth a lot in trade." },
-        { id: "vaalOrb", name: "Vaal Orb", verdict: "keep", advice: "Don't use it: it can ruin an item. Keep it to trade." },
-        { id: "orbOfChance", name: "Orb of Chance", verdict: "keep", advice: KEEP_SMALL },
-        { id: "mirrorOfKalandra", name: "Mirror of Kalandra", verdict: "keep", advice: "The rarest item in the game. Keep it!" },
+        { id: "orbOfTransmutation", name: "Orb of Transmutation", verdict: "stash", advice: KEEP_SMALL },
+        { id: "orbOfAugmentation", name: "Orb of Augmentation", verdict: "stash", advice: KEEP_SMALL },
+        { id: "regalOrb", name: "Regal Orb", verdict: "stash", advice: KEEP_TRADE },
+        { id: "orbOfAlchemy", name: "Orb of Alchemy", verdict: "stash", advice: KEEP_TRADE },
+        { id: "exaltedOrb", name: "Exalted Orb", verdict: "stash", advice: "The main trading currency. Never spend it on random items: buy gear upgrades with it." },
+        { id: "chaosOrb", name: "Chaos Orb", verdict: "stash", advice: KEEP_TRADE },
+        { id: "divineOrb", name: "Divine Orb", verdict: "stash", advice: "Very valuable. Keep it: it's worth a lot in trade." },
+        { id: "vaalOrb", name: "Vaal Orb", verdict: "stash", advice: "Don't use it: it can ruin an item. Keep it to trade." },
+        { id: "orbOfChance", name: "Orb of Chance", verdict: "stash", advice: KEEP_SMALL },
+        { id: "mirrorOfKalandra", name: "Mirror of Kalandra", verdict: "stash", advice: "The rarest item in the game. Keep it!" },
         { id: "transmutationShard", name: "Transmutation Shard", verdict: "keep", advice: SHARD },
         { id: "chanceShard", name: "Chance Shard", verdict: "keep", advice: SHARD },
         { id: "alchemyShard", name: "Alchemy Shard", verdict: "keep", advice: SHARD },

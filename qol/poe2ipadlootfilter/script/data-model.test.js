@@ -499,13 +499,13 @@ test("judgeLine: good, drawback, neutral and special lines", () => {
 test("evaluateUnique: base rule, stats like a rare, level check", () => {
   // Goldrim is an Evasion helmet: wrong base for an ES sorceress.
   const gold = engine.evaluateUnique(sparkSorc, "goldrim");
-  assert.equal(gold.verdict, "sell");
+  assert.equal(gold.verdict, "market", "a unique is never vendored on our say-so");
   assert.match(gold.reasons[0], /Wrong base/);
   // ES + life helmet at level 10: wear it in act 1.
   assert.equal(engine.evaluateUnique(actProfile(sparkSorc, 1), "theDevouringDiadem").verdict, "use");
   // Evasion + all res: 2 good stats pass early, act 3 wants 3.
   assert.equal(engine.evaluateUnique(actProfile(laRanger, 1), "goldrim").verdict, "use");
-  assert.equal(engine.evaluateUnique(actProfile(laRanger, 3), "goldrim").verdict, "sell");
+  assert.equal(engine.evaluateUnique(actProfile(laRanger, 3), "goldrim").verdict, "market");
   // A good unique above the act's level waits in the stash.
   const later = Object.keys(engine.uniqueList)
     .map((id) => engine.evaluateUnique(actProfile(sparkSorc, 1), id))
@@ -513,9 +513,9 @@ test("evaluateUnique: base rule, stats like a rare, level check", () => {
   assert.ok(later && later.level > 15, "some unique is kept for later");
   // Quivers only for bows; off-hands not with a two-handed weapon.
   const quiver = Object.values(engine.uniqueList).find((u) => u.key === "quiver");
-  assert.equal(engine.evaluateUnique(sparkSorc, quiver.id).verdict, "sell");
+  assert.equal(engine.evaluateUnique(sparkSorc, quiver.id).verdict, "market");
   const focus = Object.values(engine.uniqueList).find((u) => u.key === "focus");
-  assert.equal(engine.evaluateUnique(laRanger, focus.id).verdict, "sell");
+  assert.equal(engine.evaluateUnique(laRanger, focus.id).verdict, "market");
 });
 
 test("evaluateRune: sockets follow the weapon", () => {
@@ -556,7 +556,7 @@ test("item guide: bilingual advice, pictures for every item and rune", () => {
 
 test("itemAdvice tailors weapon currency", () => {
   assert.equal(engine.itemAdvice(laRanger, "blacksmithsWhetstone").verdict, "use");
-  assert.equal(engine.itemAdvice(sparkSorc, "blacksmithsWhetstone").verdict, "keep");
+  assert.equal(engine.itemAdvice(sparkSorc, "blacksmithsWhetstone").verdict, "stash", "not useful to this character: stash it");
   assert.equal(engine.itemAdvice(sparkSorc, "arcanistsEtcher").verdict, "use");
   assert.equal(engine.itemAdvice(sparkSorc, "nope"), null);
   assert.match(engine.itemAdvice(sparkSorc, "scrollOfWisdom").advice, /Identifies an item/);
@@ -744,4 +744,26 @@ test("a share code forgives case, dashes and look-alike letters, and catches typ
     }
   assert.ok(caught / (7 * 31) > 0.98, `caught ${caught} of ${7 * 31} one-letter typos`);
   for (const bad of ["", "ABC", "ABCDEFGH", "!!!!!!!"]) assert.equal(engine.profileFromShareCode(bad), null);
+});
+
+test("marketCheck: rares with stats other builds want, late sceptres", () => {
+  const actProfile2 = (p, act) => ({ ...p, act });
+  // A wand with +fire spell levels is a vendor for Spark, but worth checking.
+  const wand = { weaponType: "wand", rarity: "rare", modifiers: ["fireSpellLevels", "maximumMana"] };
+  assert.equal(verdict(sparkSorc, wand), "sell");
+  assert.ok(engine.marketCheck(sparkSorc, wand));
+  // The same stat on a magic item: vendor.
+  assert.equal(engine.marketCheck(sparkSorc, { ...wand, rarity: "magic" }), null);
+  // Off-build boots: the market question's movement speed flags them.
+  assert.ok(engine.marketCheck(sparkSorc, { slot: "boots", rarity: "rare", modifiers: [], market: ["movementSpeed"] }));
+  // A stat that can't roll on the slot never counts.
+  assert.equal(engine.marketCheck(sparkSorc, { slot: "ring", rarity: "rare", modifiers: [], market: ["movementSpeed"] }), null);
+  // Plain rares: vendor.
+  assert.equal(engine.marketCheck(sparkSorc, { slot: "gloves", rarity: "rare", modifiers: ["accuracy"] }), null);
+  // Rare sceptres from act 3 on.
+  assert.equal(engine.marketCheck(actProfile2(laRanger, 2), { weaponType: "sceptre", rarity: "rare", modifiers: [] }), null);
+  assert.ok(engine.marketCheck(actProfile2(laRanger, 3), { weaponType: "sceptre", rarity: "rare", modifiers: [] }));
+  // marketStats lists only what rolls there.
+  assert.deepEqual(engine.marketStats("boots").map((s) => s.id), ["movementSpeed"]);
+  assert.deepEqual(engine.marketStats("ring"), []);
 });

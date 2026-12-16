@@ -61,6 +61,13 @@ First question: **what did you find?** Gear, or one of the non-gear kinds below.
   - Lines we can't map are shown as ✦ special effects to read; if the unique fails, the player is told to try it anyway when a special line clearly helps.
   - Quivers are only for bows; other off-hands need a free hand.
 - Passing unique above the current act's monster level → **keep for later** (stash until that act); otherwise **try it on**.
+- A unique that fails is never vendored on our say-so → **check market** (some are worth a lot, others nothing; we know no prices).
+
+## Four outcomes
+
+Every item verdict is one of: **KEEP** (useful for this character), **CHECK MARKET** (may be worth currency to other players: look it up on the official trade site, orange-red accent), **STASH** (save for later), **VENDOR** (safe to sell to an NPC).
+- A rare that would be vendored is CHECK MARKET when it has a stat many builds want (skill levels, boots movement speed, 40%+ sceptre Spirit, +Spirit), ticked in the stat list or in a "Before you sell it" question, or is a rare sceptre from act 3 on. Magic and normal items stay VENDOR.
+- Never invent prices; when value is uncertain, say check the market.
 
 ## Non-gear items (no crafting)
 
@@ -70,7 +77,8 @@ First question: **what did you find?** Gear, or one of the non-gear kinds below.
 
 ## Town visit
 
-1. Identify → 2. check and equip (Found an item tab) → 3. salvage cyan-border items that aren't upgrades → 4. sell, never currency → 5. shop both vendors.
+1. Identify → 2. check your items → 3. sell (VENDOR items; never currency; CHECK MARKET items are looked up first) → 4. shop both vendors → 5. salvage cyan-border items that aren't upgrades → 6. stash. Checking, selling and shopping sit together to cut walking.
+- Act 1 walks through all six steps; from act 2 a visit opens on step 2 (the Hooded One identifies for free), and every step stays one tap away.
 - **One vendor search per character**, pasted into both vendors. It ORs short fragments of the stats the character wants (from `getItemStats` over every slot it can use), ranked ⭐ → movement speed → life → damage → resistances → rest, and cut to the 250-character search box. Generated fragments never match another campaign mod, a property line or a base name; a contained line ("increased Cast Speed" inside "Allies … increased Cast Speed") is an accepted overlap.
 - Salvage stays the loot filter's cyan-border rule; a finer rule is not yet defined.
 

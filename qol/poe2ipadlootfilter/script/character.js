@@ -65,13 +65,11 @@ const charI18n = {
   skillTitle: "What is your main damage skill?",
   skillHelp: "The skill you use most to kill enemies. You can add more skills later.",
   search: "Search all skills…",
-  suggested: "Suggested for your class",
   results: "Search results",
   showAll: (n) => `Show all ${n}`,
   noResults: "No skill found with that name.",
   gemLevel: (n) => `Uncut gem level ${n}`,
   weaponTitle: "Which weapons are you using?",
-  weaponHelp: (skill) => `Weapons marked ⭐ work best with ${skill}.`,
   needs: (skill, w) => `${skill} needs a ${w}.`,
   best: "⭐ Best",
   viable: "✓ Works",
@@ -81,7 +79,6 @@ const charI18n = {
   explainViable: (skill) => `Works with ${skill}, but rolls fewer useful stats.`,
   explainOther: (skill) => `${skill} can't make good use of this. You can still pick it.`,
   actTitle: "Where are you in the campaign?",
-  actHelp: "Pick the act, or the town you return to.",
   act: (n) => `Act ${n}`,
   level: "Character level (optional)",
   levelWarn: {
@@ -89,17 +86,8 @@ const charI18n = {
     high: (lvl, act, min, max) => `Level ${lvl} is high for act ${act}: its zones are level ${min}–${max}. You'll get less experience here. Check the act is right. You can still continue.`,
   },
   filterTitle: "Set up your loot filter",
-  filterHelp: (name) => `The loot filter colours the loot on the ground, so you can see at a glance what's worth picking up. This site then tells you what to do with it in town. This filter is made for ${name}'s weapon and armour.`,
-  filterFile: (file) => `File: ${file}`,
-  filterHow: "How to install it",
-  filterHowPc: "How to install it on the PC",
-  filterGetTitle: "Get it on the PC you play on",
-  filterCodeHelp: "Loot filters only work in the PC game, so set it up there: open this site on your PC and type this code, or send yourself the link. It opens this filter and your vendor search.",
-  filterOnPc: "On your PC right now? Download it here",
-  filterOnPhone: "On your phone or tablet? Get a code for your PC",
-  filterConfirm: "I confirm that I've installed the loot filter.",
-  filterConfirmHelp: "The site can't see your game: tick this once the filter is picked in the game's options.",
-  finish: "Finish character setup",
+  finish: "Continue to In Town",
+  filterPage: "🎨 Loot filter & transfer code",
   loadoutTitle: "Recommended equipment",
   mainHand: "Main hand",
   offHand: "Off-hand",
@@ -117,7 +105,6 @@ const charI18n = {
     chosenTwoHanded: (main) => `Your pick: a two-handed ${main}. Bigger hits, no off-hand.`,
   },
   loadoutAlt: (alt) => `Or a ${alt}: more energy shield and spell stats instead of Spirit.`,
-  offhandHelp: "⭐ Suggested is our pick for your build. Choose another if you prefer: the advice and your loot filter follow it.",
   suggested: "⭐ Suggested",
   offhandExplain: {
     towerShield: "Armour shield. Block hits and take less physical damage.",
@@ -147,7 +134,7 @@ const charI18n = {
   openGuide: "Check an item",
   welcomeTitle: "Start here: set up your character",
   welcomeSteps: ["Pick your class", "Pick your main skill", "Pick your weapon and off-hand", "Pick your act", "Pick your defence", "Set up your loot filter"],
-  filterAlready: "You've already installed this filter for another character. Make sure it's the one picked in the game's options, then finish.",
+  filterAlready: "You've already installed this filter for another character. Make sure it's the one picked in the game's options, then continue.",
   welcomeTime: "Takes a few minutes, most of it installing the loot filter. Everything else in the app depends on it.",
   chip: {
     open: (name) => `${name}: open your character`,
@@ -228,12 +215,16 @@ const currentStep = () => wizardSteps()[wizard.step];
 
 // This draft's filter file was confirmed before (by another character).
 const draftFilterInstalled = () => filterConfirmed(CharEngine.filterOptions(draftProfile()));
+// The pick on the filter step ("done" or "skip"), for this filter only:
+// going back and changing weapon or defence clears it.
+const draftFilterChoice = () =>
+  wizard.filterChoice?.key === CharEngine.filterKey(CharEngine.filterOptions(draftProfile())) ? wizard.filterChoice.value : null;
 
 function stepReady() {
   const d = wizard.draft;
   return {
     class: Boolean(d.classId), skill: Boolean(d.skillId), weapon: Boolean(d.weapon), act: Boolean(d.act), summary: true,
-    filter: draftFilterInstalled() || wizard.filterConfirmedKey === CharEngine.filterKey(CharEngine.filterOptions(draftProfile())),
+    filter: draftFilterInstalled() || Boolean(draftFilterChoice()),
   }[currentStep()];
 }
 
@@ -325,7 +316,8 @@ function renderSkillList() {
     !query && !showAllSkills && ids.length > SUGGESTED_LIMIT
       ? `<button type="button" class="secondary wide" data-action="show-all-skills">${t.showAll(ids.length)}</button>`
       : "";
-  return `<h3 class="list-title">${query ? t.results : t.suggested}</h3><div class="skill-list">${shown.map(skillCard).join("")}</div>${more}`;
+  // Searching: a "Search results" title. The suggested list needs none.
+  return `${query ? `<h3 class="list-title">${t.results}</h3>` : ""}<div class="skill-list">${shown.map(skillCard).join("")}</div>${more}`;
 }
 
 // Step 2: search and pick. The picked card is highlighted in the list; the
@@ -366,7 +358,7 @@ function renderWeaponStep() {
   // Two equal sections, Main hand and Off-hand: same heading, cards and size.
   return `<h2>${t.weaponTitle}</h2>
     <h3>${t.mainHand}</h3>
-    <p class="note">${required.length ? t.needs(skill, required.map(weaponName).join(" / ")) : t.weaponHelp(skill)}</p>
+    ${required.length ? `<p class="note">${t.needs(skill, required.map(weaponName).join(" / "))}</p>` : ""}
     <div class="card-grid">${main.map((o) => weaponCard(o, skill)).join("")}</div>
     ${others.length ? `<details class="other-weapons" ${otherOpen}><summary>${t.otherWeapons} (${others.length})</summary><div class="card-grid">${others.map((o) => weaponCard(o, skill)).join("")}</div></details>` : ""}
     ${wizard.draft.weapon ? offhandSection(draftProfile()) : ""}`;
@@ -412,7 +404,7 @@ function offhandSection(profile) {
     </div>`;
     return `<h3>${t.offHand}</h3><div class="card-grid">${cards}</div>`;
   }
-  return `<h3>${t.offHand}</h3><p class="note">${t.offhandHelp}</p>
+  return `<h3>${t.offHand}</h3>
     <div class="card-grid">${cards}</div>${why.map((n) => `<p class="note">${escapeHtml(n)}</p>`).join("")}`;
 }
 
@@ -428,7 +420,7 @@ function actButtons(current) {
 function renderActStep() {
   const t = ct();
   const d = wizard.draft;
-  return `<h2>${t.actTitle}</h2><p class="note">${t.actHelp}</p>
+  return `<h2>${t.actTitle}</h2>
     <div class="card-grid acts">${actButtons(d.act)}</div>
     <label class="field narrow">${t.level}<input id="charLevel" type="number" inputmode="numeric" min="1" max="100" value="${d.level ?? ""}"></label>
     <div id="levelWarn">${levelWarning(d.level, d.act)}</div>`;
@@ -478,29 +470,12 @@ function renderSummaryStep() {
   return `<h2>${ct().defenceTitle}</h2>${defencePicker(p.defences, p.classId, false)}`;
 }
 
-// Last step for a new character with an unconfirmed filter: download it,
-// read how to install it, and confirm. Finish stays disabled until ticked.
+// Last step for a new character: the loot filter setup page (filterSetupPage
+// in script.js). Continue stays disabled until the filter is downloaded or
+// shared, or skipped on purpose.
 function renderFilterStep() {
-  const t = ct();
   const p = draftProfile();
-  const f = { options: CharEngine.filterOptions(p), name: p.name };
-  const checked = stepReady();
-  const already = draftFilterInstalled();
-  // Phone or tablet: the code to open it on the PC comes first. PC: the
-  // download and the install steps. A link switches if the guess is wrong.
-  const head = `<h2>${t.filterTitle}</h2><p class="note">${t.filterHelp(escapeHtml(p.name))}</p>
-    ${already ? `<p class="town-done" role="status">${t.filterAlready}</p>` : ""}`;
-  const download = `<div class="actions"><button type="button" class="primary big" data-action="wiz-filter-download">⬇ ${copy.filter.download}</button>
-    <span class="hint">${t.filterFile(CharEngine.filterFileName(f.options))}</span></div>`;
-  const steps = `${filterInstallSteps(f.options)}<p class="hint">${copy.filter.console}</p>`;
-  const body = onHandheld()
-    ? `<h3>${t.filterGetTitle}</h3><p class="note">${t.filterCodeHelp}</p>${filterLinkBox(p)}
-      <details class="filter-how"><summary>${t.filterHowPc}</summary>${steps}</details>`
-    : `${download}<h3>${t.filterHow}</h3>${steps}`;
-  const swap = `<p><button type="button" class="link-btn" data-action="filter-device">${onHandheld() ? t.filterOnPc : t.filterOnPhone}</button></p>`;
-  return `${head}${body}
-    <label class="confirm-row"><input type="checkbox" id="filterConfirm" ${checked ? "checked" : ""} ${already ? "disabled" : ""}><span>${t.filterConfirm}</span></label>
-    <p class="hint">${t.filterConfirmHelp}</p>${swap}`;
+  return `<h2>${ct().filterTitle}</h2>${filterSetupPage(p, filterFinish(draftFilterChoice(), draftFilterInstalled()))}`;
 }
 
 function renderWizard() {
@@ -548,6 +523,7 @@ function renderHome() {
     <div class="actions"><button type="button" class="primary" data-action="edit">${t.edit}</button>
     <button type="button" class="secondary" data-action="new">${t.newChar}</button>
     <button type="button" class="secondary danger" data-action="delete" data-id="${escapeHtml(p.id)}">${t.remove}</button></div>
+    <div class="actions"><button type="button" class="secondary" data-action="open-filter">${t.filterPage}</button></div>
     ${loadoutBox(p)}
     <h3>${t.actTitle}</h3><div class="card-grid acts">${actButtons(p.act)}</div>${reminderBlock()}
     ${defencePicker(p.defences, p.classId)}
@@ -614,6 +590,9 @@ function onCharacterClick(event) {
   } else if (action === "manage") {
     if (tab !== "character") lastTab = tab;
     tab = "character";
+  } else if (action === "open-filter") {
+    tab = "colors";
+    actReminder = false;
   } else if (action === "char-back") {
     tab = lastTab;
     actReminder = false;
@@ -648,6 +627,8 @@ function onCharacterClick(event) {
       const result = CharStore.setAct(charState, charState.activeId, act);
       persist(result.state);
       actReminder = result.remind;
+      // From act 2 the town visit starts at "Check your items".
+      if (townStep === 0 && !townDone) townStep = townStartStep(activeProfile());
     }
   } else if (action === "pick-defence") {
     const defences = el.dataset.defences.split(",");
@@ -656,9 +637,11 @@ function onCharacterClick(event) {
   } else if (action === "wiz-next" && stepReady()) wizard.step += 1;
   else if (action === "wiz-back") wizard.step -= 1;
   else if (action === "wiz-cancel") wizard = null;
-  else if (action === "wiz-filter-download") {
-    const p = draftProfile();
-    downloadFilter({ options: CharEngine.filterOptions(p), name: p.name });
+  else if (action === "filter-download" && wizard) {
+    downloadFilter(filterFor(draftProfile()));
+    return;
+  } else if (action === "filter-share-file" && wizard) {
+    shareFilterFile(filterFor(draftProfile()));
     return;
   } else if (action === "filter-copy") {
     copyFilterLink(el);
@@ -666,20 +649,22 @@ function onCharacterClick(event) {
   } else if (action === "filter-share") {
     shareFilterLink(el);
     return;
-  } else if (action === "filter-device") {
-    deviceOverride = !onHandheld();
   } else if (action === "wiz-save") {
     if (currentStep() === "filter" && !stepReady()) return; // the button is disabled too
     const saved = draftProfile();
-    if (currentStep() === "filter") confirmFilter(CharEngine.filterOptions(saved));
+    // Only "downloaded or shared" is remembered; a skip asks again next time.
+    if (currentStep() === "filter" && draftFilterChoice() === "done") confirmFilter(CharEngine.filterOptions(saved));
     persist(CharStore.upsertProfile(charState, saved));
     wizard = null;
     actReminder = false;
     tab = "town"; // the town visit is the app's main screen
-    townStep = 0;
+    townStep = townStartStep(saved);
+    townDone = false;
   } else if (action === "switch") {
     persist(CharStore.setActive(charState, id));
     actReminder = false;
+    townStep = townStartStep(activeProfile()); // a new character, a new town visit
+    townDone = false;
   } else if (action === "delete") {
     const target = charState.profiles.find((p) => p.id === id);
     if (!target || !window.confirm(ct().confirmDelete(target.name))) return;
@@ -701,10 +686,10 @@ function onCharacterInput(event) {
     // Redraw only the list so the search box keeps focus while typing.
     skillQuery = el.value;
     $("skillList").innerHTML = renderSkillList();
-  } else if (el.id === "filterConfirm" && wizard) {
-    // Remembered for this filter only: going back and changing weapon or
-    // defence unticks it. Updates the button in place (keeps focus).
-    wizard.filterConfirmedKey = el.checked ? CharEngine.filterKey(CharEngine.filterOptions(draftProfile())) : null;
+  } else if (el.name === "filterChoice" && wizard) {
+    // Remembered for this filter only (draftFilterChoice). Updates the
+    // button in place (keeps focus).
+    wizard.filterChoice = { value: el.value, key: CharEngine.filterKey(CharEngine.filterOptions(draftProfile())) };
     $("wizFinish").disabled = !stepReady();
   } else if (el.id === "charLevel" && wizard) {
     const n = Number.parseInt(el.value, 10);
@@ -719,7 +704,7 @@ function initCharacterView() {
   view.addEventListener("click", onCharacterClick);
   view.addEventListener("input", onCharacterInput);
   view.addEventListener("change", (event) => {
-    if (event.target.id === "filterConfirm") onCharacterInput(event); // older Safari: no input event on checkboxes
+    if (event.target.name === "filterChoice") onCharacterInput(event); // older Safari: no input event on radios
   });
   document.getElementById("charChip")?.addEventListener("click", onCharacterClick);
 }

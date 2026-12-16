@@ -1101,7 +1101,7 @@
     }
     if (rarityRule.action === "skip") {
       out.verdict = "skip";
-      out.reasons.push("Normal item: not worth picking up.");
+      out.reasons.push("Normal (white) item: sell it to a vendor. Next time, leave white items on the ground unless they have sockets or quality (salvage those).");
       return out;
     }
 
@@ -1133,6 +1133,39 @@
       );
     }
     return out;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Market check: an item this character would vendor may still be worth
+  // currency to other players. No prices are known here (and none are
+  // guessed): it only says when to look the item up on the trade site.
+  // ---------------------------------------------------------------------------
+  // Stats many builds want, whatever the roll: skill levels, boots movement
+  // speed, high sceptre Spirit and +Spirit.
+  const MARKET_MODS = [
+    "spellSkillLevels", "lightningSpellLevels", "coldSpellLevels", "fireSpellLevels", "chaosSpellLevels", "physicalSpellLevels",
+    "meleeSkillLevels", "projectileSkillLevels", "minionSkillLevels", "movementSpeed", "sceptreSpiritHigh", "spirit",
+  ];
+  // The market stats that can roll on a slot or weapon type. → [{ id, name }]
+  function marketStats(key) {
+    return MARKET_MODS.filter((id) => modifierData[id]?.appearsOn.includes(key)).map((id) => ({ id, name: modifierData[id].name }));
+  }
+  // Is an item this character would vendor worth checking on the market?
+  // Only rares: magic and normal items are vendor fodder. A rare with a market
+  // stat (ticked in the stat list or in the market question), or a rare
+  // sceptre from act 3 on (it can roll high Spirit), is flagged.
+  // item = { slot, weaponType?, rarity, modifiers: [ids], market?: [ids] }
+  // → null, or { reasons: [] }
+  function marketCheck(profile, item) {
+    if (item.rarity !== "rare") return null;
+    const key = item.weaponType || item.slot;
+    const ids = [...new Set([...(item.modifiers || []), ...(item.market || [])])].filter(
+      (id) => MARKET_MODS.includes(id) && modifierData[id].appearsOn.includes(key),
+    );
+    const reasons = ids.map((id) => `${modifierData[id].name}: a stat many builds want, so other players may pay currency for it.`);
+    if (item.weaponType === "sceptre" && (profile.act || 1) >= equipmentRules.lateFromAct && !ids.length)
+      reasons.push("A rare sceptre from act 3 on can roll high Spirit, which many builds want.");
+    return reasons.length ? { reasons } : null;
   }
 
   // Stats the item-check screen offers as checkboxes: only the ones that can
@@ -1233,18 +1266,25 @@
   // Is this unique worth wearing? Judged like a rare of the same slot (same
   // base and weapon rules, same act-scaled number of important stats), with
   // drawbacks on wanted stats counting against it, then a level check.
-  // → { verdict: use|later|sell, reasons, lines, importantCount, needed, level }
+  // A unique is never vendored on our say-so: some are worth a lot to other
+  // players and others almost nothing, and we don't know prices. One that
+  // doesn't suit the character is "market": check its price first.
+  // → { verdict: use|later|market, reasons, lines, importantCount, needed, level }
+  const UNIQUE_MARKET = "Some uniques are worth a lot to other players, others almost nothing: search its name on the trade site before you sell it to a vendor.";
   function evaluateUnique(profile, uniqueId) {
     const unique = uniqueList[uniqueId];
     if (!unique) return null;
     const weaponType = equipmentRules.weaponTypes[unique.key] ? unique.key : undefined;
     const slot = weaponType ? equipmentRules.weaponTypes[weaponType] : unique.key;
     const lines = [...unique.implicits, ...unique.explicits].map((text) => judgeLine(profile, slot, text));
-    const out = { verdict: "sell", reasons: [], lines, importantCount: 0, needed: null, level: unique.level };
+    const out = { verdict: "market", reasons: [], lines, importantCount: 0, needed: null, level: unique.level };
 
     const gate = itemGates(profile, { weaponType, baseDefences: unique.defences }, slot);
     out.reasons.push(...gate.reasons);
-    if (!gate.ok) return out;
+    if (!gate.ok) {
+      out.reasons.push(UNIQUE_MARKET);
+      return out;
+    }
 
     const good = new Set(lines.filter((l) => l.counts).map((l) => l.id));
     const bad = lines.filter((l) => l.mark === "bad").length;
@@ -1259,6 +1299,7 @@
         out.reasons.push(
           "Read its special effects (✦): if one clearly helps your skill, try it anyway.",
         );
+      out.reasons.push(UNIQUE_MARKET);
       return out;
     }
 
@@ -1608,7 +1649,7 @@
       const item = category.items.find((i) => i.id === itemId);
       if (!item) continue;
       const fits = !item.onlyFor || (item.onlyFor === "caster") === isCaster(profile);
-      const verdict = fits ? item.verdict : "keep";
+      const verdict = fits ? item.verdict : "stash";
       return { verdict, label: guide.verdicts[verdict], advice: (fits ? item.advice : item.otherwise) || "" };
     }
     return null;
@@ -1706,6 +1747,8 @@
     searchSkills,
     getChecklist,
     evaluateItem,
+    marketStats,
+    marketCheck,
     requiredStats,
     sceptreUse,
     vendorRegex,

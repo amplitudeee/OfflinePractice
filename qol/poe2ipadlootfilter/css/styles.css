@@ -807,7 +807,7 @@ details.sum-block summary {
   margin: 8px 0 0;
 }
 
-/* Loot filter step. */
+/* Loot filter step (and the loot filter setup page). */
 .filter-how {
   margin: 14px 0;
 }
@@ -1238,11 +1238,14 @@ details.sum-block summary {
 
 .verdict-compare { border-color: var(--positive-line); background: var(--positive-bg); }
 .verdict-lookup { border-color: var(--later); background: var(--later-bg); }
+/* CHECK MARKET: the orange-red accent, apart from a plain VENDOR. */
+.verdict-market { border-color: var(--selected); background: var(--selected-bg); }
 .verdict-sell,
 .verdict-skip { border-color: var(--border-strong); }
 
 .verdict-bar.verdict-compare { border-top-color: var(--positive-line); }
 .verdict-bar.verdict-lookup { border-top-color: var(--later); }
+.verdict-bar.verdict-market { border-top-color: var(--selected); }
 
 /* 14 Loot filter tab ----------------------------------------------------- */
 /* The colour cards line up with the filter panel above them. */
@@ -1294,27 +1297,25 @@ details.sum-block summary {
   min-height: 48px;
 }
 
-/* A quiet text button, e.g. "On your PC right now? Download it here". */
-.link-btn {
-  min-height: var(--touch);
-  padding: 8px 0;
-  background: none;
-  border: none;
-  color: var(--text);
-  text-decoration: underline;
-  text-align: left;
-}
-
 /* Share code: big enough to read off a phone and type on the PC. */
-.share-code {
-  margin: 12px 0 0;
-}
-
-.share-code strong {
+.filter-link input.share-code {
+  flex: 0 1 14ch;
   font-family: var(--font-mono);
-  font-size: 1.6rem;
+  font-size: 1.4rem;
+  font-weight: 700;
   letter-spacing: 0.12em;
   color: var(--recommended);
+}
+
+/* The setup page's five numbered sections, divided by a thin rule. */
+.filter-section + .filter-section {
+  margin-top: 18px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.filter-section .confirm-row + .confirm-row {
+  margin-top: 8px;
 }
 
 .code-form input {
