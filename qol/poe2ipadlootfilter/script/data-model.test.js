@@ -610,14 +610,16 @@ test("recommended equipment follows the game's hand rules", () => {
   assert.equal(l("sorceress", "spark", "wand").offhand, "sceptre");
   assert.equal(l("sorceress", "spark", "wand").alternative, "focus");
   assert.equal(l("ranger", "lightningArrow", "bow").offhand, "quiver");
-  const mace = l("warrior", "rollingSlam", "mace", ["armour"]);
+  // Warrior and Duelist hold a mace, sword or axe in both hands; others get the shield of their defences.
+  assert.equal(l("warrior", "rollingSlam", "mace", ["armour"]).twoHandedGrip, true);
+  const mace = l("monk", "rollingSlam", "mace", ["armour"]);
   assert.deepEqual([mace.offhand, mace.shield, mace.twoHandedToo], ["shield", "towerShield", true]);
-  assert.equal(l("warrior", "rollingSlam", "mace", ["armour", "evasion"]).shield, "targe");
-  assert.equal(l("warrior", "rollingSlam", "mace", ["evasion"]).shield, "buckler");
-  assert.equal(l("warrior", "rollingSlam", "mace", ["armour", "energyShield"]).shield, "crestShield");
+  assert.equal(l("monk", "rollingSlam", "mace", ["armour", "evasion"]).shield, "targe");
+  assert.equal(l("monk", "rollingSlam", "mace", ["evasion"]).shield, "buckler");
+  assert.equal(l("monk", "rollingSlam", "mace", ["armour", "energyShield"]).shield, "crestShield");
   assert.equal(engine.recommendedLoadout({ ...mk("sorceress", "spark", "wand"), weapon: null }), null);
   // Every two-handed weapon except the bow has no off-hand; every one-handed one has one.
-  const p = mk("warrior", "rollingSlam", "mace");
+  const p = mk("monk", "rollingSlam", "mace");
   for (const [weapon, hands] of Object.entries(engine.weaponHands)) {
     const r = engine.recommendedLoadout({ ...p, weapon });
     if (weapon === "bow") assert.equal(r.offhand, "quiver");
@@ -691,6 +693,27 @@ test("two-handed sword: no off-hand, only Two Hand Swords, no Spirit sceptre", (
   const o = engine.filterOptions(duelist);
   assert.deepEqual(engine.filterWeaponClasses(o), { main: ["Two Hand Swords"], offhand: [] });
   assert.match(engine.filterFileName(o), /^poe2-helper-sword-2h-/);
+});
+
+test("Warrior and Duelist: two-handed is the suggestion; a shield is a pick", () => {
+  const warrior = engine.createProfile({ classId: "warrior", primarySkill: "rollingSlam", weapon: "mace" });
+  const l = engine.recommendedLoadout(warrior);
+  assert.equal(l.suggested, "twoHanded");
+  assert.equal(l.chosen, false);
+  assert.equal(l.twoHandedGrip, true);
+  assert.equal(l.offhand, null);
+  assert.equal(engine.sceptreUse(warrior), null);
+  const o = engine.filterOptions(warrior);
+  assert.deepEqual(engine.filterWeaponClasses(o), { main: ["Two Hand Maces"], offhand: [] });
+  // Picking it explicitly is the same file.
+  assert.equal(engine.filterKey(engine.filterOptions({ ...warrior, offhand: "twoHanded" })), engine.filterKey(o));
+  // A shield is now a pick of its own.
+  const shield = engine.recommendedLoadout({ ...warrior, offhand: "towerShield" });
+  assert.equal(shield.chosen, true);
+  assert.equal(shield.offhand, "shield");
+  // Other classes with a mace keep the shield suggestion.
+  const monk = engine.createProfile({ classId: "monk", primarySkill: "rollingSlam", weapon: "mace" });
+  assert.equal(engine.recommendedLoadout(monk).offhand, "shield");
 });
 
 test("picking the suggestion changes nothing; an invalid pick falls back", () => {

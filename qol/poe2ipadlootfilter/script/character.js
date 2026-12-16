@@ -103,6 +103,7 @@ const charI18n = {
     chosenFocus: () => "Your pick: a focus, for more energy shield and spell stats.",
     chosenSceptre: () => "Your pick: a sceptre, for Spirit to power buffs and minions.",
     chosenTwoHanded: (main) => `Your pick: a two-handed ${main}. Bigger hits, no off-hand.`,
+    twoHandedClass: (main) => `A two-handed ${main} hits hard and clears the campaign fast. Pick a shield instead if you want more defence and blocking.`,
   },
   loadoutAlt: (alt) => `Or a ${alt}: more energy shield and spell stats instead of Spirit.`,
   suggested: "⭐ Suggested",

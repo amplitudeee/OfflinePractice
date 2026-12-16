@@ -1380,7 +1380,10 @@
     return list;
   }
   // The choice id a suggestion stands for ("buckler", "focus"…).
-  const choiceOf = (l) => (l.offhand === "shield" ? l.shield : l.offhand);
+  const choiceOf = (l) => (l.twoHandedGrip ? "twoHanded" : l.offhand === "shield" ? l.shield : l.offhand);
+  // Classes whose suggestion for a mace, sword or axe is both hands on it:
+  // big hits that clear the campaign fast.
+  const TWO_HANDED_CLASSES = ["warrior", "duelist"];
 
   // The loadout the character uses: their own off-hand pick if they made one,
   // otherwise the suggestion.
@@ -1396,7 +1399,7 @@
     const suggested = choiceOf(rec);
     const pick = profile.offhand;
     if (!pick || pick === suggested || !offhandChoices(profile).includes(pick)) {
-      return { ...rec, chosen: false, choice: suggested, suggested, twoHandedGrip: false };
+      return { ...rec, chosen: false, choice: suggested, suggested, twoHandedGrip: Boolean(rec.twoHandedGrip) };
     }
     const base = { main: rec.main, offhand: null, shield: null, alternative: null, twoHandedToo: false, twoHandedGrip: false, chosen: true, choice: pick, suggested };
     if (pick === "twoHanded") return { ...base, twoHandedGrip: true, reason: "chosenTwoHanded" };
@@ -1420,6 +1423,7 @@
       const focus = defences.length === 1 && defences[0] === "energyShield";
       return { ...base, offhand: focus ? "focus" : "shield", shield: focus ? null : shieldKind(defences), reason: "sceptre" };
     }
+    if (hands === "either" && TWO_HANDED_CLASSES.includes(profile.classId)) return { ...base, twoHandedGrip: true, reason: "twoHandedClass" };
     return { ...base, offhand: "shield", shield: shieldKind(defences), twoHandedToo: hands === "either", reason: "martial" };
   }
 
@@ -1462,7 +1466,8 @@
   // What the filter needs from a character:
   // { weapon, defences, spiritSceptre, offhand? }. `offhand` is there only
   // when the player picked something other than the suggestion (a shield
-  // kind, "focus", "sceptre" or "twoHanded"); then it gets its own file.
+  // kind, "focus", "sceptre" or "twoHanded"), or when the suggestion itself is
+  // two-handed (Warrior, Duelist); then it gets its own file.
   const filterOptions = (profile) => {
     const o = {
       weapon: profile.weapon,
@@ -1470,7 +1475,7 @@
       spiritSceptre: profile.weapon !== "sceptre" && sceptreUse(profile) === "spirit",
     };
     const l = recommendedLoadout(profile);
-    if (l && l.chosen) o.offhand = l.choice;
+    if (l && (l.chosen || l.twoHandedGrip)) o.offhand = l.choice;
     return o;
   };
 
