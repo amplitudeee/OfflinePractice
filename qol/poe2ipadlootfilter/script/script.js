@@ -176,7 +176,6 @@ const copy = {
       download: "Descargar el filtro",
       version: (v) => `Versión del filtro: ${v}`,
       pcTitle: "¿Juegas en un PC?",
-      pcHelp: "Tus personajes se guardan solo en este dispositivo. En el PC donde juegas, abre este sitio y escribe el código, o envíate el enlace: abre allí tu filtro y tu búsqueda de tienda.",
       codeLabel: "Tu código",
       copyLink: "Copiar el enlace",
       copied: "Enlace copiado",
@@ -216,7 +215,6 @@ const copy = {
       download: "Download the filter",
       version: (v) => `Filter version: ${v}`,
       pcTitle: "Playing on a PC?",
-      pcHelp: "Your characters are saved on this device only. On the PC you play on, open this site and type the code, or send yourself the link: it opens your filter and your vendor search there.",
       codeLabel: "Your code",
       copyLink: "Copy the link",
       copied: "Link copied",
@@ -376,10 +374,21 @@ function filterPanel() {
     return `<div class="guide-panel filter-panel"><h2>${f.title}</h2><p>${f.fromPhone(escapeHtml(profileLabel(linkProfile)))}</p>${download}
       <h3>${f.vendorTitle}</h3><div class="vendor-block"><p class="hint">${tt().steps.shop[1]}</p>${vendorBlock(linkProfile)}</div>
       ${rest}<p><a href="${location.pathname}">${f.fullApp}</a></p><p class="credit">${f.credit}</p></div>`;
-  return `<div class="guide-panel filter-panel"><h2>${f.title}</h2><p>${f.intro(escapeHtml(cur.name), weapons, defenceLabel(o.defences))}</p>
-    ${download}${confirmed}
-    ${linkFilter ? "" : `<h3>${f.pcTitle}</h3><p class="hint">${f.pcHelp}</p>${filterLinkBox(activeProfile())}`}
-    ${rest}${linkFilter ? "" : codeForm()}<p class="credit">${f.credit}</p></div>`;
+  const head = `<div class="guide-panel filter-panel"><h2>${f.title}</h2><p>${f.intro(escapeHtml(cur.name), weapons, defenceLabel(o.defences))}</p>`;
+  // An old ?filter= link: just the filter.
+  if (linkFilter) return `${head}${download}${rest}<p class="credit">${f.credit}</p></div>`;
+  // One path per device, as in the setup's filter step (onHandheld). Phone
+  // or tablet: the code for the PC first, the PC steps folded away. PC: the
+  // download, the steps and the "Have a code?" form.
+  const c = charI18n[lang];
+  const swap = `<p><button type="button" class="link-btn" data-action="filter-device">${onHandheld() ? c.filterOnPc : c.filterOnPhone}</button></p>`;
+  if (onHandheld())
+    return `${head}${confirmed}
+      <h3>${c.filterGetTitle}</h3><p class="note">${c.filterCodeHelp}</p>${filterLinkBox(activeProfile())}
+      <details class="filter-how"><summary>${c.filterHowPc}</summary>${filterInstallSteps(o)}<p class="hint">${f.console}</p></details>
+      <details class="filter-how"><summary>${f.updateTitle}</summary><p>${f.update}</p><p class="hint">${f.version(CharEngine.FILTER_VERSION)}</p></details>
+      ${swap}<p class="credit">${f.credit}</p></div>`;
+  return `${head}${download}${confirmed}${rest}${codeForm()}${swap}<p class="credit">${f.credit}</p></div>`;
 }
 const TAB_IDS = [["Town", "town"], ["Colors", "colors"]];
 
@@ -464,6 +473,10 @@ $("viewColors").addEventListener("click", (event) => {
   if (el.dataset.action === "filter-download") downloadFilter();
   if (el.dataset.action === "filter-copy") copyFilterLink(el);
   if (el.dataset.action === "filter-share") shareFilterLink(el);
+  if (el.dataset.action === "filter-device") {
+    deviceOverride = !onHandheld();
+    render();
+  }
   if (el.dataset.action === "town-copy") copyVendorRegex(el);
 });
 loadUi();
