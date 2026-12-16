@@ -11,12 +11,15 @@
  *
  * Loaded after character.js (uses CharEngine, tr, escapeHtml, icon,
  * activeProfile, skillName, className, weaponName, defenceLabel) and before
- * script.js (uses lang, tab, $, render only inside functions).
+ * script.js (uses tab, $, render only inside functions).
  */
 const EMPTY_CHECK = { kind: null, pick: null, rarity: null, slot: null, weaponType: null, baseDefences: null, mods: [] };
 let checkItem = { ...EMPTY_CHECK };
 let uniqueQuery = "";
 let checkAllWeapons = false;
+// The character the current answers belong to: a new or different active
+// character starts the item check over.
+let checkProfileId = null;
 
 const CHECK_RARITIES = ["normal", "magic", "rare", "unique"];
 // Runes come in tiers (Lesser, normal, Greater, Perfect) with the same effects
@@ -44,112 +47,58 @@ const CHECK_SLOTS = ["weapon", "offhand", "helmet", "chest", "gloves", "boots", 
 const BASE_DEFENCE_SLOTS = ["helmet", "chest", "gloves", "boots"];
 
 const checkI18n = {
-  en: {
-    heading: "Is this item worth keeping?",
-    noChar: "Create your character first, so the advice fits your class and skill.",
-    toCharacter: "Create your character",
-    kindTitle: "What did you find?",
-    equipment: "Gear (weapons, armour, jewellery)",
-    rarityTitle: "What colour is the item's name?",
-    rarity: { normal: "Normal (white)", magic: "Magic (blue)", rare: "Rare (yellow)", unique: "Unique (orange)" },
-    slotTitle: "What kind of item is it?",
-    slots: {
-      weapon: "Weapon", offhand: "Off-hand", helmet: "Helmet", chest: "Body armour", gloves: "Gloves",
-      boots: "Boots", belt: "Belt", ring: "Ring", amulet: "Amulet",
-    },
-    weaponTitle: "Which weapon type?",
-    offhandTitle: "Which off-hand?",
-    yours: "Yours",
-    best: "⭐ Best",
-    viable: "✓ Works",
-    spirit: "✦ Spirit",
-    moreWeapons: "Other weapon types",
-    baseTitle: "What defence does it have?",
-    baseHelp: (d) => `Look at the base stats under the name. You use ${d}: anything with another defence is a sell.`,
-    statsTitle: "Tick the stats the item has",
-    statsHelp: (skill) => `Only stats that matter for ${skill} on this slot. Ignore everything else on the item.`,
-    noStats: "Nothing that can roll here helps your build.",
-    counted: (have, need) => `Good stats: ${have} of ${need} needed`,
-    lateBar: (act) => `You're in act ${act}: items need one more good stat than early on.`,
-    verdict: {
-      compare: "✅ Keep it: compare with what you wear",
-      sell: "💰 Sell it",
-      skip: "⏭️ Leave it on the ground",
-      lookup: "🟠 Unique: worth a look",
-    },
-    uniqueTitle: "Which unique is it?",
-    uniqueSearch: "Type part of the name",
-    noUniques: "No uniques of this kind drop in the campaign.",
-    noMatch: "No unique with that name here. Check the item type above.",
-    pickTitle: "Which one is it?",
-    runeTitle: "Which rune is it?",
-    level: (n) => `Level ${n}`,
-    uniqueVerdict: { use: "✅ Try it on", later: "⏳ Keep it for later", sell: "💰 Sell it" },
-    runeVerdict: { use: "✅ Use it", sell: "💰 Sell it" },
-    runeNone: "None of its effects helps your build.",
-    runeTiers: "Lesser, Greater and Perfect versions do the same thing with smaller or bigger numbers.",
-    sockets: { all: "Anywhere", armour: "In your armour", martial: "In your weapon", caster: "In your wand or staff" },
-    legend: "✓ helps you · ⚠ hurts you · ✦ special effect: read it",
-    stats: "Its stats",
-    credit: 'Unique data from <a href="https://www.poe2wiki.net" target="_blank" rel="noopener">poe2wiki.net</a> (CC BY-NC-SA 3.0).',
-    englishOnly: "",
-    compareHelp: "Wear it if its good stats are higher than on your current item. Don't drop resistances you need.",
-    another: "Check another item",
+  heading: "Is this item worth keeping?",
+  noChar: "Create your character first, so the advice fits your class and skill.",
+  toCharacter: "Create your character",
+  kindTitle: "What did you find?",
+  equipment: "Gear (weapons, armour, jewellery)",
+  rarityTitle: "What colour is the item's name?",
+  rarity: { normal: "Normal (white)", magic: "Magic (blue)", rare: "Rare (yellow)", unique: "Unique (orange)" },
+  slotTitle: "What kind of item is it?",
+  slots: {
+    weapon: "Weapon", offhand: "Off-hand", helmet: "Helmet", chest: "Body armour", gloves: "Gloves",
+    boots: "Boots", belt: "Belt", ring: "Ring", amulet: "Amulet",
   },
-  es: {
-    heading: "¿Vale la pena este objeto?",
-    noChar: "Primero crea tu personaje, para que los consejos se ajusten a tu clase y habilidad.",
-    toCharacter: "Crear personaje",
-    kindTitle: "¿Qué encontraste?",
-    equipment: "Equipo (armas, armaduras, joyería)",
-    rarityTitle: "¿De qué color es el nombre del objeto?",
-    rarity: { normal: "Normal (blanco)", magic: "Mágico (azul)", rare: "Raro (amarillo)", unique: "Único (naranja)" },
-    slotTitle: "¿Qué tipo de objeto es?",
-    slots: {
-      weapon: "Arma", offhand: "Mano secundaria", helmet: "Casco", chest: "Armadura de pecho", gloves: "Guantes",
-      boots: "Botas", belt: "Cinturón", ring: "Anillo", amulet: "Amuleto",
-    },
-    weaponTitle: "¿Qué tipo de arma?",
-    offhandTitle: "¿Qué objeto de mano secundaria?",
-    yours: "La tuya",
-    best: "⭐ Mejor",
-    viable: "✓ Sirve",
-    spirit: "✦ Espíritu",
-    moreWeapons: "Otros tipos de arma",
-    baseTitle: "¿Qué defensa tiene?",
-    baseHelp: (d) => `Mira las estadísticas base bajo el nombre. Usas ${d}: cualquier otra defensa se vende.`,
-    statsTitle: "Marca las estadísticas que tiene el objeto",
-    statsHelp: (skill) => `Solo las que importan para ${skill} en esta pieza. Ignora todo lo demás.`,
-    noStats: "Nada de lo que puede salir aquí ayuda a tu build.",
-    counted: (have, need) => `Buenas estadísticas: ${have} de ${need} necesarias`,
-    lateBar: (act) => `Estás en el acto ${act}: los objetos necesitan una buena estadística más que al principio.`,
-    verdict: {
-      compare: "✅ Guárdalo: compáralo con lo que llevas",
-      sell: "💰 Véndelo",
-      skip: "⏭️ Déjalo en el suelo",
-      lookup: "🟠 Único: vale la pena mirarlo",
-    },
-    uniqueTitle: "¿Qué único es?",
-    uniqueSearch: "Escribe parte del nombre",
-    noUniques: "No hay únicos de este tipo en la campaña.",
-    noMatch: "No hay ningún único con ese nombre aquí. Revisa el tipo de objeto arriba.",
-    pickTitle: "¿Cuál es?",
-    runeTitle: "¿Qué runa es?",
-    level: (n) => `Nivel ${n}`,
-    uniqueVerdict: { use: "✅ Pruébatelo", later: "⏳ Guárdalo para más tarde", sell: "💰 Véndelo" },
-    runeVerdict: { use: "✅ Úsala", sell: "💰 Véndela" },
-    runeNone: "Ninguno de sus efectos ayuda a tu build.",
-    runeTiers: "Las versiones Lesser, Greater y Perfect hacen lo mismo con números menores o mayores.",
-    sockets: { all: "En cualquier sitio", armour: "En tu armadura", martial: "En tu arma", caster: "En tu varita o bastón" },
-    legend: "✓ te ayuda · ⚠ te perjudica · ✦ efecto especial: léelo",
-    stats: "Sus estadísticas",
-    credit: 'Datos de únicos de <a href="https://www.poe2wiki.net" target="_blank" rel="noopener">poe2wiki.net</a> (CC BY-NC-SA 3.0).',
-    englishOnly: "Los nombres y textos de los objetos están en inglés.",
-    compareHelp: "Póntelo si sus buenas estadísticas son mayores que las de tu objeto actual. No pierdas resistencias que necesitas.",
-    another: "Revisar otro objeto",
+  weaponTitle: "Which weapon type?",
+  offhandTitle: "Which off-hand?",
+  yours: "Yours",
+  best: "⭐ Best",
+  viable: "✓ Works",
+  spirit: "✦ Spirit",
+  moreWeapons: "Other weapon types",
+  baseTitle: "What defence does it have?",
+  baseHelp: (d) => `Look at the base stats under the name. ★ marks what you use (${d}): anything with another defence is a sell.`,
+  statsTitle: "Tick the stats the item has",
+  statsHelp: (skill) => `Only stats that matter for ${skill} on this slot. Ignore everything else on the item.`,
+  noStats: "Nothing that can roll here helps your build.",
+  counted: (have, need) => `Good stats: ${have} of ${need} needed`,
+  lateBar: (act) => `You're in act ${act}: items need one more good stat than early on.`,
+  verdict: {
+    compare: "✅ Keep it: compare with what you wear",
+    sell: "💰 Sell it",
+    skip: "⏭️ Leave it on the ground",
+    lookup: "🟠 Unique: worth a look",
   },
+  uniqueTitle: "Which unique is it?",
+  uniqueSearch: "Type part of the name",
+  noUniques: "No uniques of this kind drop in the campaign.",
+  noMatch: "No unique with that name here. Check the item type above.",
+  pickTitle: "Which one is it?",
+  runeTitle: "Which rune is it?",
+  level: (n) => `Level ${n}`,
+  uniqueVerdict: { use: "✅ Try it on", later: "⏳ Keep it for later", sell: "💰 Sell it" },
+  runeVerdict: { use: "✅ Use it", stash: "📦 Stash it!" },
+  runeNone: "You don't need this rune right now, but it may be useful later: another weapon or a future character could use it. Once you start trading, you could trade it too.",
+  runeTiers: "Lesser, Greater and Perfect versions do the same thing with smaller or bigger numbers.",
+  sockets: { all: "Anywhere", armour: "In your armour", martial: "In your weapon", caster: "In your wand or staff" },
+  legend: "✓ helps you · ⚠ hurts you · ✦ special effect: read it",
+  stats: "Its stats",
+  credit: 'Unique data from <a href="https://www.poe2wiki.net" target="_blank" rel="noopener">poe2wiki.net</a> (CC BY-NC-SA 3.0).',
+  englishOnly: "",
+  compareHelp: "Wear it if its good stats are higher than on your current item. Don't drop resistances you need.",
+  another: "Check another item",
 };
-const kt = () => checkI18n[lang];
+const kt = () => checkI18n;
 
 function resetCheck() {
   checkItem = { ...EMPTY_CHECK };
@@ -183,21 +132,21 @@ function checkVerdict(profile) {
       baseDefences,
       modifiers: checkItem.mods,
     },
-    lang,
   );
 }
 
 // --- pieces ----------------------------------------------------------------
 function kindButtons(p) {
   const t = kt();
-  const card = (id, art, label) =>
-    `<button type="button" class="pick-card slot-card ${checkItem.kind === id ? "selected" : ""}" data-action="check-kind" data-id="${id}">${art}<strong>${escapeHtml(label)}</strong></button>`;
-  const equipment = card("equipment", icon(CharEngine.weaponIconUrl(p.weapon || "sword"), "slot-icon"), t.equipment);
+  const card = (id, art, label, extra = "") =>
+    `<button type="button" class="pick-card slot-card ${extra} ${checkItem.kind === id ? "selected" : ""}" data-action="check-kind" data-id="${id}">${art}<strong>${escapeHtml(label)}</strong></button>`;
+  const equipment = card("equipment", icon(CharEngine.weaponIconUrl(p.weapon || "sword"), "slot-icon"), t.equipment, "kind-gear");
   const others = CharEngine.itemGuide.categories.map((c) => {
     const art = icon(CharEngine.itemIconUrl(c.icon), "slot-icon");
-    return card(c.id, art, c.name[lang] || c.name.en);
+    return card(c.id, art, c.name);
   });
-  return `<h3>${t.kindTitle}</h3><div class="card-grid slot-grid">${equipment}${others.join("")}</div>`;
+  // Gear in its own column (as tall as the rest); the other kinds wrap beside it.
+  return `<h3>${t.kindTitle}</h3><div class="kind-wrap"><div class="kind-layout">${equipment}<div class="kind-others">${others.join("")}</div></div></div>`;
 }
 
 // A grid of pictures to pick from: [{ id, name, url, sub }]
@@ -228,7 +177,7 @@ function guideButtons() {
   const category = guideCategory(checkItem.kind);
   if (checkItem.kind === "runes") {
     const entries = runeFamilies().map((f) => ({ id: f.id, name: f.name, url: CharEngine.itemIconUrl(f.id) }));
-    return `<h3>${t.runeTitle}</h3><p class="hint">${escapeHtml(category.note[lang] || category.note.en)}</p>${pictureGrid(entries)}`;
+    return `<h3>${t.runeTitle}</h3><p class="hint">${escapeHtml(category.note)}</p>${pictureGrid(entries)}`;
   }
   const entries = category.items.map((i) => ({ id: i.id, name: i.name, url: CharEngine.itemIconUrl(i.id) }));
   return `<h3>${t.pickTitle}</h3>${pictureGrid(entries)}`;
@@ -280,9 +229,12 @@ function typeButtons(p) {
   const types = CharEngine.equipmentRules.weaponTypes;
   if (checkItem.slot === "offhand") {
     // A Spirit sceptre is held in the off-hand too, so offer it here as well.
-    const list = Object.keys(types).filter((x) => types[x] === "offhand");
-    const spirit = CharEngine.sceptreUse(p) === "spirit" ? typeCard("sceptre", "spirit", p) : "";
-    return `<h3>${t.offhandTitle}</h3><div class="card-grid">${spirit}${list.map((x) => typeCard(x, "", p)).join("")}</div>`;
+    // The recommended off-hand (recommendedLoadout) comes first, marked Best.
+    const rec = CharEngine.recommendedLoadout(p)?.offhand;
+    const list = Object.keys(types).filter((x) => types[x] === "offhand").map((x) => [x, x === rec ? "best" : ""]);
+    if (CharEngine.sceptreUse(p) === "spirit") list.unshift(["sceptre", rec === "sceptre" ? "best" : "spirit"]);
+    list.sort((a, b) => (b[1] === "best") - (a[1] === "best"));
+    return `<h3>${t.offhandTitle}</h3><div class="card-grid">${list.map(([x, fit]) => typeCard(x, fit, p)).join("")}</div>`;
   }
   // Main-hand: the player's weapon and the ones that suit their skill first;
   // the rest behind a button (they are always "sell", but the player may still
@@ -316,7 +268,7 @@ function baseButtons(p) {
     .map((opt) => {
       const value = opt.join(",");
       const fits = opt.every((d) => p.defences.includes(d));
-      return `<button type="button" class="chip-btn ${fits ? "base-ok" : ""} ${value === current ? "selected" : ""}" data-action="check-base" data-defences="${value}">${fits ? "✓ " : ""}${defenceLabel(opt)}</button>`;
+      return `<button type="button" class="chip-btn ${fits ? "base-ok" : ""} ${value === current ? "selected" : ""}" data-action="check-base" data-defences="${value}" aria-pressed="${value === current}">${defenceLabel(opt)}${fits ? recStar() : ""}</button>`;
     })
     .join("")}</div>`;
 }
@@ -324,7 +276,7 @@ function baseButtons(p) {
 function statButtons(p) {
   const t = kt();
   const skillId = p.skills.find((s) => s.role === "primary")?.id;
-  const stats = CharEngine.getItemStats(p, checkKey(), lang);
+  const stats = CharEngine.getItemStats(p, checkKey());
   const list = stats.length
     ? `<div class="stat-list">${stats
         .map((s) => {
@@ -365,7 +317,7 @@ function statLines(lines) {
 
 function uniqueCard(p) {
   const t = kt();
-  const r = CharEngine.evaluateUnique(p, checkItem.pick, lang);
+  const r = CharEngine.evaluateUnique(p, checkItem.pick);
   const u = CharEngine.uniqueList[checkItem.pick];
   if (!r || !u) return "";
   const cls = { use: "compare", later: "lookup", sell: "sell" }[r.verdict];
@@ -379,17 +331,17 @@ function uniqueCard(p) {
 
 function runeCard(p) {
   const t = kt();
-  const r = CharEngine.evaluateRune(p, checkItem.pick, lang);
+  const r = CharEngine.evaluateRune(p, checkItem.pick);
   if (!r) return "";
   const places = r.places
     .map((place) => `<h3>${t.sockets[place.socket]}</h3>${statLines(place.lines)}`)
     .join("");
   const tiers = runeFamilies().find((f) => f.id === checkItem.pick)?.tiers > 1 ? `<p class="hint">${t.runeTiers}</p>` : "";
-  return verdictBlock(r.verdict === "use" ? "compare" : "sell", t.runeVerdict[r.verdict], r.verdict === "use" ? [] : [t.runeNone], `${places}${tiers}<p class="hint">${t.englishOnly}</p>`);
+  return verdictBlock(r.verdict === "use" ? "compare" : "lookup", t.runeVerdict[r.verdict], r.verdict === "use" ? [] : [t.runeNone], `${places}${tiers}<p class="hint">${t.englishOnly}</p>`);
 }
 
 function adviceCard(p) {
-  const r = CharEngine.itemAdvice(p, checkItem.pick, lang);
+  const r = CharEngine.itemAdvice(p, checkItem.pick);
   if (!r) return "";
   const cls = { use: "compare", keep: "lookup", stash: "lookup", sell: "sell", ignore: "skip" }[r.verdict];
   return verdictBlock(cls, r.label, [r.advice]);
@@ -406,10 +358,14 @@ function renderItemCheck() {
       <div class="actions"><button type="button" class="primary" data-action="check-to-character">${t.toCharacter}</button></div></div>`;
     return;
   }
+  if (p.id !== checkProfileId) {
+    resetCheck();
+    checkProfileId = p.id;
+  }
   // Drop ticks the current character/slot doesn't offer (e.g. after switching
   // character), so a hidden stat can never sway the verdict.
   if (checkKey()) {
-    const offered = new Set(CharEngine.getItemStats(p, checkKey(), lang).map((s) => s.id));
+    const offered = new Set(CharEngine.getItemStats(p, checkKey()).map((s) => s.id));
     checkItem.mods = checkItem.mods.filter((id) => offered.has(id));
   }
   const q = (name, html) => `<div class="question" data-q="${name}">${html}</div>`;

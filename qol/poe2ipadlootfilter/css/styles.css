@@ -1,54 +1,107 @@
+/* ==========================================================================
+   PoE 2 Loot & Town Helper: industrial terminal theme
+   One stylesheet, no overrides. Sections:
+     01 Tokens               10 Character chip
+     02 Base & type          11 Character setup
+     03 Page frame           12 In town
+     04 (unused)             13 Item check
+     05 Tabs                 14 Loot filter tab
+     06 Panels               15 Notices
+     07 Buttons              16 Accessibility
+     08 Selectable controls  17 Small screens
+     09 Badges & game colours
+   Rules: orange-red means "selected", the gold star means "recommended",
+   green means a good verdict. Game colours (rarity, elements, filter
+   colours) keep their in-game look.
+   ========================================================================== */
+
+/* 01 Tokens -------------------------------------------------------------- */
 :root {
-  --bg: #0f1115;
-  --card: #181b22;
-  --text: #f3f4f6;
-  --muted: #aeb5c2;
-  --accent: #eab308;
+  --bg: #090b0d;
+  --panel: #111417;
+  --control: #1a1a19;
+  --control-hover: #242422;
+  --inset: #0c0e10;
+  --border: #30302e;
+  --border-strong: #4a4a46;
+
+  --text: #e8e9e7;
+  --action: #aeb2ae;
+  --action-hover: #c2c5c1;
+  --text-soft: #c9cdcf;
+  --muted: #929a9f;
+
+  --selected: #c65a3d;
+  --selected-bg: #30201b;
+  --recommended: #eab308;
+  --positive: #86efac;
+  --positive-line: #3f8f5c;
+  --positive-bg: #13231a;
+  --warning: #e45b43;
+  --warning-bg: #2a1512;
+  --later: #e0884a;
+  --later-bg: #261a10;
+  --unique: #e0884a;
+
+  --radius: 3px;
+  --radius-panel: 4px;
+  --content: 680px;
+  --touch: 44px;
+
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Bahnschrift", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  /* On phones and tablets the bottom edge belongs to the browser: a tap there
+     brings back its toolbar or the gesture bar instead of pressing the button.
+     Pages keep this much room at the end. Not needed on a wide screen with a
+     mouse (same test as pinning the wizard's Back / Next). */
+  --bottom-clear: max(50px, env(safe-area-inset-bottom, 0px));
 }
 
+@media (hover: hover) and (pointer: fine) and (min-width: 1025px) {
+  :root {
+    --bottom-clear: 0px;
+  }
+}
+
+/* 02 Base & type --------------------------------------------------------- */
 * {
   box-sizing: border-box;
+}
+
+/* No double-tap zoom: a quick second tap goes to the button, never zooms. */
+html {
+  touch-action: manipulation;
 }
 
 body {
   margin: 0 auto;
   max-width: 860px;
-  padding: 18px 16px 45px;
+  padding: 18px 16px calc(45px + var(--bottom-clear));
   background: var(--bg);
   color: var(--text);
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--font-body);
+  font-size: 15px;
   line-height: 1.5;
 }
 
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  flex-wrap: wrap;
-  margin-bottom: 18px;
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+  color: var(--text);
 }
 
 h1 {
-  font-size: 1.5rem;
   margin: 0;
+  font-size: 1.75rem;
 }
 
-.subtitle {
-  color: var(--muted);
-  font-size: 0.93rem;
-}
-
-.lang-toggle {
-  display: flex;
-  background: var(--card);
-  padding: 4px;
-  border-radius: 12px;
-  border: 1px solid #353b48;
+p {
+  color: var(--text-soft);
 }
 
 button {
@@ -56,65 +109,115 @@ button {
   cursor: pointer;
 }
 
-.lang-btn {
-  background: transparent;
-  border: 0;
-  border-radius: 8px;
-  padding: 9px 13px;
-  color: var(--muted);
-  font-weight: 700;
-}
-
-.primary,
-.copy-btn {
-    background: var(--accent);
-    color: #111;
-}
-
-.lang-btn.active {
-    background: #34495e;
-    color: #e2eaf2;
-}
-
-.tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  /* Same width as the character card and the panels below it. */
-  max-width: 680px;
-  margin: 0 auto 18px;
-}
-
-.tab-btn {
-  padding: 12px 6px;
-  background: var(--card);
+a {
   color: var(--text);
-  border: 1px solid #353b48;
-  border-radius: 12px;
-  font-weight: 700;
 }
 
-.tab-btn.active {
-    border-color: #68849b;
-    background: #293847;
-    color: #e2eaf2;
+.hidden {
+  display: none !important;
+}
+
+/* Small uppercase label, the terminal's "field name" style. */
+.list-title,
+.progress,
+.tab-btn {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.list-title {
+  color: var(--muted);
+  font-size: 0.75rem !important;
+  font-weight: 600;
+}
+
+.subtitle,
+.hint,
+.note {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.wide {
+  width: 100%;
+}
+
+/* 03 Page frame ---------------------------------------------------------- */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+header > div {
+  min-width: 0;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 13px;
+  gap: 12px;
 }
 
+/* 05 Tabs ---------------------------------------------------------------- */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: var(--content);
+  margin: 0 auto 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab-btn {
+  min-height: var(--touch);
+  padding: 12px 6px;
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.tab-btn.active {
+  background: var(--panel);
+  border-bottom-color: var(--selected);
+  color: var(--text);
+}
+
+/* 06 Panels -------------------------------------------------------------- */
+.guide-panel,
 .loot-card,
-.town-step,
-.guide-panel {
-  border-radius: 14px;
-  padding: 17px;
-  background: var(--card);
-  border: 1px solid #343b47;
+.town-step {
+  padding: 18px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
 }
 
+.guide-panel {
+  max-width: var(--content);
+  margin: auto;
+}
+
+.guide-panel h2 {
+  margin: 0 0 8px;
+  font-size: 1.6rem;
+}
+
+.progress {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Loot filter colour cards: the inline border and background are the
+   filter's own colours, so the border stays thick enough to read. */
 .loot-card {
   border-width: 2px;
 }
@@ -128,10 +231,39 @@ button {
   display: none;
 }
 
-.loot-card summary:focus-visible,
-button:focus-visible {
-  outline: 3px solid #fde047;
-  outline-offset: 3px;
+.loot-card[open] .tap-hint {
+  display: none;
+}
+
+.card-title {
+  margin: 10px 0 5px;
+  font-size: 1.25rem;
+}
+
+.card-short {
+  margin: 0;
+}
+
+.tap-hint {
+  display: block;
+  margin-top: 8px;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+}
+
+.card-steps {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-strong);
+}
+
+.pill-preview {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
 }
 
 .rarity-examples {
@@ -143,198 +275,295 @@ button:focus-visible {
 
 .rarity-label {
   display: inline-block;
-  border: 2px solid #00ffff;
-  background: #072227;
-  border-radius: 6px;
   padding: 4px 9px;
+  border: 2px solid #00ffff;
+  border-radius: var(--radius);
+  background: #072227;
   font-size: 0.83rem;
   font-weight: 700;
 }
 
-.pill-preview {
-  display: inline-block;
-  padding: 5px 10px;
-  border-radius: 6px;
-  font-weight: 800;
-  font-size: 0.85rem;
-  letter-spacing: 0.2px;
-  overflow-wrap: anywhere;
-}
-
-.card-title {
-  font-size: 1.12rem;
-  margin: 10px 0 5px;
-}
-
-.card-short {
-  color: #d1d5db;
-  margin: 0;
-}
-
-.tap-hint {
-  color: #cbd5e1;
-  font-size: 0.85rem;
-  display: block;
-  margin-top: 8px;
-}
-
-.loot-card[open] .tap-hint {
-  display: none;
-}
-
-.card-steps {
-  border-top: 1px solid #556070;
-  margin-top: 12px;
-  padding-top: 12px;
-}
-
-.town-step {
-    border-left: 3px solid #3a4352;
-    margin-bottom: 13px;
-}
-
-.town-step h2 {
-  font-size: 1.1rem;
-  margin: 0 0 8px;
-}
-
-.town-step p {
-  margin: 0;
-  color: #d1d5db;
-}
-
-.regex-box {
-  background: #0b0d10;
-  color: #fde047;
-  padding: 12px;
-  border-radius: 9px;
-  border: 1px solid #343b47;
-  overflow-wrap: anywhere;
-  margin: 12px 0;
-  font-family: monospace;
-  font-size: 0.84rem;
-}
-
-.copy-btn,
+/* 07 Buttons ------------------------------------------------------------- */
 .primary,
-.secondary {
-  border: 0;
-  border-radius: 10px;
-  padding: 12px 16px;
-  font-weight: 750;
+.secondary,
+.copy-btn {
+  min-height: var(--touch);
+  padding: 11px 16px;
+  border-radius: var(--radius);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* The main action is a soft light grey with dark text: it stands out
+   without glaring, and orange-red stays free to mean "selected". */
+.primary,
+.copy-btn {
+  background: var(--action);
+  border: 1px solid var(--action);
+  color: var(--bg);
 }
 
 .copy-btn {
   width: 100%;
 }
 
-.guide-panel {
-  max-width: 680px;
-  margin: auto;
+.secondary {
+  background: var(--control);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
 }
 
-.guide-panel h2 {
-  margin: 0 0 7px;
-  font-size: 1.35rem;
+.secondary.small {
+  min-height: var(--touch);
+  padding: 6px 12px;
 }
 
-.guide-panel p {
-  color: #d1d5db;
+.primary.big {
+  min-height: 56px;
+  font-size: 1.1rem;
 }
 
-.progress {
-  color: #fde047;
-  font-size: 0.85rem;
-  font-weight: 700;
-  margin-bottom: 12px;
+.danger {
+  border-color: #6e2a20;
+  color: #f3a493;
 }
 
-.secondary:hover {
-  background: #3a4657;
+.primary:disabled,
+.secondary:disabled,
+.copy-btn:disabled {
+  background: var(--control);
+  border-color: var(--border);
+  color: var(--muted);
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .actions {
   display: flex;
-  gap: 10px;
   flex-wrap: wrap;
+  gap: 10px;
   margin-top: 18px;
 }
 
-.secondary {
-  background: #2b3340;
-  color: #fff;
-  border: 1px solid #536071;
+.row-actions {
+  display: flex;
+  gap: 6px;
 }
 
-.result {
-  padding: 15px;
-  border: 1px solid #eab308;
-  border-radius: 12px;
-  background: #282315;
+/* 08 Selectable controls ------------------------------------------------- */
+.pick-card,
+.weapon-card,
+.skill-card,
+.stat-toggle,
+.chip-btn,
+.town-chip {
+  background: var(--control);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  transition: background 120ms ease, border-color 120ms ease;
 }
 
-.result h3 {
-  color: #fde047;
-  margin: 0 0 8px;
+.pick-card,
+.weapon-card,
+.skill-card {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-height: 56px;
+  padding: 12px;
+  text-align: left;
 }
 
-.result p {
-  margin: 0;
+.pick-card small,
+.weapon-card small,
+.skill-card small,
+.stat-toggle small {
+  color: var(--muted);
+  line-height: 1.35;
 }
 
-.note {
-  color: #cbd5e1;
-  font-size: 0.87rem;
+.chip-btn {
+  min-height: var(--touch);
+  padding: 8px 14px;
+  font-weight: 700;
 }
 
-.hidden {
-  display: none !important;
+/* Selected: orange-red border, dark red-charcoal fill and a thick left edge,
+   so the state shows without relying on colour. */
+.pick-card.selected,
+.weapon-card.selected,
+.skill-card.selected,
+.stat-toggle.selected,
+.chip-btn.selected,
+.town-chip.current {
+  background: var(--selected-bg);
+  border-color: var(--selected);
+  box-shadow: inset 4px 0 0 var(--selected);
 }
 
-.badge-en {
-  background: #303744;
-  padding: 2px 5px;
-  border-radius: 4px;
-  color: #fff;
+.weapon-card:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
-@media (max-width: 430px) {
-  body {
-    padding: 14px 12px 35px;
+@media (hover: hover) {
+  .pick-card:hover:not(.selected),
+  .weapon-card:hover:not(.selected):not(:disabled),
+  .skill-card:hover:not(.selected),
+  .stat-toggle:hover:not(.selected),
+  .chip-btn:hover:not(.selected),
+  .town-chip:hover:not(.current) {
+    background: var(--control-hover);
+    border-color: var(--border-strong);
   }
 
-  .tabs {
-    gap: 5px;
+  .secondary:hover:not(:disabled) {
+    background: var(--control-hover);
   }
 
-  .tab-btn {
-    font-size: 0.72rem;
-    padding: 11px 3px;
+  .primary:hover:not(:disabled),
+  .copy-btn:hover:not(:disabled) {
+    background: var(--action-hover);
+    border-color: var(--action-hover);
   }
 
-  h1 {
-    font-size: 1.3rem;
+  .tab-btn:hover:not(.active) {
+    color: var(--text);
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Character tab (character.js): setup wizard and saved characters
-   --------------------------------------------------------------------------- */
+/* Recommended: looks like any other choice, plus a small gold star. */
+.rec-star {
+  margin-left: 6px;
+  color: var(--recommended);
+  font-size: 0.85em;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.chips,
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+/* 09 Badges & game colours ----------------------------------------------- */
+.chip,
+.fit-badge {
+  padding: 1px 7px;
+  border-radius: 2px;
+  background: #2a2a28;
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.fit-badge {
+  justify-self: start;
+}
+
+.fit-best .fit-badge { background: #3a300a; color: #fde047; }
+.fit-viable .fit-badge { background: #15301f; color: var(--positive); }
+.fit-spirit .fit-badge { background: #2a1f45; color: #c4b5fd; }
+
+.attr-str { background: #4a1d1d; color: #fca5a5; }
+.attr-dex { background: #163a22; color: #86efac; }
+.attr-int { background: #172a4a; color: #93c5fd; }
+.tag-fire { background: #4a2311; color: #fdba74; }
+.tag-cold { background: #123447; color: #7dd3fc; }
+.tag-lightning { background: #3f3a0f; color: #fde047; }
+.tag-chaos { background: #331a45; color: #d8b4fe; }
+.tag-physical { background: #3a3a3a; color: #e5e5e5; }
+
+.rarity-normal strong { color: #ffffff; }
+.rarity-magic strong { color: #8888ff; }
+.rarity-rare strong { color: #ffff77; }
+.rarity-unique strong { color: var(--unique); }
+
+/* 10 Character chip ------------------------------------------------------ */
+/* Top right of the header: skill icon, name and act. Opens the character
+   screen, which holds what the old status bar showed. */
+.char-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none; /* the title wraps first; the chip keeps its size */
+  max-width: 45%;
+  min-height: var(--touch);
+  padding: 5px 12px 5px 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--selected);
+  border-radius: var(--radius-panel);
+  color: var(--text);
+  text-align: left;
+}
+
+.chip-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.chip-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.chip-text strong,
+.chip-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip-text strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.chip-text small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+/* 11 Character setup ----------------------------------------------------- */
 .char-panel h3 {
   margin: 22px 0 8px;
-  font-size: 1.05rem;
+  font-size: 1.2rem;
 }
 
-.primary:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.welcome {
+  border-top: 3px solid var(--selected);
+}
+
+.welcome h2 {
+  font-size: 1.9rem;
+}
+
+.welcome-steps {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0;
+  padding-left: 22px;
+  font-weight: 700;
 }
 
 .field {
   display: grid;
   gap: 6px;
   margin: 14px 0;
-  color: #d1d5db;
+  color: var(--text-soft);
   font-size: 0.9rem;
 }
 
@@ -347,94 +576,15 @@ button:focus-visible {
   width: 100%;
   min-height: 48px;
   padding: 10px 12px;
-  border: 1px solid #536071;
-  border-radius: 10px;
-  background: #10151d;
-  color: #fff;
+  background: var(--inset);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text);
   font: inherit;
 }
 
 .search {
   margin: 12px 0 4px;
-}
-
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
-  gap: 10px;
-  margin: 12px 0;
-}
-
-.pick-card,
-.weapon-card,
-.skill-card {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-  min-height: 56px;
-  padding: 12px;
-  border: 2px solid #3a4352;
-  border-radius: 12px;
-  background: #222833;
-  color: var(--text);
-  text-align: left;
-}
-
-.pick-card.selected,
-.weapon-card.selected,
-.skill-card.selected,
-.chip-btn.selected {
-    border-color: #68849b;
-    background: #293847;
-}
-
-.pick-card small,
-.weapon-card small,
-.skill-card small {
-  color: var(--muted);
-  line-height: 1.35;
-}
-
-.chips,
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.chip {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: #303744;
-  color: #e5e7eb;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.attr-str { background: #4a1d1d; color: #fca5a5; }
-.attr-dex { background: #163a22; color: #86efac; }
-.attr-int { background: #172a4a; color: #93c5fd; }
-.tag-fire { background: #4a2311; color: #fdba74; }
-.tag-cold { background: #123447; color: #7dd3fc; }
-.tag-lightning { background: #3f3a0f; color: #fde047; }
-.tag-chaos { background: #331a45; color: #d8b4fe; }
-.tag-physical { background: #3a3a3a; color: #e5e5e5; }
-
-.chip-btn {
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 2px solid #3a4352;
-  border-radius: 999px;
-  background: #222833;
-  color: var(--text);
-  font-weight: 700;
-}
-
-.list-title {
-  color: var(--muted);
-  font-size: 0.85rem !important;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .skill-list {
@@ -457,8 +607,8 @@ button:focus-visible {
 .skill-icon {
   width: 48px;
   height: 48px;
-  border-radius: 8px;
-  background: #10151d;
+  border-radius: var(--radius);
+  background: var(--inset);
 }
 
 .skill-icon.big {
@@ -466,7 +616,6 @@ button:focus-visible {
   height: 64px;
 }
 
-.skill-info,
 .build-head {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -474,11 +623,11 @@ button:focus-visible {
   align-items: start;
   margin: 12px 0;
   padding: 12px;
-  border-radius: 12px;
-  background: #10151d;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
 }
 
-.skill-info p,
 .build-head p {
   margin: 6px 0 0;
   font-size: 0.9rem;
@@ -488,57 +637,91 @@ button:focus-visible {
   margin: 0;
 }
 
-.wide {
-  width: 100%;
-}
-
 .weapon-icon {
   width: 56px;
   height: 56px;
   object-fit: contain;
 }
 
-.weapon-card:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.fit-badge {
-  justify-self: start;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 800;
-  background: #303744;
-}
-
-.fit-best .fit-badge { background: #3f3a0f; color: #fde047; }
-.fit-viable .fit-badge { background: #163a22; color: #86efac; }
-
-.other-weapons summary {
-  min-height: 44px;
-  padding: 10px 0;
-  color: var(--muted);
+/* Fold-out sections ("How to install it", "Other weapons", "Usually
+   ignore") look like a button, with an arrow that flips when open. */
+.other-weapons summary,
+details.sum-block summary,
+.filter-how summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: var(--touch);
+  padding: 10px 14px;
+  background: var(--control);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-weight: 700;
+  list-style: none;
   cursor: pointer;
 }
 
+.other-weapons summary::-webkit-details-marker,
+details.sum-block summary::-webkit-details-marker,
+.filter-how summary::-webkit-details-marker {
+  display: none;
+}
+
+.other-weapons summary::after,
+details.sum-block summary::after,
+.filter-how summary::after {
+  content: "▾";
+  flex: none;
+  font-size: 1.1em;
+  transition: transform 120ms ease;
+}
+
+.other-weapons[open] summary::after,
+details.sum-block[open] summary::after,
+.filter-how[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.other-weapons[open] summary,
+details.sum-block[open] summary,
+.filter-how[open] summary {
+  margin-bottom: 10px;
+}
+
+@media (hover: hover) {
+  .other-weapons summary:hover,
+  details.sum-block summary:hover,
+  .filter-how summary:hover {
+    background: var(--control-hover);
+  }
+}
+
+/* An off-hand with nothing to choose (bow → quiver, two-hander → none). */
+.weapon-card.fixed {
+  max-width: 340px;
+}
+
 .act-card strong {
-  font-size: 1.05rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
 }
 
 .sum-block ul {
+  display: grid;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  gap: 6px;
 }
 
 .sum-block li {
   display: grid;
   padding: 8px 10px;
-  border-radius: 9px;
-  background: #202733;
+  background: var(--control);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 .sum-block li span {
@@ -546,109 +729,268 @@ button:focus-visible {
   font-size: 0.87rem;
 }
 
-.sum-block.exceptional li {
-  border-left: 3px solid var(--accent);
-}
-
 details.sum-block summary {
   margin-top: 18px;
-  min-height: 44px;
-  color: var(--muted);
-  font-weight: 700;
-  cursor: pointer;
 }
 
+/* Wizard Back / Next sit at the end of the step. They are pinned to the
+   bottom of the screen only on a wide screen with a mouse: on phones and
+   tablets a pinned bar moves with the browser's hide-on-scroll toolbar
+   (Firefox, Safari), so the first tap only brought the toolbar back. Pinning
+   is opt-in because some phone browsers (Firefox in desktop-site mode) don't
+   report a touch screen. */
 .actions.sticky {
-  position: sticky;
-  bottom: 0;
-  margin: 18px -17px -17px;
-  padding: 12px 17px;
-  border-top: 1px solid #343b47;
-  border-radius: 0 0 14px 14px;
-  background: var(--card);
+  margin: 18px -18px -18px;
+  padding: 12px 18px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 1025px) {
+  .actions.sticky {
+    position: sticky;
+    bottom: 0;
+  }
 }
 
 .actions.sticky .primary {
   flex: 1;
 }
 
-.reminder {
-  margin-bottom: 14px;
+/* Recommended equipment: one box per hand. */
+.loadout {
+  margin: 18px 0;
+  padding: 14px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
 }
 
-.warn {
-  border-color: #ef4444;
-  background: #2d1313;
+.loadout h3 {
+  margin: 0 0 10px;
 }
 
+.loadout-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 8px;
+}
+
+.loadout-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 10px;
+  background: var(--control);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.loadout-slot small {
+  display: block;
+  color: var(--muted);
+}
+
+.loadout-slot strong {
+  overflow-wrap: anywhere;
+}
+
+.loadout-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.loadout .note {
+  margin: 8px 0 0;
+}
+
+/* Loot filter step. */
+.filter-how {
+  margin: 14px 0;
+}
+
+.filter-how ol {
+  margin: 4px 0 8px;
+  padding-left: 22px;
+  color: var(--text-soft);
+}
+
+.confirm-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin-top: 16px;
+  padding: 8px 12px;
+  background: var(--control);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirm-row input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--selected);
+}
+
+/* Saved characters. */
 .char-list {
+  display: grid;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  gap: 8px;
 }
 
 .char-list li {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   padding: 10px;
-  border-radius: 10px;
-  background: #202733;
+  background: var(--control);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
-.row-actions {
-  display: flex;
+/* 12 In town ------------------------------------------------------------- */
+.town-step {
+  margin-bottom: 13px;
+}
+
+.town-step h2 {
+  margin: 0 0 8px;
+  font-size: 1.35rem;
+}
+
+.town-step p {
+  margin: 0;
+}
+
+.town-step .progress {
+  margin: 0 0 4px;
+}
+
+.town-panel .town-step .actions {
+  margin-top: 10px;
+}
+
+.town-highlights h3 {
+  margin: 12px 0 6px;
+  font-size: 1.05rem;
+}
+
+/* Six equal steps: 3 x 2, or 2 x 3 on phones. Every row is as tall as the
+   tallest, so a label that wraps never makes one step bigger. */
+.town-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 6px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
 }
 
-.danger {
-  border-color: #7f1d1d;
-  color: #fca5a5;
+/* Measured on the town panel itself, so split view on iPad works too. */
+.town-panel {
+  container-type: inline-size;
 }
 
-/* --- Check-item tab --------------------------------------------------- */
-.check-for {
+@container (max-width: 520px) {
+  .town-chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.town-chips li {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: space-between;
+}
+
+.town-chip {
+  display: flex;
   align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: var(--touch);
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  text-align: start;
+}
+
+.town-chip-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: #2a2a28;
+  border-radius: 2px;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.town-chip.done .town-chip-n {
+  background: var(--positive-line);
+  color: var(--bg);
+}
+
+.town-done {
   padding: 10px 12px;
-  border-radius: 10px;
-  background: #10151d;
-  color: var(--muted);
+  background: var(--positive-bg);
+  border-left: 3px solid var(--positive-line);
+  border-radius: var(--radius);
 }
 
-.check-for strong {
-  color: var(--text);
+#townFooter {
+  max-width: var(--content);
+  margin: 12px auto 0;
 }
 
-.secondary.small {
-  min-height: 36px;
-  padding: 6px 12px;
+.town-footer .town-nav {
+  margin: 0;
 }
 
+/* Vendor search: a read-out box the player copies from. */
+.regex-box {
+  margin: 12px 0;
+  padding: 12px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--recommended);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.copy-status {
+  margin: 8px 0 0;
+}
+
+/* 13 Item check ---------------------------------------------------------- */
 .check-panel h3 {
   margin-top: 20px;
 }
 
-.hint {
-  color: var(--muted);
-  font-size: 0.9rem;
+.question {
+  scroll-margin-top: 12px;
 }
 
 .rarity-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
 }
-
-.rarity-normal strong { color: #ffffff; }
-.rarity-magic strong { color: #8888ff; }
-.rarity-rare strong { color: #ffff77; }
-.rarity-unique strong { color: #e0884a; }
 
 .slot-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr));
@@ -665,303 +1007,63 @@ details.sum-block summary {
   object-fit: contain;
 }
 
-.stat-list {
+/* "What did you find?": Gear in a left column as tall as the other kinds,
+   which wrap beside it. Narrow panels stack it on top (container query,
+   measured on the panel itself). */
+.kind-wrap {
+  container-type: inline-size;
+}
+
+.kind-layout {
   display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(0, 3fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.kind-others {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.stat-toggle {
-  display: grid;
-  grid-template-columns: 32px 1fr;
-  gap: 10px;
+.kind-others .slot-card {
+  flex: 1 1 130px;
+}
+
+.kind-layout .slot-card {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  min-height: 56px;
-  padding: 10px 12px;
-  border: 2px solid #3a4352;
-  border-radius: 12px;
-  background: #222833;
-  color: var(--text);
-  text-align: left;
-}
-
-.stat-toggle span:last-child {
-  display: grid;
-  gap: 3px;
-}
-
-.stat-toggle small {
-  color: var(--muted);
-  line-height: 1.35;
-}
-
-.stat-toggle .tick {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 2px solid #4b5563;
-  border-radius: 7px;
-  font-weight: 900;
-}
-
-.stat-toggle.exceptional {
-  border-left: 4px solid var(--accent);
-}
-
-.stat-toggle.selected {
-  border-color: #22c55e;
-  background: #15281c;
-}
-
-.stat-toggle.selected .tick {
-  border-color: #22c55e;
-  background: #22c55e;
-  color: #0f1115;
-}
-
-.verdict {
-  margin-top: 22px;
-  padding: 14px 16px;
-  border: 2px solid #3a4352;
-  border-radius: 14px;
-  background: #1b2029;
-}
-
-.verdict h2 {
-  margin: 0 0 6px;
-}
-
-.verdict .count {
-  margin: 0 0 6px;
-  font-weight: 700;
-}
-
-.verdict ul {
-  margin: 0;
-  padding-left: 20px;
-  color: var(--muted);
-}
-
-.verdict-compare { border-color: #22c55e; background: #15281c; }
-.verdict-sell { border-color: #6b7280; }
-.verdict-skip { border-color: #4b5563; }
-.verdict-lookup { border-color: #e0884a; background: #2a1d12; }
-
-/* Recommended armor type */
-.chip-btn.base-ok {
-  border-color: #3a4352;
-  color: var(--text);
-  background: #222833;
-}
-
-/* Gold recommendation star */
-.chip-btn.base-ok::after {
-  content: "★";
-  color: #eab308;
-  font-size: 0.85rem;
-  margin-left: 6px;
-}
-
-/* Selected armor type */
-.chip-btn.base-ok.selected {
-  border-color: #68849b;
-  background: #293847;
-  color: var(--text);
-}
-
-.fit-spirit .fit-badge { background: #2a1f45; color: #c4b5fd; }
-
-/* --- Town tab ------------------------------------------------------- */
-.town-panel .town-step {
-  background: #1b2029;
-}
-
-.town-panel .town-step .actions {
-  margin-top: 10px;
-}
-
-.regex-box {
-  user-select: all;
-  -webkit-user-select: all;
-}
-
-.copy-status {
-  margin: 8px 0 0;
-}
-
-.town-highlights h3 {
-  margin: 12px 0 6px;
-  font-size: 0.95rem;
-}
-
-/* --- Character card: always on top, its own area, not a tab -------------- */
-#charCard:empty {
-  display: none;
-}
-
-#charCard {
-  max-width: 680px;
-  margin: 0 auto 16px;
-}
-
-.char-card {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas:
-    "icon text act"
-    "actions actions actions";
-  gap: 10px 14px;
-  align-items: center;
-  padding: 14px;
-  border-radius: 16px;
-  border: 2px solid #68849b;
-  background: linear-gradient(135deg, #293847 0%, #1b2029 70%);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-}
-
-.char-card .skill-icon {
-  grid-area: icon;
-}
-
-.char-card-text {
-  grid-area: text;
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.char-card-text span {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.char-card-name {
-  font-size: 1.2rem;
-}
-
-.char-card-act {
-  grid-area: act;
-  display: grid;
-  justify-items: end;
-  text-align: right;
-}
-
-.char-card-act strong {
-  font-size: 1.15rem;
-  color: var(--accent);
-}
-
-.char-card-act small {
-  color: var(--muted);
-}
-
-.char-card-actions {
-  grid-area: actions;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.char-card-actions button {
-  min-height: 44px;
-}
-
-.char-card-actions .primary:disabled {
-  background: #3a4352;
-  color: var(--muted);
-}
-
-.char-card-actions .primary:not(:disabled) {
-    background: #34495e;
-    color: #e2eaf2;
-}
-
-.char-card-actions .primary:hover:not(:disabled) {
-    background: #405a73;
-}
-
-#charCard .reminder {
-  margin: 10px 0 0;
-}
-
-/* --- Welcome (no character yet) ------------------------------------------ */
-.welcome {
-  border: 2px solid var(--accent);
-  text-align: left;
-}
-
-.welcome h2 {
-  font-size: 1.6rem;
-}
-
-.welcome-steps {
-  margin: 14px 0;
-  padding-left: 22px;
-  display: grid;
+  justify-content: center;
   gap: 6px;
-  font-weight: 700;
+  min-height: 88px;
 }
 
-.primary.big {
-  min-height: 56px;
-  font-size: 1.1rem;
+.kind-layout .slot-icon {
+  flex: none;
 }
 
-/* --- Item check: one question at a time, verdict pinned ------------------ */
-.question {
-  scroll-margin-top: 12px;
+.kind-layout .slot-card strong {
+  overflow-wrap: anywhere;
 }
 
-.verdict-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin: 22px -17px 0;
-  padding: 12px 17px;
-  border-top: 3px solid #3a4352;
-  background: var(--card);
-  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.4);
-  scroll-margin-top: 12px;
-}
-
-.verdict-bar h2 {
-  margin: 0;
-  font-size: 1.25rem;
-}
-
-.verdict-bar .count,
-.verdict-bar .hint {
-  margin: 4px 0 0;
-}
-
-.verdict-bar.verdict-compare { border-top-color: #22c55e; background: #15281c; }
-.verdict-bar.verdict-sell { border-top-color: #6b7280; }
-.verdict-bar.verdict-lookup { border-top-color: #e0884a; background: #2a1d12; }
-
-.verdict-bar + .verdict {
-  margin-top: 10px;
-}
-
-@media (max-width: 430px) {
-  .char-card {
-    grid-template-columns: auto 1fr;
-    grid-template-areas:
-      "icon text"
-      "act act"
-      "actions actions";
+@container (max-width: 480px) {
+  .kind-layout {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .char-card-act {
-    justify-items: start;
-    text-align: left;
-    grid-auto-flow: column;
-    justify-content: start;
-    gap: 8px;
-    align-items: baseline;
+  .kind-layout .kind-gear {
+    flex-direction: row;
+    min-height: 64px;
+  }
+
+  .kind-others .slot-card {
+    flex-basis: 96px;
   }
 }
 
-/* --- Found an item: picture grids, uniques, runes ------------------------- */
+/* Item pictures, uniques and runes. */
 .item-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 112px), 1fr));
 }
@@ -973,6 +1075,7 @@ details.sum-block summary {
 
 .item-card strong {
   font-size: 0.9rem;
+  font-weight: 600;
   line-height: 1.2;
 }
 
@@ -986,26 +1089,24 @@ details.sum-block summary {
   height: 84px;
 }
 
-.unique-grid .item-card strong {
-  color: #e0884a;
+.unique-grid .item-card strong,
+.unique-detail h3 {
+  color: var(--unique);
 }
 
 .unique-search {
   width: 100%;
 }
 
-.verdict-bar.verdict-skip { border-top-color: #4b5563; }
-
 .unique-detail {
   display: flex;
-  gap: 14px;
   align-items: center;
+  gap: 14px;
   margin: 12px 0 4px;
 }
 
 .unique-detail h3 {
   margin: 0;
-  color: #e0884a;
 }
 
 .unique-art {
@@ -1032,9 +1133,9 @@ details.sum-block summary {
   font-weight: 700;
 }
 
-.unique-lines .mark-good { color: #86efac; }
+.unique-lines .mark-good { color: var(--positive); }
 .unique-lines .mark-ok { color: var(--text); }
-.unique-lines .mark-bad { color: #fca5a5; }
+.unique-lines .mark-bad { color: #f3a493; }
 .unique-lines .mark-special { color: #fcd34d; }
 
 .credit {
@@ -1047,7 +1148,109 @@ details.sum-block summary {
   color: inherit;
 }
 
-/* Filter colours tab: download + install steps, across the whole grid. */
+/* Stat toggles: the tick box carries the state too. */
+.stat-list {
+  display: grid;
+  gap: 8px;
+}
+
+.stat-toggle {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.stat-toggle span:last-child {
+  display: grid;
+  gap: 3px;
+}
+
+.stat-toggle .tick {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius);
+  font-weight: 900;
+}
+
+.stat-toggle.selected .tick {
+  background: var(--selected);
+  border-color: var(--selected);
+  color: var(--bg);
+}
+
+/* Verdicts: the bar stays pinned to the bottom while stats are ticked.
+   Each verdict also has its own words and emoji, never colour alone. */
+.verdict {
+  margin-top: 22px;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+}
+
+.verdict h2 {
+  margin: 0 0 6px;
+}
+
+.verdict .count {
+  margin: 0 0 6px;
+  font-weight: 700;
+}
+
+.verdict ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+}
+
+.verdict-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 22px -18px 0;
+  padding: 12px 18px;
+  background: var(--panel);
+  border-top: 3px solid var(--border-strong);
+  box-shadow: 0 -6px 14px rgba(0, 0, 0, 0.45);
+  scroll-margin-top: 12px;
+}
+
+.verdict-bar h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.verdict-bar .count,
+.verdict-bar .hint {
+  margin: 4px 0 0;
+}
+
+.verdict-bar + .verdict {
+  margin-top: 10px;
+}
+
+.verdict-compare { border-color: var(--positive-line); background: var(--positive-bg); }
+.verdict-lookup { border-color: var(--later); background: var(--later-bg); }
+.verdict-sell,
+.verdict-skip { border-color: var(--border-strong); }
+
+.verdict-bar.verdict-compare { border-top-color: var(--positive-line); }
+.verdict-bar.verdict-lookup { border-top-color: var(--later); }
+
+/* 14 Loot filter tab ----------------------------------------------------- */
+/* The colour cards line up with the filter panel above them. */
+#viewColors {
+  max-width: var(--content);
+  margin: 0 auto;
+}
+
 .filter-panel {
   grid-column: 1 / -1;
   width: 100%;
@@ -1060,7 +1263,7 @@ details.sum-block summary {
 .filter-panel ol {
   margin: 0;
   padding-left: 22px;
-  color: #d1d5db;
+  color: var(--text-soft);
 }
 
 .filter-panel li + li {
@@ -1073,452 +1276,164 @@ details.sum-block summary {
 
 .filter-link {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  margin: 12px 0 4px;
 }
 
 .filter-link input {
   flex: 1 1 240px;
+  margin: 0;
   font-size: 0.85rem;
 }
 
-/* ==========================================================
-   POE2 LOOT HELPER
-   INDUSTRIAL EQUIPMENT TERMINAL
-   ========================================================== */
-
-
-/* ----------------------------------------------------------
-   01. DESIGN TOKENS
-   ---------------------------------------------------------- */
-
-:root {
-  --bg: #0f1115;
-  --card: #181b22;
-  --text: #f3f4f6;
-  --muted: #aeb5c2;
-  --accent: #eab308;
-
-  --terminal-surface: #1d222b;
-  --terminal-raised: #252c36;
-  --terminal-border: #343d49;
-  --terminal-border-soft: #29313b;
-
-  --terminal-blue: #68849b;
-  --terminal-blue-bg: #293847;
-
-  --terminal-green: #86efac;
-  --terminal-red: #fca5a5;
-
-  --terminal-radius: 5px;
-  --terminal-panel-radius: 7px;
+.filter-link input,
+.filter-link button {
+  height: 48px;
+  min-height: 48px;
 }
 
-
-/* ----------------------------------------------------------
-   02. GLOBAL APPEARANCE
-   ---------------------------------------------------------- */
-
-body {
-  background: var(--bg);
+/* A quiet text button, e.g. "On your PC right now? Download it here". */
+.link-btn {
+  min-height: var(--touch);
+  padding: 8px 0;
+  background: none;
+  border: none;
   color: var(--text);
-
-  font-family:
-    "Segoe UI",
-    system-ui,
-    -apple-system,
-    sans-serif;
-
-  font-size: 14px;
-  line-height: 1.55;
-  letter-spacing: 0.005em;
+  text-decoration: underline;
+  text-align: left;
 }
 
-h1,
-h2,
-h3 {
-  line-height: 1.3;
-  letter-spacing: -0.015em;
+/* Share code: big enough to read off a phone and type on the PC. */
+.share-code {
+  margin: 12px 0 0;
 }
 
-h1 {
-  font-size: 1.4rem;
-  font-weight: 650;
+.share-code strong {
+  font-family: var(--font-mono);
+  font-size: 1.6rem;
+  letter-spacing: 0.12em;
+  color: var(--recommended);
 }
 
-h2 {
-  font-weight: 650;
-}
-
-h3 {
-  font-weight: 600;
-}
-
-.subtitle {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-
-/* ----------------------------------------------------------
-   03. MAIN PANELS
-   ---------------------------------------------------------- */
-
-.loot-card,
-.town-step,
-.guide-panel {
-  background: var(--card);
-  border: 1px solid var(--terminal-border);
-  border-radius: var(--terminal-panel-radius);
-  box-shadow: none;
-}
-
-.loot-card {
-  border-width: 1px;
-}
-
-.town-step {
-  border-left: 2px solid #526174;
-}
-
-.town-panel .town-step {
-  background: var(--card);
-}
-
-.guide-panel {
-  padding: 20px;
-}
-
-
-/* ----------------------------------------------------------
-   04. NAVIGATION
-   ---------------------------------------------------------- */
-
-.tabs {
-  gap: 2px;
-  border-bottom: 1px solid var(--terminal-border);
-}
-
-.tab-btn {
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-
-  color: var(--muted);
-
-  font-size: 0.85rem;
-  font-weight: 600;
-
-  transition:
-    color 150ms ease,
-    background 150ms ease,
-    border-color 150ms ease;
-}
-
-.tab-btn.active {
-  background: #1e2833;
-  color: var(--text);
-  border-bottom: 2px solid var(--terminal-blue);
-}
-
-.tab-btn:hover:not(.active) {
-  background: #1b2028;
-  color: var(--text);
-}
-
-
-/* ----------------------------------------------------------
-   05. STANDARD BUTTONS
-   ---------------------------------------------------------- */
-
-.primary,
-.secondary,
-.copy-btn {
-  border-radius: var(--terminal-radius);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.primary,
-.copy-btn {
-  background: var(--accent);
-  color: #111;
-}
-
-.secondary {
-  background: var(--terminal-surface);
-  border: 1px solid var(--terminal-border);
-  color: var(--text);
-}
-
-.secondary:hover {
-  background: var(--terminal-raised);
-}
-
-
-/* ----------------------------------------------------------
-   06. SELECTION CARDS
-   ---------------------------------------------------------- */
-
-.pick-card,
-.weapon-card,
-.skill-card,
-.chip-btn,
-.stat-toggle {
-  background: var(--terminal-surface);
-
-  border: 1px solid var(--terminal-border);
-  border-radius: var(--terminal-radius);
-
-  color: var(--text);
-
-  transition:
-    background 150ms ease,
-    border-color 150ms ease;
-}
-
-.pick-card:hover:not(.selected),
-.weapon-card:hover:not(.selected):not(:disabled),
-.skill-card:hover:not(.selected),
-.chip-btn:hover:not(.selected),
-.stat-toggle:hover:not(.selected) {
-  background: var(--terminal-raised);
-  border-color: #526174;
-}
-
-
-/* ----------------------------------------------------------
-   07. SELECTED STATES
-   ---------------------------------------------------------- */
-
-.pick-card.selected,
-.weapon-card.selected,
-.skill-card.selected,
-.chip-btn.selected {
-  background: var(--terminal-blue-bg);
-  border-color: var(--terminal-blue);
-}
-
-
-/* ----------------------------------------------------------
-   08. ARMOR RECOMMENDATIONS
-   ---------------------------------------------------------- */
-
-.chip-btn.base-ok {
-  background: var(--terminal-surface);
-  border-color: var(--terminal-border);
-  color: var(--text);
-}
-
-.chip-btn.base-ok::after {
-  content: "★";
-  color: var(--accent);
-  font-size: 0.8rem;
-  margin-left: 6px;
-}
-
-.chip-btn.base-ok.selected {
-  background: var(--terminal-blue-bg);
-  border-color: var(--terminal-blue);
-  color: var(--text);
-}
-
-
-/* ----------------------------------------------------------
-   09. MODIFIER SELECTION
-   ---------------------------------------------------------- */
-
-.stat-toggle {
-  min-height: 56px;
-}
-
-.stat-toggle.selected {
-  background: #15281c;
-  border-color: #22c55e;
-}
-
-.stat-toggle .tick {
-  border-radius: 3px;
-}
-
-.stat-toggle.exceptional {
-  border-left: 3px solid var(--accent);
-}
-
-
-/* ----------------------------------------------------------
-   10. CHARACTER PROFILE
-   ---------------------------------------------------------- */
-
-.char-card {
-  background: #1b222b;
-  border: 1px solid #465363;
-  border-radius: var(--terminal-panel-radius);
-  box-shadow: none;
-}
-
-.char-card-name {
-  font-size: 1.15rem;
-  font-weight: 650;
-}
-
-.char-card-act strong {
-  color: var(--accent);
-}
-
-.char-card-actions button {
-  border-radius: var(--terminal-radius);
-}
-
-
-/* ----------------------------------------------------------
-   11. ITEM CARDS
-   ---------------------------------------------------------- */
-
-.item-card,
-.slot-card {
-  border-radius: var(--terminal-radius);
-}
-
-.item-card strong {
-  font-weight: 600;
-}
-
-.item-icon,
-.slot-icon {
-  object-fit: contain;
-}
-
-
-/* ----------------------------------------------------------
-   12. BADGES AND LABELS
-   ---------------------------------------------------------- */
-
-.chip,
-.fit-badge {
-  border-radius: 3px;
-  font-weight: 600;
-}
-
-.list-title {
-  color: #94a3b8;
-
-  font-size: 0.75rem !important;
-  font-weight: 650;
-
-  letter-spacing: 0.09em;
+.code-form input {
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-.fit-best .fit-badge {
-  background: #3f3a0f;
-  color: #fde047;
+.code-form .result {
+  margin-top: 8px;
 }
 
-.fit-viable .fit-badge {
-  background: #163a22;
-  color: #86efac;
-}
-
-
-/* ----------------------------------------------------------
-   13. VERDICT PANELS
-   ---------------------------------------------------------- */
-
-.verdict {
-  border-radius: var(--terminal-panel-radius);
-}
-
-.verdict-bar {
-  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.2);
-}
-
+/* 15 Notices ------------------------------------------------------------- */
 .result {
-  border-radius: var(--terminal-panel-radius);
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--recommended);
+  border-radius: var(--radius-panel);
 }
 
+.result h3 {
+  margin: 0 0 8px;
+}
 
-/* ----------------------------------------------------------
-   14. INPUT FIELDS
-   ---------------------------------------------------------- */
-
-.field input,
-.search {
-  background: #12171e;
-  border: 1px solid var(--terminal-border);
-  border-radius: var(--terminal-radius);
-
+.result p {
+  margin: 0;
   color: var(--text);
 }
 
-.field input:focus,
-.search:focus {
-  border-color: var(--terminal-blue);
-  outline: 2px solid rgba(104, 132, 155, 0.25);
+.reminder {
+  margin-bottom: 14px;
+}
+
+.warn {
+  background: var(--warning-bg);
+  border-color: var(--warning);
+  border-left-color: var(--warning);
+}
+
+.level-warn {
+  margin: 10px 0;
+  padding: 10px 12px;
+  background: var(--later-bg);
+  border-left: 3px solid var(--later);
+  border-radius: var(--radius);
+  color: #f5d0b0;
+}
+
+/* 16 Accessibility ------------------------------------------------------- */
+button:focus-visible,
+summary:focus-visible,
+.confirm-row:focus-within,
+a:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.field input:focus-visible,
+.search:focus-visible {
+  border-color: var(--selected);
+  outline: 2px solid var(--text);
   outline-offset: 1px;
 }
 
-
-/* ----------------------------------------------------------
-   15. LANGUAGE SWITCH
-   ---------------------------------------------------------- */
-
-.lang-toggle {
-  background: var(--card);
-  border: 1px solid var(--terminal-border);
-  border-radius: var(--terminal-radius);
-}
-
-.lang-btn {
-  border-radius: 3px;
-  font-weight: 600;
-}
-
-.lang-btn.active {
-  background: var(--terminal-blue-bg);
-  color: var(--text);
-}
-
-
-/* ----------------------------------------------------------
-   16. ACCESSIBILITY
-   ---------------------------------------------------------- */
-
-button:focus-visible,
-.loot-card summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .tab-btn,
-  .pick-card,
-  .weapon-card,
-  .skill-card,
-  .chip-btn,
-  .stat-toggle {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
   }
 }
 
-
-/* ----------------------------------------------------------
-   17. MOBILE REFINEMENTS
-   ---------------------------------------------------------- */
-
+/* 17 Small screens ------------------------------------------------------- */
 @media (max-width: 430px) {
-
   body {
-    font-size: 14px;
+    padding: 14px 12px calc(35px + var(--bottom-clear));
   }
 
-  .guide-panel {
-    padding: 15px;
+  /* One header line on phones: a smaller title, no tagline, and room for
+     the character chip. */
+  h1 {
+    font-size: 1.2rem;
+  }
+
+  #appSub {
+    display: none;
+  }
+
+  header {
+    margin-bottom: 14px;
+  }
+
+  .char-chip {
+    max-width: 50%;
   }
 
   .tab-btn {
-    font-size: 0.75rem;
+    padding: 11px 3px;
+    font-size: 0.72rem;
+  }
+
+  .guide-panel,
+  .loot-card,
+  .town-step {
+    padding: 15px;
+  }
+
+  .actions.sticky {
+    margin: 18px -15px -15px;
+    padding: 12px 15px;
+  }
+
+  .verdict-bar {
+    margin: 22px -15px 0;
+    padding: 12px 15px;
   }
 
   .pick-card,
@@ -1526,282 +1441,4 @@ button:focus-visible,
   .skill-card {
     padding: 11px;
   }
-
-}
-
-/* ==========================================================
-   POE2 LOOT HELPER
-   INDUSTRIAL CONTROL SYSTEM - VISUAL REFINEMENT
-   ========================================================== */
-
-/* 01. CORE PALETTE */
-
-:root {
-  --bg: #090b0d;
-  --card: #111417;
-  --text: #e8e9e7;
-  --muted: #929a9f;
-  --accent: #eab308;
-
-  --terminal-surface: #1a1e22;
-  --terminal-raised: #22272c;
-  --terminal-border: #30363b;
-  --terminal-border-soft: #242a2f;
-
-  --terminal-blue: #68849b;
-  --terminal-blue-bg: #25333e;
-
-  --terminal-green: #86efac;
-  --terminal-red: #e45b43;
-
-  --terminal-radius: 4px;
-  --terminal-panel-radius: 6px;
-}
-
-
-/* 02. MAIN APPLICATION */
-
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family:
-    "Segoe UI",
-    system-ui,
-    sans-serif;
-  letter-spacing: 0.01em;
-}
-
-
-/* 03. TECHNICAL TYPOGRAPHY */
-
-h1,
-h2,
-h3 {
-  color: var(--text);
-  letter-spacing: -0.025em;
-}
-
-h1 {
-  font-size: 1.65rem;
-  font-weight: 600;
-}
-
-h2 {
-  font-weight: 600;
-}
-
-h3 {
-  font-weight: 600;
-}
-
-.list-title {
-  color: #a6adb2;
-  font-size: 0.72rem !important;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-
-/* 04. INDUSTRIAL PANELS */
-
-.guide-panel,
-.loot-card,
-.town-step {
-  background: #111417;
-  border: 1px solid #30363b;
-  border-radius: 6px;
-  box-shadow: none;
-}
-
-.town-panel .town-step {
-  background: #111417;
-  border-left: 2px solid #68849b;
-}
-
-
-/* 05. CHARACTER STATUS PANEL */
-
-.char-card {
-  background: #11171b;
-  border: 1px solid #3c4851;
-  border-radius: 6px;
-  box-shadow: none;
-}
-
-.char-card-name {
-  font-size: 1.3rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-}
-
-.char-card-act strong {
-  color: var(--accent);
-  font-size: 1.4rem;
-  font-weight: 600;
-}
-
-
-/* 06. INDUSTRIAL NAVIGATION */
-
-.tabs {
-  gap: 0;
-  border-bottom: 1px solid #30363b;
-}
-
-.tab-btn {
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-
-  color: #929a9f;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.tab-btn.active {
-  background: #171d21;
-  color: #f3f4f6;
-  border-bottom: 2px solid #eab308;
-}
-
-
-/* 07. CONTROL BUTTONS */
-
-.pick-card,
-.weapon-card,
-.skill-card,
-.chip-btn,
-.stat-toggle {
-  background: #1a1e22;
-  border: 1px solid #30363b;
-  border-radius: 4px;
-  color: var(--text);
-}
-
-.pick-card.selected,
-.weapon-card.selected,
-.skill-card.selected,
-.chip-btn.selected {
-  background: #25333e;
-  border-color: #68849b;
-}
-
-
-/* 08. RECOMMENDED EQUIPMENT */
-
-.chip-btn.base-ok {
-  background: #1a1e22;
-  border-color: #30363b;
-  color: var(--text);
-}
-
-.chip-btn.base-ok::after {
-  content: "★";
-  color: #eab308;
-  font-size: 0.8rem;
-  margin-left: 6px;
-}
-
-.chip-btn.base-ok.selected {
-  background: #25333e;
-  border-color: #68849b;
-}
-
-
-/* 09. ITEM MODIFIERS */
-
-.stat-toggle.selected {
-  background: #15251b;
-  border-color: #43865a;
-}
-
-.stat-toggle.selected .tick {
-  background: #43865a;
-  border-color: #43865a;
-}
-
-
-/* 10. PRIMARY ACTIONS */
-
-.primary,
-.copy-btn {
-  background: #d6a313;
-  color: #090b0d;
-  border-radius: 4px;
-  font-weight: 700;
-}
-
-.secondary {
-  background: #1a1e22;
-  border: 1px solid #30363b;
-  border-radius: 4px;
-  color: var(--text);
-}
-
-.secondary:hover {
-  background: #252b30;
-}
-
-
-/* 11. RESULTS AND VERDICTS */
-
-.verdict {
-  background: #111417;
-  border-radius: 6px;
-}
-
-.verdict-bar {
-  background: #111417;
-  box-shadow: 0 -5px 18px rgba(0, 0, 0, 0.35);
-}
-
-.verdict-bar.verdict-compare {
-  background: #142019;
-  border-top-color: #43865a;
-}
-
-.verdict-bar.verdict-lookup {
-  background: #211812;
-  border-top-color: #e0884a;
-}
-
-
-/* 12. INPUTS */
-
-.field input,
-.search {
-  background: #0d1013;
-  border: 1px solid #30363b;
-  border-radius: 4px;
-  color: var(--text);
-}
-
-
-/* 13. SMALL LABELS */
-
-.chip,
-.fit-badge {
-  border-radius: 3px;
-  font-weight: 600;
-}
-
-
-/* 14. TOUCH ACCESSIBILITY */
-
-.pick-card,
-.weapon-card,
-.skill-card,
-.chip-btn,
-.stat-toggle,
-.tab-btn {
-  min-height: 44px;
-}
-
-button:focus-visible {
-  outline: 2px solid #eab308;
-  outline-offset: 3px;
 }

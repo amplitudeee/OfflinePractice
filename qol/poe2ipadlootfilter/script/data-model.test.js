@@ -12,16 +12,16 @@ const tier = (profile, mod) => engine.getModifierRelevance(profile, mod).tier;
 const verdict = (profile, item) => engine.evaluateItem(profile, item).verdict;
 
 // --- data integrity (protects contributors adding skills/mods) --------------
-test("every skill, modifier and class has en + es text and valid references", () => {
+test("every skill, modifier and class has text and valid references", () => {
   for (const s of Object.values(engine.skillData)) {
-    assert.ok(s.name.en && s.name.es, `skill ${s.id} name`);
+    assert.ok(typeof s.name === "string" && s.name, `skill ${s.id} name`);
     for (const w of [...s.weapons.required, ...s.weapons.best, ...s.weapons.viable]) {
       assert.ok(engine.equipmentRules.weaponTypes[w], `skill ${s.id} weapon ${w}`);
     }
   }
   for (const m of Object.values(engine.modifierData)) {
-    assert.ok(m.name.en && m.name.es, `mod ${m.id} name`);
-    assert.ok(m.explain.en && m.explain.es, `mod ${m.id} explain`);
+    assert.ok(typeof m.name === "string" && m.name, `mod ${m.id} name`);
+    assert.ok(typeof m.explain === "string" && m.explain, `mod ${m.id} explain`);
     assert.ok(["offence", "defence", "attribute", "utility"].includes(m.kind), `mod ${m.id} kind`);
     if (m.kind === "offence") assert.ok(engine.TIERS.includes(m.tier), `mod ${m.id} tier`);
   }
@@ -528,20 +528,26 @@ test("evaluateRune: sockets follow the weapon", () => {
   assert.ok(iron.places.some((p) => p.socket === "martial"));
 });
 
+test("evaluateRune: a rune that doesn't help is stashed, never sold", () => {
+  const verdicts = new Set();
+  for (const p of [sparkSorc, laRanger]) for (const r of engine.itemData.runes) verdicts.add(engine.evaluateRune(p, r.id).verdict);
+  assert.deepEqual([...verdicts].sort(), ["stash", "use"]);
+});
+
 test("item guide: bilingual advice, pictures for every item and rune", () => {
   const fs = require("node:fs");
   const path = require("node:path");
   const root = path.join(__dirname, "..");
   const ids = new Set();
   for (const c of engine.itemGuide.categories) {
-    assert.ok(c.name.en && c.name.es, `${c.id} name`);
+    assert.ok(typeof c.name === "string" && c.name, `${c.id} name`);
     assert.ok(engine.itemIconUrl(c.icon), `${c.id} icon`);
     for (const item of c.items) {
       assert.ok(!ids.has(item.id), `duplicate ${item.id}`);
       ids.add(item.id);
       assert.ok(engine.itemGuide.verdicts[item.verdict], `${item.id} verdict`);
-      assert.ok(item.advice.en && item.advice.es, `${item.id} advice`);
-      if (item.onlyFor) assert.ok(item.otherwise?.en && item.otherwise?.es, `${item.id} otherwise`);
+      assert.ok(typeof item.advice === "string" && item.advice, `${item.id} advice`);
+      if (item.onlyFor) assert.ok(typeof item.otherwise === "string" && item.otherwise, `${item.id} otherwise`);
       assert.ok(fs.existsSync(path.join(root, engine.itemIconUrl(item.id))), `missing picture ${item.id}`);
     }
   }
@@ -553,7 +559,7 @@ test("itemAdvice tailors weapon currency", () => {
   assert.equal(engine.itemAdvice(sparkSorc, "blacksmithsWhetstone").verdict, "keep");
   assert.equal(engine.itemAdvice(sparkSorc, "arcanistsEtcher").verdict, "use");
   assert.equal(engine.itemAdvice(sparkSorc, "nope"), null);
-  assert.match(engine.itemAdvice(sparkSorc, "scrollOfWisdom", "es").advice, /Identifica/);
+  assert.match(engine.itemAdvice(sparkSorc, "scrollOfWisdom").advice, /Identifies an item/);
 });
 
 test("loot filter: weapon and off-hand classes follow the character", () => {
@@ -596,4 +602,146 @@ test("loot filter: armour rules match the character's defences exactly", () => {
   const text = engine.buildLootFilter({ weapon: "wand", defences: ["energyShield"] });
   assert.match(text, /BaseArmour 0\n {4}BaseEvasion 0\n {4}BaseEnergyShield > 0/);
   assert.doesNotMatch(text, /BaseArmour > 0/);
+});
+
+test("recommended equipment follows the game's hand rules", () => {
+  const mk = (classId, skill, weapon, defences) => ({ ...engine.createProfile({ classId, primarySkill: skill, weapon }), ...(defences ? { defences } : {}) });
+  const l = (...a) => engine.recommendedLoadout(mk(...a));
+  assert.equal(l("sorceress", "spark", "wand").offhand, "sceptre");
+  assert.equal(l("sorceress", "spark", "wand").alternative, "focus");
+  assert.equal(l("ranger", "lightningArrow", "bow").offhand, "quiver");
+  const mace = l("warrior", "rollingSlam", "mace", ["armour"]);
+  assert.deepEqual([mace.offhand, mace.shield, mace.twoHandedToo], ["shield", "towerShield", true]);
+  assert.equal(l("warrior", "rollingSlam", "mace", ["armour", "evasion"]).shield, "targe");
+  assert.equal(l("warrior", "rollingSlam", "mace", ["evasion"]).shield, "buckler");
+  assert.equal(l("warrior", "rollingSlam", "mace", ["armour", "energyShield"]).shield, "crestShield");
+  assert.equal(engine.recommendedLoadout({ ...mk("sorceress", "spark", "wand"), weapon: null }), null);
+  // Every two-handed weapon except the bow has no off-hand; every one-handed one has one.
+  const p = mk("warrior", "rollingSlam", "mace");
+  for (const [weapon, hands] of Object.entries(engine.weaponHands)) {
+    const r = engine.recommendedLoadout({ ...p, weapon });
+    if (weapon === "bow") assert.equal(r.offhand, "quiver");
+    else if (hands === "two") assert.equal(r.offhand, null, weapon);
+    else assert.ok(r.offhand, weapon);
+    if (r.offhand) assert.ok(engine.equipmentRules.weaponTypes[r.offhand] === "offhand" || r.offhand === "sceptre", weapon);
+  }
+});
+
+test("level warnings use each act's zone levels and never fire inside the safe band", () => {
+  for (const a of engine.acts) assert.ok(a.zoneMin >= 1 && a.zoneMax >= a.zoneMin, `act ${a.act} has a zone range`);
+  assert.equal(engine.levelCheck(null, 1), null);
+  assert.equal(engine.levelCheck(10, 1), null);
+  assert.equal(engine.levelCheck(30, 1).kind, "high");
+  assert.equal(engine.levelCheck(5, 3).kind, "low");
+  for (const a of engine.acts) {
+    for (const level of [a.zoneMin, a.zoneMax, Math.round((a.zoneMin + a.zoneMax) / 2)]) assert.equal(engine.levelCheck(level, a.act), null, `act ${a.act} level ${level}`);
+  }
+});
+
+test("loot filter: one key and file name per weapon + defence set", () => {
+  assert.equal(engine.filterFileName({ weapon: "wand", defences: ["energyShield"] }), "poe2-helper-wand-es.filter");
+  assert.equal(engine.filterFileName({ weapon: "sword", defences: ["evasion", "armour"] }), "poe2-helper-sword-ar-ev.filter");
+  assert.equal(engine.filterKey({ weapon: "sword", defences: ["evasion", "armour"] }), engine.filterKey({ weapon: "sword", defences: ["armour", "evasion"] }));
+  assert.notEqual(engine.filterKey({ weapon: "sword", defences: ["armour"] }), engine.filterKey({ weapon: "mace", defences: ["armour"] }));
+});
+
+// --- Off-hand choice (profile.offhand) ---------------------------------------
+test("off-hand choices: one-handed weapons pick, bows and two-handers don't", () => {
+  assert.deepEqual(engine.offhandChoices(sparkSorc), ["towerShield", "buckler", "targe", "crestShield", "focus", "sceptre"]);
+  assert.deepEqual(engine.offhandChoices(laRanger), []);
+  const warrior = engine.createProfile({ classId: "warrior", primarySkill: "rollingSlam", weapon: "mace" });
+  assert.ok(engine.offhandChoices(warrior).includes("twoHanded"));
+  const staff = { ...sparkSorc, weapon: "staff" };
+  assert.deepEqual(engine.offhandChoices(staff), []);
+});
+
+test("no pick: the suggestion, unchanged (old saves)", () => {
+  const l = engine.recommendedLoadout(sparkSorc);
+  assert.equal(l.offhand, "sceptre");
+  assert.equal(l.chosen, false);
+  assert.equal(l.suggested, "sceptre");
+  assert.equal(engine.filterKey(engine.filterOptions(sparkSorc)), "wand|energyShield");
+});
+
+test("wand + Buckler: shield in the off-hand, no Spirit sceptre, own filter file", () => {
+  const p = { ...sparkSorc, offhand: "buckler" };
+  const l = engine.recommendedLoadout(p);
+  assert.equal(l.offhand, "shield");
+  assert.equal(l.shield, "buckler");
+  assert.equal(l.chosen, true);
+  assert.equal(l.suggested, "sceptre");
+  assert.equal(engine.sceptreUse(p), null);
+  const o = engine.filterOptions(p);
+  assert.deepEqual(engine.filterWeaponClasses(o), { main: ["Wands"], offhand: ["Bucklers"] });
+  assert.equal(engine.filterFileName(o), "poe2-helper-wand-buckler-es.filter");
+  assert.notEqual(engine.filterKey(o), engine.filterKey(engine.filterOptions(sparkSorc)));
+});
+
+test("wand + focus: Foci only", () => {
+  const o = engine.filterOptions({ ...sparkSorc, offhand: "focus" });
+  assert.deepEqual(engine.filterWeaponClasses(o), { main: ["Wands"], offhand: ["Foci"] });
+});
+
+test("two-handed sword: no off-hand, only Two Hand Swords, no Spirit sceptre", () => {
+  const duelist = { ...engine.createProfile({ classId: "duelist", primarySkill: "rollingSlam", weapon: "sword" }), offhand: "twoHanded" };
+  const l = engine.recommendedLoadout(duelist);
+  assert.equal(l.twoHandedGrip, true);
+  assert.equal(l.offhand, null);
+  assert.equal(engine.sceptreUse(duelist), null);
+  const o = engine.filterOptions(duelist);
+  assert.deepEqual(engine.filterWeaponClasses(o), { main: ["Two Hand Swords"], offhand: [] });
+  assert.match(engine.filterFileName(o), /^poe2-helper-sword-2h-/);
+});
+
+test("picking the suggestion changes nothing; an invalid pick falls back", () => {
+  const same = { ...sparkSorc, offhand: "sceptre" };
+  assert.equal(engine.filterKey(engine.filterOptions(same)), engine.filterKey(engine.filterOptions(sparkSorc)));
+  const bad = { ...laRanger, offhand: "buckler" };
+  assert.equal(engine.recommendedLoadout(bad).offhand, "quiver");
+  assert.equal(engine.recommendedLoadout({ ...sparkSorc, offhand: "twoHanded" }).chosen, false);
+});
+
+// --- share code (open a character on the PC) --------------------------------
+test("a share code round-trips every class, skill, weapon, defence set, off-hand and act", () => {
+  const classes = Object.keys(engine.classDefaults);
+  const skills = Object.keys(engine.skillData);
+  const weapons = Object.keys(engine.equipmentRules.weaponTypes).filter((w) => engine.equipmentRules.weaponTypes[w] === "weapon");
+  const offhands = [null, ...Object.keys(engine.shieldNames), "focus", "sceptre", "twoHanded"];
+  const seen = new Set();
+  let i = 0;
+  for (const skill of skills) {
+    i++;
+    const p = {
+      ...engine.createProfile({ classId: classes[i % classes.length], primarySkill: skill, weapon: weapons[i % weapons.length], act: (i % engine.acts.length) + 1 }),
+      defences: engine.defenceOptions[i % engine.defenceOptions.length],
+      offhand: offhands[i % offhands.length],
+    };
+    const code = engine.shareCode(p);
+    assert.match(code, /^[0-9A-HJKMNP-TV-Z]{7}$/);
+    seen.add(code);
+    const back = engine.profileFromShareCode(code);
+    for (const k of ["classId", "weapon", "act", "offhand"]) assert.equal(back[k], p[k], `${skill} ${k}`);
+    assert.deepEqual(back.skills, [{ id: skill, role: "primary" }]);
+    assert.deepEqual([...back.defences].sort(), [...p.defences].sort());
+    // The vendor search and filter on the PC match the phone's.
+    assert.equal(engine.vendorRegex(back).regex, engine.vendorRegex(p).regex);
+    assert.equal(engine.filterKey(engine.filterOptions(back)), engine.filterKey(engine.filterOptions(p)));
+  }
+  assert.equal(seen.size, skills.length);
+});
+
+test("a share code forgives case, dashes and look-alike letters, and catches typos", () => {
+  const code = engine.shareCode(sparkSorc);
+  const pretty = `${code.slice(0, 4)}-${code.slice(4)}`.toLowerCase();
+  assert.equal(engine.profileFromShareCode(` ${pretty} `).weapon, "wand");
+  assert.equal(engine.profileFromShareCode(code.replace(/1/g, "l").replace(/0/g, "O"))?.classId, "sorceress");
+  let caught = 0;
+  const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  for (let pos = 0; pos < 7; pos++)
+    for (const ch of alphabet) {
+      if (ch === code[pos]) continue;
+      if (!engine.profileFromShareCode(code.slice(0, pos) + ch + code.slice(pos + 1))) caught++;
+    }
+  assert.ok(caught / (7 * 31) > 0.98, `caught ${caught} of ${7 * 31} one-letter typos`);
+  for (const bad of ["", "ABC", "ABCDEFGH", "!!!!!!!"]) assert.equal(engine.profileFromShareCode(bad), null);
 });

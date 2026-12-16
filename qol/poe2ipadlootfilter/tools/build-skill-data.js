@@ -49,6 +49,15 @@ async function main() {
     .filter((a) => a.is_town && !a.is_hideout && a.act >= 1 && a.act < 10 && a.name !== "Login Scene")
     .sort((a, b) => a.act - b.act)
     .map((a) => ({ act: a.act, town: a.name, areaLevel: a.area_level }));
+  // The level range of each act's story zones (G<act>_<n> ids; world maps and
+  // "[DNT]" placeholders left out), for the level-vs-act warning.
+  for (const act of acts) {
+    const levels = Object.values(areas)
+      .filter((a) => a.act === act.act && !a.is_town && !a.is_hideout && a.area_level > 0)
+      .filter((a) => /^G\d+_\d/.test(a.id || "") && !/DNT/.test(a.name))
+      .map((a) => a.area_level);
+    if (levels.length) Object.assign(act, { zoneMin: Math.min(...levels), zoneMax: Math.max(...levels) });
+  }
 
   // One picture per weapon type for the weapon cards: the earliest normal base.
   const WEAPON_CLASSES = {

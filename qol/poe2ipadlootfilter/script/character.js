@@ -2,7 +2,7 @@
 /*
  * Character tab: the setup wizard (class → skill → weapon → act → summary)
  * and the saved-characters screen. Loaded after data-model.js / profiles.js and
- * BEFORE script.js; it uses script.js globals (lang, tab, $, render) only
+ * BEFORE script.js; it uses script.js globals (tab, $, render) only
  * inside functions, never at load time.
  */
 const CharEngine = window.PoeRecommendationEngine;
@@ -21,158 +21,165 @@ let skillQuery = "";
 let showAllSkills = false;
 let actReminder = false;
 let saveFailed = false;
+let lastTab = "town"; // where the character screen's Back returns to
 
-const WIZARD_STEPS = ["class", "skill", "weapon", "act", "summary"];
+const WIZARD_STEPS = ["class", "skill", "weapon", "act", "summary", "filter"];
+
+// Loot filters the player said they installed, one per filter key
+// (CharEngine.filterKey: weapon + defences). Kept apart from the characters,
+// under its own key; the site can't check the game, so this is only what the
+// player confirmed.
+const FILTER_SETUP_KEY = "poe2-helper.filter";
+function confirmedFilters() {
+  try {
+    const data = JSON.parse(charStorage?.getItem(FILTER_SETUP_KEY) || "{}");
+    return Array.isArray(data.confirmed) ? data.confirmed : [];
+  } catch {
+    return [];
+  }
+}
+const filterConfirmed = (options) => confirmedFilters().includes(CharEngine.filterKey(options));
+function confirmFilter(options) {
+  const list = confirmedFilters();
+  const key = CharEngine.filterKey(options);
+  if (list.includes(key)) return;
+  try {
+    charStorage?.setItem(FILTER_SETUP_KEY, JSON.stringify({ confirmed: [...list, key] }));
+  } catch {}
+}
 const SUGGESTED_LIMIT = 12;
 const SEARCH_LIMIT = 60;
 
 const charI18n = {
-  en: {
-    tabTitle: "Your character",
-    intro: "Tell us your class and main skill once. The loot advice then knows what's good for you.",
-    create: "Create your character",
-    step: (n, total) => `Step ${n} of ${total}`,
-    back: "Back",
-    next: "Next",
-    cancel: "Cancel",
-    save: "Save and start",
-    name: "Character name (optional)",
-    classTitle: "Which class are you playing?",
-    usually: "Usually wears",
-    skillTitle: "What is your main damage skill?",
-    skillHelp: "The skill you use most to kill enemies. You can add more skills later.",
-    search: "Search all skills…",
-    suggested: "Suggested for your class",
-    results: "Search results",
-    showAll: (n) => `Show all ${n}`,
-    noResults: "No skill found with that name.",
-    gemLevel: (n) => `Uncut gem level ${n}`,
-    weaponTitle: "Which weapon are you using?",
-    weaponHelp: (skill) => `Weapons marked ⭐ work best with ${skill}.`,
-    needs: (skill, w) => `${skill} needs a ${w}.`,
-    best: "⭐ Best",
-    viable: "✓ Works",
-    other: "Not ideal",
-    otherWeapons: "Other weapons",
-    explainBest: (skill) => `Rolls the stats ${skill} wants most.`,
-    explainViable: (skill) => `Works with ${skill}, but rolls fewer useful stats.`,
-    explainOther: (skill) => `${skill} can't make good use of this. You can still pick it.`,
-    actTitle: "Where are you in the campaign?",
-    actHelp: "Pick the act, or the town you return to.",
-    act: (n) => `Act ${n}`,
-    level: "Character level (optional)",
-    summaryTitle: "Your build",
-    defence: "Your defence",
-    defenceHelp: (cls, d) => `${cls} usually wears ${d}. Change it any time.`,
-    exceptional: "⭐ Worth checking on its own",
-    exceptionalHelp: "One of these makes an item worth comparing, even with nothing else good on it.",
-    offence: "Damage stats to look for",
-    defenceStats: "Survival stats to look for",
-    ignore: "Usually ignore",
-    reminder: "New act! Changed your main skill? Update it to keep the loot advice right.",
-    updateBuild: "Update skill",
-    noChanges: "No changes",
-    edit: "Edit character",
-    newChar: "New character",
-    openGuide: "Check an item",
-    welcomeTitle: "Start here: set up your character",
-    welcomeSteps: ["Pick your class", "Pick your main skill", "Pick your weapon", "Pick your act"],
-    welcomeTime: "Takes about a minute. Everything else in the app depends on it.",
-    nextAct: "Next act ▸",
-    lastAct: "Final act",
-    manage: "Edit / switch",
-    done: "Done",
-    others: "Other characters",
-    switchTo: "Switch",
-    remove: "Delete",
-    confirmDelete: (n) => `Delete ${n}? This can't be undone.`,
-    saveFailed: "Couldn't save on this device (private browsing?). Your character will be lost when you close the page.",
-    tags: {
-      spell: "Spell", attack: "Attack", minion: "Minion", trap: "Trap", totem: "Totem", melee: "Melee",
-      projectile: "Projectile", fire: "Fire", cold: "Cold", lightning: "Lightning", chaos: "Chaos", physical: "Physical",
-    },
+  tabTitle: "Your character",
+  intro: "Tell us your class and main skill once. The loot advice then knows what's good for you.",
+  create: "Create your character",
+  step: (n, total) => `Step ${n} of ${total}`,
+  back: "Back",
+  next: "Next",
+  cancel: "Cancel",
+  save: "Save and start",
+  name: "Character name (optional)",
+  classTitle: "Which class are you playing?",
+  usually: "Usually wears",
+  skillTitle: "What is your main damage skill?",
+  skillHelp: "The skill you use most to kill enemies. You can add more skills later.",
+  search: "Search all skills…",
+  suggested: "Suggested for your class",
+  results: "Search results",
+  showAll: (n) => `Show all ${n}`,
+  noResults: "No skill found with that name.",
+  gemLevel: (n) => `Uncut gem level ${n}`,
+  weaponTitle: "Which weapons are you using?",
+  weaponHelp: (skill) => `Weapons marked ⭐ work best with ${skill}.`,
+  needs: (skill, w) => `${skill} needs a ${w}.`,
+  best: "⭐ Best",
+  viable: "✓ Works",
+  other: "Not ideal",
+  otherWeapons: "Other weapons",
+  explainBest: (skill) => `Rolls the stats ${skill} wants most.`,
+  explainViable: (skill) => `Works with ${skill}, but rolls fewer useful stats.`,
+  explainOther: (skill) => `${skill} can't make good use of this. You can still pick it.`,
+  actTitle: "Where are you in the campaign?",
+  actHelp: "Pick the act, or the town you return to.",
+  act: (n) => `Act ${n}`,
+  level: "Character level (optional)",
+  levelWarn: {
+    low: (lvl, act, min, max) => `Level ${lvl} is low for act ${act}: its zones are level ${min}–${max}. Monsters will hit hard and you'll get less experience. Going back a zone or two for a few levels helps. You can still continue.`,
+    high: (lvl, act, min, max) => `Level ${lvl} is high for act ${act}: its zones are level ${min}–${max}. You'll get less experience here. Check the act is right. You can still continue.`,
   },
-  es: {
-    tabTitle: "Tu personaje",
-    intro: "Dinos tu clase y tu habilidad principal una vez. Así los consejos de botín sabrán qué te sirve.",
-    create: "Crear tu personaje",
-    step: (n, total) => `Paso ${n} de ${total}`,
-    back: "Atrás",
-    next: "Siguiente",
-    cancel: "Cancelar",
-    save: "Guardar y empezar",
-    name: "Nombre del personaje (opcional)",
-    classTitle: "¿Qué clase juegas?",
-    usually: "Suele usar",
-    skillTitle: "¿Cuál es tu habilidad principal de daño?",
-    skillHelp: "La habilidad que más usas para matar enemigos. Puedes añadir más después.",
-    search: "Buscar todas las habilidades…",
-    suggested: "Sugeridas para tu clase",
-    results: "Resultados",
-    showAll: (n) => `Ver las ${n}`,
-    noResults: "No hay habilidades con ese nombre.",
-    gemLevel: (n) => `Gema sin tallar nivel ${n}`,
-    weaponTitle: "¿Qué arma usas?",
-    weaponHelp: (skill) => `Las armas con ⭐ son las mejores para ${skill}.`,
-    needs: (skill, w) => `${skill} necesita: ${w}.`,
-    best: "⭐ Mejor",
-    viable: "✓ Sirve",
-    other: "No ideal",
-    otherWeapons: "Otras armas",
-    explainBest: (skill) => `Tiene las estadísticas que ${skill} más necesita.`,
-    explainViable: (skill) => `Funciona con ${skill}, pero tiene menos estadísticas útiles.`,
-    explainOther: (skill) => `${skill} no aprovecha bien esta arma. Igual puedes elegirla.`,
-    actTitle: "¿En qué parte de la campaña estás?",
-    actHelp: "Elige el acto o el pueblo al que vuelves.",
-    act: (n) => `Acto ${n}`,
-    level: "Nivel del personaje (opcional)",
-    summaryTitle: "Tu build",
-    defence: "Tu defensa",
-    defenceHelp: (cls, d) => `${cls} suele usar ${d}. Puedes cambiarlo cuando quieras.`,
-    exceptional: "⭐ Vale la pena por sí solo",
-    exceptionalHelp: "Con uno de estos, el objeto merece compararse aunque no tenga nada más bueno.",
-    offence: "Estadísticas de daño a buscar",
-    defenceStats: "Estadísticas de supervivencia a buscar",
-    ignore: "Normalmente ignorar",
-    reminder: "¡Nuevo acto! ¿Cambiaste tu habilidad principal? Actualízala para que los consejos sigan siendo correctos.",
-    updateBuild: "Actualizar habilidad",
-    noChanges: "Sin cambios",
-    edit: "Editar personaje",
-    newChar: "Nuevo personaje",
-    openGuide: "Revisar un objeto",
-    welcomeTitle: "Empieza aquí: crea tu personaje",
-    welcomeSteps: ["Elige tu clase", "Elige tu habilidad principal", "Elige tu arma", "Elige tu acto"],
-    welcomeTime: "Lleva un minuto. Todo lo demás de la app depende de esto.",
-    nextAct: "Siguiente acto ▸",
-    lastAct: "Último acto",
-    manage: "Editar / cambiar",
-    done: "Listo",
-    others: "Otros personajes",
-    switchTo: "Cambiar",
-    remove: "Borrar",
-    confirmDelete: (n) => `¿Borrar a ${n}? No se puede deshacer.`,
-    saveFailed: "No se pudo guardar en este dispositivo (¿navegación privada?). Perderás tu personaje al cerrar la página.",
-    tags: {
-      spell: "Hechizo", attack: "Ataque", minion: "Esbirro", trap: "Trampa", totem: "Tótem", melee: "Cuerpo a cuerpo",
-      projectile: "Proyectil", fire: "Fuego", cold: "Frío", lightning: "Rayo", chaos: "Caos", physical: "Físico",
-    },
+  filterTitle: "Set up your loot filter",
+  filterHelp: (name) => `The loot filter colours the loot on the ground, so you can see at a glance what's worth picking up. This site then tells you what to do with it in town. This filter is made for ${name}'s weapon and armour.`,
+  filterFile: (file) => `File: ${file}`,
+  filterHow: "How to install it",
+  filterHowPc: "How to install it on the PC",
+  filterGetTitle: "Get it on the PC you play on",
+  filterCodeHelp: "Loot filters only work in the PC game, so set it up there: open this site on your PC and type this code, or send yourself the link. It opens this filter and your vendor search.",
+  filterOnPc: "On your PC right now? Download it here",
+  filterOnPhone: "On your phone or tablet? Get a code for your PC",
+  filterConfirm: "I confirm that I've installed the loot filter.",
+  filterConfirmHelp: "The site can't see your game: tick this once the filter is picked in the game's options.",
+  finish: "Finish character setup",
+  loadoutTitle: "Recommended equipment",
+  mainHand: "Main hand",
+  offHand: "Off-hand",
+  noOffhand: "None: it needs both hands",
+  loadoutWhy: {
+    bow: () => "Bows take a quiver in the other hand: it adds damage or other bonuses to your arrows.",
+    twoHanded: (main) => `A ${main} needs both hands, so there's no off-hand. All your damage comes from the weapon.`,
+    wand: () => "The wand casts your spells. A sceptre in the other hand gives Spirit, which powers buffs and minions.",
+    sceptre: (main, off) => `The sceptre gives Spirit for your minions and buffs. Hold a ${off} in the other hand for defence.`,
+    shieldSkill: (main, off, skill) => `${skill} needs a shield in your other hand. A ${off} matches your defence.`,
+    martial: (main, off) => `A one-handed ${main} leaves a hand free for a shield: more defence, and you can block. A ${off} matches your defence.`,
+    chosenShield: (main, off) => `Your pick: a ${off} for more defence, and you can block.`,
+    chosenFocus: () => "Your pick: a focus, for more energy shield and spell stats.",
+    chosenSceptre: () => "Your pick: a sceptre, for Spirit to power buffs and minions.",
+    chosenTwoHanded: (main) => `Your pick: a two-handed ${main}. Bigger hits, no off-hand.`,
+  },
+  loadoutAlt: (alt) => `Or a ${alt}: more energy shield and spell stats instead of Spirit.`,
+  offhandHelp: "⭐ Suggested is our pick for your build. Choose another if you prefer: the advice and your loot filter follow it.",
+  suggested: "⭐ Suggested",
+  offhandExplain: {
+    towerShield: "Armour shield. Block hits and take less physical damage.",
+    buckler: "Evasion shield. Block hits and dodge more attacks.",
+    targe: "Armour and evasion shield, for both defences.",
+    crestShield: "Armour and energy shield, for both defences.",
+    focus: "More energy shield and spell stats.",
+    sceptre: "Gives Spirit, which powers buffs and minions.",
+    twoHanded: "Both hands on the weapon: bigger hits, no off-hand.",
+  },
+  noOffhandShort: "None",
+  offhandNames: { focus: "Focus", sceptre: "Sceptre (Spirit)", twoHanded: "Two-handed, no off-hand" },
+  twoHandedName: (main) => `Two-handed ${main.toLowerCase()}`,
+  defenceTitle: "Which defence does your gear use?",
+  defence: "Your defence",
+  defenceHelp: (cls, d) => `${cls} usually wears ${d}. Change it any time.`,
+  exceptional: "⭐ Worth checking on its own",
+  exceptionalHelp: "One of these makes an item worth comparing, even with nothing else good on it.",
+  offence: "Damage stats to look for",
+  defenceStats: "Survival stats to look for",
+  ignore: "Usually ignore",
+  reminder: "New act! Changed your main skill? Update it to keep the loot advice right.",
+  updateBuild: "Update skill",
+  noChanges: "No changes",
+  edit: "Edit character",
+  newChar: "New character",
+  openGuide: "Check an item",
+  welcomeTitle: "Start here: set up your character",
+  welcomeSteps: ["Pick your class", "Pick your main skill", "Pick your weapon and off-hand", "Pick your act", "Pick your defence", "Set up your loot filter"],
+  filterAlready: "You've already installed this filter for another character. Make sure it's the one picked in the game's options, then finish.",
+  welcomeTime: "Takes a few minutes, most of it installing the loot filter. Everything else in the app depends on it.",
+  chip: {
+    open: (name) => `${name}: open your character`,
+    back: "← Back",
+    noLevel: "Level not set: add it with Edit character.",
+  },
+  others: "Other characters",
+  switchTo: "Switch",
+  remove: "Delete",
+  confirmDelete: (n) => `Delete ${n}? This can't be undone.`,
+  saveFailed: "Couldn't save on this device (private browsing?). Your character will be lost when you close the page.",
+  tags: {
+    spell: "Spell", attack: "Attack", minion: "Minion", trap: "Trap", totem: "Totem", melee: "Melee",
+    projectile: "Projectile", fire: "Fire", cold: "Cold", lightning: "Lightning", chaos: "Chaos", physical: "Physical",
   },
 };
 
 // --- helpers -----------------------------------------------------------------
 const escapeHtml = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const tr = (text) => (text ? text[lang] || text.en : "");
-const ct = () => charI18n[lang];
-const skillName = (id) => tr(CharEngine.skillData[id]?.name) || id;
-const className = (id) => tr(CharEngine.classDefaults[id]?.name) || id;
-const weaponName = (id) => tr(CharEngine.weaponNames[id]) || id;
-const defenceLabel = (list) => list.map((d) => tr(CharEngine.defenceNames[d])).join(" / ");
+const ct = () => charI18n;
+const skillName = (id) => CharEngine.skillData[id]?.name || id;
+const className = (id) => CharEngine.classDefaults[id]?.name || id;
+const weaponName = (id) => CharEngine.weaponNames[id] || id;
+const defenceLabel = (list) => list.map((d) => CharEngine.defenceNames[d]).join(" / ");
 // url from CharEngine.skillIconUrl / weaponIconUrl (pictures live in img/).
 const icon = (url, cls = "") => {
   return url ? `<img class="${cls}" src="${url}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : "";
 };
 const activeProfile = () => CharStore.getActive(charState);
+// Gold star for a recommended choice; the label is for screen readers.
+const recStar = () => `<span class="rec-star" role="img" aria-label="recommended">★</span>`;
 const hasCharacters = () => charState.profiles.length > 0;
 
 function persist(next) {
@@ -199,19 +206,35 @@ function startWizard(existing = null, step = "class") {
           classId: existing.classId,
           skillId: existing.skills.find((s) => s.role === "primary")?.id || null,
           weapon: existing.weapon,
+          offhand: existing.offhand || null,
           act: existing.act,
           level: existing.level,
           defences: [...existing.defences],
         }
-      : { name: "", classId: null, skillId: null, weapon: null, act: 1, level: null, defences: null },
+      : { name: "", classId: null, skillId: null, weapon: null, offhand: null, act: 1, level: null, defences: null },
   };
   skillQuery = "";
   showAllSkills = false;
 }
 
+// The steps this wizard shows: a new character always gets all six, so the
+// "Step n of 6" count never changes on the way; if its filter (weapon +
+// defences + off-hand) was installed before, the filter step comes already
+// ticked. Editing a saved character never asks about the filter.
+function wizardSteps() {
+  return wizard.editingId ? WIZARD_STEPS.filter((s) => s !== "filter") : WIZARD_STEPS;
+}
+const currentStep = () => wizardSteps()[wizard.step];
+
+// This draft's filter file was confirmed before (by another character).
+const draftFilterInstalled = () => filterConfirmed(CharEngine.filterOptions(draftProfile()));
+
 function stepReady() {
   const d = wizard.draft;
-  return [Boolean(d.classId), Boolean(d.skillId), Boolean(d.weapon), Boolean(d.act), true][wizard.step];
+  return {
+    class: Boolean(d.classId), skill: Boolean(d.skillId), weapon: Boolean(d.weapon), act: Boolean(d.act), summary: true,
+    filter: draftFilterInstalled() || wizard.filterConfirmedKey === CharEngine.filterKey(CharEngine.filterOptions(draftProfile())),
+  }[currentStep()];
 }
 
 function draftDefences() {
@@ -231,10 +254,35 @@ function draftProfile() {
     classId: d.classId,
     skills: [{ id: d.skillId, role: "primary" }, ...extras],
     weapon: d.weapon,
+    offhand: d.offhand || null,
     defences: draftDefences(),
     act: d.act,
     level: d.level,
   };
+}
+
+// "Main hand / Off-hand" box with the reason, for the weapon step and summary.
+function loadoutBox(profile) {
+  const t = ct();
+  const l = CharEngine.recommendedLoadout(profile);
+  if (!l) return "";
+  const main = l.twoHandedGrip ? t.twoHandedName(weaponName(l.main)) : weaponName(l.main);
+  const offName = l.shield ? CharEngine.shieldNames[l.shield] : l.offhand ? weaponName(l.offhand) : "";
+  const offIcon = l.offhand ? icon(CharEngine.weaponIconUrl(l.offhand), "loadout-icon") : "";
+  const skill = skillName(profile.skills.find((s) => s.role === "primary")?.id);
+  const notes = [t.loadoutWhy[l.reason](weaponName(l.main).toLowerCase(), offName, skill)];
+  if (l.alternative) notes.push(t.loadoutAlt(weaponName(l.alternative).toLowerCase()));
+  return `<section class="loadout" aria-label="${t.loadoutTitle}"><h3>${t.loadoutTitle}</h3>
+    <div class="loadout-slots">
+      <div class="loadout-slot">${icon(CharEngine.weaponIconUrl(l.main), "loadout-icon")}<span><small>${t.mainHand}</small> <strong>${main}</strong></span></div>
+      <div class="loadout-slot">${offIcon}<span><small>${t.offHand}</small> <strong>${l.offhand ? offName : t.noOffhand}</strong></span></div>
+    </div>${notes.map((n) => `<p class="note">${escapeHtml(n)}</p>`).join("")}</section>`;
+}
+
+// Warning when the level looks unusual for the act (never blocks).
+function levelWarning(level, act) {
+  const w = CharEngine.levelCheck(level, act);
+  return w ? `<p class="level-warn" role="status">⚠ ${ct().levelWarn[w.kind](level, act, w.min, w.max)}</p>` : "";
 }
 
 function renderClassStep() {
@@ -243,8 +291,8 @@ function renderClassStep() {
   const cards = Object.entries(CharEngine.classDefaults)
     .map(
       ([id, cls]) => `<button type="button" class="pick-card ${d.classId === id ? "selected" : ""}" data-action="pick-class" data-id="${id}">
-        <strong>${tr(cls.name)}</strong>
-        <span class="chips">${cls.attributes.map((a) => `<span class="chip attr-${a}">${tr(CharEngine.attributeNames[a])}</span>`).join("")}</span>
+        <strong>${cls.name}</strong>
+        <span class="chips">${cls.attributes.map((a) => `<span class="chip attr-${a}">${CharEngine.attributeNames[a]}</span>`).join("")}</span>
         <small>${t.usually}: ${defenceLabel(cls.defences)}</small>
       </button>`,
     )
@@ -280,13 +328,12 @@ function renderSkillList() {
   return `<h3 class="list-title">${query ? t.results : t.suggested}</h3><div class="skill-list">${shown.map(skillCard).join("")}</div>${more}`;
 }
 
+// Step 2: search and pick. The picked card is highlighted in the list; the
+// skill's description isn't repeated (players read it in game when they
+// cut the gem).
 function renderSkillStep() {
   const t = ct();
-  const s = CharEngine.skillData[wizard.draft.skillId];
-  const info = s
-    ? `<div class="skill-info">${icon(CharEngine.skillIconUrl(s.id), "skill-icon big")}<div><strong>${escapeHtml(skillName(s.id))}</strong><span class="chips">${tagChips(s)}</span><p>${escapeHtml(s.description)}</p></div></div>`
-    : "";
-  return `<h2>${t.skillTitle}</h2><p class="note">${t.skillHelp}</p>${info}
+  return `<h2>${t.skillTitle}</h2><p class="note">${t.skillHelp}</p>
     <input id="skillSearch" class="search" type="search" autocomplete="off" placeholder="${t.search}" value="${escapeHtml(skillQuery)}">
     <div id="skillList">${renderSkillList()}</div>`;
 }
@@ -316,10 +363,57 @@ function renderWeaponStep() {
   const main = options.filter((o) => o.allowed && o.fit !== "other");
   const others = options.filter((o) => !o.allowed || o.fit === "other");
   const otherOpen = others.some((o) => o.type === wizard.draft.weapon) ? "open" : "";
+  // Two equal sections, Main hand and Off-hand: same heading, cards and size.
   return `<h2>${t.weaponTitle}</h2>
+    <h3>${t.mainHand}</h3>
     <p class="note">${required.length ? t.needs(skill, required.map(weaponName).join(" / ")) : t.weaponHelp(skill)}</p>
     <div class="card-grid">${main.map((o) => weaponCard(o, skill)).join("")}</div>
-    ${others.length ? `<details class="other-weapons" ${otherOpen}><summary>${t.otherWeapons} (${others.length})</summary><div class="card-grid">${others.map((o) => weaponCard(o, skill)).join("")}</div></details>` : ""}`;
+    ${others.length ? `<details class="other-weapons" ${otherOpen}><summary>${t.otherWeapons} (${others.length})</summary><div class="card-grid">${others.map((o) => weaponCard(o, skill)).join("")}</div></details>` : ""}
+    ${wizard.draft.weapon ? offhandSection(draftProfile()) : ""}`;
+}
+
+// The off-hand section: the same cards, heading and size as the main hand,
+// so it reads as just as important. One-handed weapons get a card per
+// choice (the suggestion badged "⭐ Suggested"); a bow or a two-hander gets
+// one fixed card (quiver / none), so the section is always there. The
+// loadout's reason sits under the cards.
+function offhandSection(profile) {
+  const t = ct();
+  const l = CharEngine.recommendedLoadout(profile);
+  if (!l) return "";
+  const choices = CharEngine.offhandChoices(profile);
+  const iconFor = (c) => (CharEngine.shieldNames[c] ? "shield" : c === "twoHanded" ? profile.weapon : c);
+  const label = (c) => CharEngine.shieldNames[c] || (c === "twoHanded" ? t.twoHandedName(weaponName(profile.weapon)) : t.offhandNames[c]);
+  const skill = skillName(profile.skills.find((s) => s.role === "primary")?.id);
+  const offName = l.shield ? CharEngine.shieldNames[l.shield] : l.offhand ? weaponName(l.offhand) : "";
+  const why = [t.loadoutWhy[l.reason](weaponName(l.main).toLowerCase(), offName, skill)];
+  if (l.alternative) why.push(t.loadoutAlt(weaponName(l.alternative).toLowerCase()));
+  let cards;
+  if (choices.length)
+    cards = choices
+      .map((c) => {
+        const on = c === l.choice;
+        const star = c === l.suggested;
+        return `<button type="button" class="weapon-card ${star ? "fit-best" : ""} ${on ? "selected" : ""}" data-action="pick-offhand" data-id="${c}" aria-pressed="${on}">
+          ${icon(CharEngine.weaponIconUrl(iconFor(c)), "weapon-icon")}
+          <strong>${label(c)}</strong>
+          ${star ? `<span class="fit-badge">${t.suggested}</span>` : ""}
+          <small>${t.offhandExplain[c]}</small>
+        </button>`;
+      })
+      .join("");
+  else {
+    // Nothing to choose: show what the hand holds, with the reason inside.
+    const bow = l.offhand === "quiver";
+    cards = `<div class="weapon-card selected fixed">
+      ${bow ? icon(CharEngine.weaponIconUrl("quiver"), "weapon-icon") : ""}
+      <strong>${bow ? weaponName("quiver") : t.noOffhandShort}</strong>
+      <small>${escapeHtml(why[0])}</small>
+    </div>`;
+    return `<h3>${t.offHand}</h3><div class="card-grid">${cards}</div>`;
+  }
+  return `<h3>${t.offHand}</h3><p class="note">${t.offhandHelp}</p>
+    <div class="card-grid">${cards}</div>${why.map((n) => `<p class="note">${escapeHtml(n)}</p>`).join("")}`;
 }
 
 function actButtons(current) {
@@ -336,27 +430,33 @@ function renderActStep() {
   const d = wizard.draft;
   return `<h2>${t.actTitle}</h2><p class="note">${t.actHelp}</p>
     <div class="card-grid acts">${actButtons(d.act)}</div>
-    <label class="field narrow">${t.level}<input id="charLevel" type="number" inputmode="numeric" min="1" max="100" value="${d.level ?? ""}"></label>`;
+    <label class="field narrow">${t.level}<input id="charLevel" type="number" inputmode="numeric" min="1" max="100" value="${d.level ?? ""}"></label>
+    <div id="levelWarn">${levelWarning(d.level, d.act)}</div>`;
 }
 
-function defencePicker(current, classId) {
+// Defence choices: the help line and the six chips. `heading`: the h3 on
+// the character screen; setup step 5 gives its own h2 instead.
+function defencePicker(current, classId, heading = true) {
   const t = ct();
   const cls = CharEngine.classDefaults[classId];
   const chips = CharEngine.defenceOptions
     .map((opt) => {
       const on = opt.length === current.length && opt.every((d) => current.includes(d));
-      return `<button type="button" class="chip-btn ${on ? "selected" : ""}" data-action="pick-defence" data-defences="${opt.join(",")}">${defenceLabel(opt)}</button>`;
+      const usual = opt.length === cls.defences.length && opt.every((d) => cls.defences.includes(d));
+      return `<button type="button" class="chip-btn ${on ? "selected" : ""}" data-action="pick-defence" data-defences="${opt.join(",")}" aria-pressed="${on}">${defenceLabel(opt)}${usual ? recStar() : ""}</button>`;
     })
     .join("");
-  return `<h3>${t.defence}</h3><p class="note">${t.defenceHelp(tr(cls.name), defenceLabel(cls.defences))}</p><div class="chip-row">${chips}</div>`;
+  return `${heading ? `<h3>${t.defence}</h3>` : ""}<p class="note">${t.defenceHelp(cls.name, defenceLabel(cls.defences))}</p><div class="chip-row">${chips}</div>`;
 }
 
+// The stats a character wants (on the character screen).
 function renderSummary(profile) {
   const t = ct();
-  const sum = CharEngine.getBuildSummary(profile, lang);
+  const sum = CharEngine.getBuildSummary(profile);
   const rows = (list) =>
     list.map((m) => `<li><strong>${escapeHtml(m.name)}</strong><span>${escapeHtml(m.reason)}</span></li>`).join("");
-  return `${sum.exceptional.length ? `<section class="sum-block exceptional"><h3>${t.exceptional}</h3><p class="note">${t.exceptionalHelp}</p><ul>${rows(sum.exceptional)}</ul></section>` : ""}
+  const exceptional = sum.exceptional.length ? `<section class="sum-block exceptional"><h3>${t.exceptional}</h3><p class="note">${t.exceptionalHelp}</p><ul>${rows(sum.exceptional)}</ul></section>` : "";
+  return `${exceptional}
     <section class="sum-block"><h3>${t.offence}</h3><ul>${rows(sum.offence)}</ul></section>
     <section class="sum-block"><h3>${t.defenceStats}</h3><ul>${rows(sum.defence)}</ul></section>
     ${sum.ignore.length ? `<details class="sum-block ignore"><summary>${t.ignore} (${sum.ignore.length})</summary><ul>${rows(sum.ignore)}</ul></details>` : ""}`;
@@ -371,16 +471,45 @@ function buildHeader(profile) {
   </div></div>`;
 }
 
+// Step 5: just the defence. Class, skill, weapon and equipment were picked
+// on steps 1-4; the stat lists are on the character screen.
 function renderSummaryStep() {
   const p = draftProfile();
-  return `${buildHeader(p)}${defencePicker(p.defences, p.classId)}${renderSummary(p)}`;
+  return `<h2>${ct().defenceTitle}</h2>${defencePicker(p.defences, p.classId, false)}`;
+}
+
+// Last step for a new character with an unconfirmed filter: download it,
+// read how to install it, and confirm. Finish stays disabled until ticked.
+function renderFilterStep() {
+  const t = ct();
+  const p = draftProfile();
+  const f = { options: CharEngine.filterOptions(p), name: p.name };
+  const checked = stepReady();
+  const already = draftFilterInstalled();
+  // Phone or tablet: the code to open it on the PC comes first. PC: the
+  // download and the install steps. A link switches if the guess is wrong.
+  const head = `<h2>${t.filterTitle}</h2><p class="note">${t.filterHelp(escapeHtml(p.name))}</p>
+    ${already ? `<p class="town-done" role="status">${t.filterAlready}</p>` : ""}`;
+  const download = `<div class="actions"><button type="button" class="primary big" data-action="wiz-filter-download">⬇ ${copy.filter.download}</button>
+    <span class="hint">${t.filterFile(CharEngine.filterFileName(f.options))}</span></div>`;
+  const steps = `${filterInstallSteps(f.options)}<p class="hint">${copy.filter.console}</p>`;
+  const body = onHandheld()
+    ? `<h3>${t.filterGetTitle}</h3><p class="note">${t.filterCodeHelp}</p>${filterLinkBox(p)}
+      <details class="filter-how"><summary>${t.filterHowPc}</summary>${steps}</details>`
+    : `${download}<h3>${t.filterHow}</h3>${steps}`;
+  const swap = `<p><button type="button" class="link-btn" data-action="filter-device">${onHandheld() ? t.filterOnPc : t.filterOnPhone}</button></p>`;
+  return `${head}${body}
+    <label class="confirm-row"><input type="checkbox" id="filterConfirm" ${checked ? "checked" : ""} ${already ? "disabled" : ""}><span>${t.filterConfirm}</span></label>
+    <p class="hint">${t.filterConfirmHelp}</p>${swap}`;
 }
 
 function renderWizard() {
   const t = ct();
   const n = wizard.step + 1;
-  const body = [renderClassStep, renderSkillStep, renderWeaponStep, renderActStep, renderSummaryStep][wizard.step]();
-  const last = wizard.step === WIZARD_STEPS.length - 1;
+  const steps = wizardSteps();
+  const renderers = { class: renderClassStep, skill: renderSkillStep, weapon: renderWeaponStep, act: renderActStep, summary: renderSummaryStep, filter: renderFilterStep };
+  const body = renderers[steps[wizard.step]]();
+  const last = wizard.step === steps.length - 1;
   const canCancel = wizard.step === 0 && hasCharacters();
   const back =
     wizard.step > 0
@@ -389,9 +518,11 @@ function renderWizard() {
         ? `<button type="button" class="secondary" data-action="wiz-cancel">${t.cancel}</button>`
         : "";
   const next = last
-    ? `<button type="button" class="primary" data-action="wiz-save">${t.save}</button>`
+    ? currentStep() === "filter"
+      ? `<button type="button" class="primary" id="wizFinish" data-action="wiz-save" ${stepReady() ? "" : "disabled"}>${t.finish}</button>`
+      : `<button type="button" class="primary" data-action="wiz-save">${t.save}</button>`
     : `<button type="button" class="primary" data-action="wiz-next" ${stepReady() ? "" : "disabled"}>${t.next}</button>`;
-  return `<div class="guide-panel char-panel"><div class="progress">${t.step(n, WIZARD_STEPS.length)}</div>${body}<div class="actions sticky">${back}${next}</div></div>`;
+  return `<div class="guide-panel char-panel"><div class="progress">${t.step(n, steps.length)}</div>${body}<div class="actions sticky">${back}${next}</div></div>`;
 }
 
 // --- saved characters -------------------------------------------------------
@@ -409,12 +540,16 @@ function renderHome() {
         )
         .join("")}</ul>`
     : "";
-  return `<div class="guide-panel char-panel">${banner}${buildHeader(p)}
-    <div class="actions"><button type="button" class="primary" data-action="open-guide">${t.done}</button>
-    <button type="button" class="secondary" data-action="edit">${t.edit}</button>
+  // The character screen: opened from the chip at the top right. Everything
+  // the old status bar showed lives here; Back returns to the screen it came from.
+  return `<div class="guide-panel char-panel">${banner}
+    <div class="actions"><button type="button" class="secondary" data-action="char-back">${t.chip.back}</button></div>
+    ${buildHeader(p)}${p.level ? "" : `<p class="hint">${t.chip.noLevel}</p>`}
+    <div class="actions"><button type="button" class="primary" data-action="edit">${t.edit}</button>
     <button type="button" class="secondary" data-action="new">${t.newChar}</button>
     <button type="button" class="secondary danger" data-action="delete" data-id="${escapeHtml(p.id)}">${t.remove}</button></div>
-    <h3>${t.actTitle}</h3><div class="card-grid acts">${actButtons(p.act)}</div>
+    ${loadoutBox(p)}
+    <h3>${t.actTitle}</h3><div class="card-grid acts">${actButtons(p.act)}</div>${reminderBlock()}
     ${defencePicker(p.defences, p.classId)}
     ${renderSummary(p)}
     ${otherList}</div>`;
@@ -428,32 +563,24 @@ function reminderBlock() {
     : "";
 }
 
+// The character chip at the top right of the header: skill icon, name and
+// act (the level is on the character screen). Tapping it opens the character screen. Hidden during setup, on the
+// character screen itself and on a shared-code page.
 function renderCharCard() {
-  const card = $("charCard");
-  if (!card) return;
+  const chip = $("charChip");
+  if (!chip) return;
   const p = activeProfile();
-  if (!p || wizard) {
-    card.innerHTML = "";
+  const show = p && !wizard && !linkFilter && tab !== "character";
+  chip.classList.toggle("hidden", !show);
+  if (!show) {
+    chip.innerHTML = "";
     return;
   }
   const t = ct();
   const skillId = p.skills.find((s) => s.role === "primary")?.id;
-  const acts = CharEngine.acts;
-  const town = acts.find((a) => a.act === p.act)?.town || "";
-  const last = p.act >= (acts[acts.length - 1]?.act || 6);
-  card.innerHTML = `<div class="char-card">
-    ${icon(CharEngine.skillIconUrl(skillId), "skill-icon big")}
-    <div class="char-card-text">
-      <strong class="char-card-name">${escapeHtml(p.name || className(p.classId))}</strong>
-      <span>${className(p.classId)} · ${escapeHtml(skillName(skillId))} · ${weaponName(p.weapon)}</span>
-      <span>${defenceLabel(p.defences)}</span>
-    </div>
-    <div class="char-card-act"><strong>${t.act(p.act)}</strong><small>${escapeHtml(town)}</small></div>
-    <div class="char-card-actions">
-      <button type="button" class="primary" data-action="next-act" ${last ? "disabled" : ""}>${last ? t.lastAct : t.nextAct}</button>
-      <button type="button" class="secondary" data-action="manage">${t.manage}</button>
-    </div>
-  </div>${reminderBlock()}`;
+  const name = escapeHtml(p.name || className(p.classId));
+  chip.setAttribute("aria-label", t.chip.open(p.name || className(p.classId)));
+  chip.innerHTML = `${icon(CharEngine.skillIconUrl(skillId), "chip-icon")}<span class="chip-text"><strong>${name}</strong><small>${t.act(p.act)}</small></span>`;
 }
 
 function renderCharacter() {
@@ -468,7 +595,7 @@ function renderCharacter() {
     view.innerHTML = `<div class="guide-panel char-panel welcome"><h2>${t.welcomeTitle}</h2><p>${t.intro}</p>
       <ol class="welcome-steps">${t.welcomeSteps.map((x) => `<li>${x}</li>`).join("")}</ol>
       <p class="hint">${t.welcomeTime}</p>
-      <div class="actions"><button type="button" class="primary wide big" data-action="new">${t.create}</button></div></div>`;
+      <div class="actions"><button type="button" class="primary wide big" data-action="new">${t.create}</button></div>${codeForm()}</div>`;
 }
 
 // --- events (delegated once; the view's HTML is replaced on every render) ---
@@ -484,22 +611,36 @@ function onCharacterClick(event) {
   } else if (action === "edit") {
     startWizard(activeProfile());
     tab = "character";
-  } else if (action === "manage") tab = "character";
-  else if (action === "next-act") {
-    const p = activeProfile();
-    const result = CharStore.setAct(charState, charState.activeId, p.act + 1);
-    persist(result.state);
-    actReminder = result.remind;
-  }
-  else if (action === "pick-class") {
-    if (d.classId !== id) d.defences = null; // follow the new class's default
+  } else if (action === "manage") {
+    if (tab !== "character") lastTab = tab;
+    tab = "character";
+  } else if (action === "char-back") {
+    tab = lastTab;
+    actReminder = false;
+  } else if (action === "pick-class") {
+    // A different class: its skills, weapon and defences start over. Tapping
+    // the same class again (or going back) keeps what was picked.
+    if (d.classId !== id) {
+      d.defences = null; // follow the new class's default
+      d.skillId = null;
+      d.weapon = null;
+      d.offhand = null;
+      skillQuery = "";
+      showAllSkills = false;
+    }
     d.classId = id;
   } else if (action === "pick-skill") {
     d.skillId = id;
     const option = CharEngine.getWeaponOptions(id).find((o) => o.type === d.weapon);
-    if (!option || !option.allowed) d.weapon = null;
+    if (!option || !option.allowed) {
+      d.weapon = null;
+      d.offhand = null;
+    }
   } else if (action === "show-all-skills") showAllSkills = true;
-  else if (action === "pick-weapon") d.weapon = id;
+  else if (action === "pick-weapon") {
+    if (d.weapon !== id) d.offhand = null;
+    d.weapon = id;
+  } else if (action === "pick-offhand") d.offhand = id;
   else if (action === "pick-act") {
     const act = Number(el.dataset.act);
     if (wizard) d.act = act;
@@ -515,11 +656,27 @@ function onCharacterClick(event) {
   } else if (action === "wiz-next" && stepReady()) wizard.step += 1;
   else if (action === "wiz-back") wizard.step -= 1;
   else if (action === "wiz-cancel") wizard = null;
-  else if (action === "wiz-save") {
-    persist(CharStore.upsertProfile(charState, draftProfile()));
+  else if (action === "wiz-filter-download") {
+    const p = draftProfile();
+    downloadFilter({ options: CharEngine.filterOptions(p), name: p.name });
+    return;
+  } else if (action === "filter-copy") {
+    copyFilterLink(el);
+    return;
+  } else if (action === "filter-share") {
+    shareFilterLink(el);
+    return;
+  } else if (action === "filter-device") {
+    deviceOverride = !onHandheld();
+  } else if (action === "wiz-save") {
+    if (currentStep() === "filter" && !stepReady()) return; // the button is disabled too
+    const saved = draftProfile();
+    if (currentStep() === "filter") confirmFilter(CharEngine.filterOptions(saved));
+    persist(CharStore.upsertProfile(charState, saved));
     wizard = null;
     actReminder = false;
-    tab = "check"; // straight to what the app is for
+    tab = "town"; // the town visit is the app's main screen
+    townStep = 0;
   } else if (action === "switch") {
     persist(CharStore.setActive(charState, id));
     actReminder = false;
@@ -533,13 +690,8 @@ function onCharacterClick(event) {
     startWizard(activeProfile(), "skill");
     tab = "character";
   } else if (action === "reminder-dismiss") actReminder = false;
-  else if (action === "open-guide") {
-    tab = "check";
-    render();
-    return;
-  }
   render();
-  if (["wiz-next", "wiz-back", "new", "edit", "reminder-update", "manage", "wiz-save"].includes(action)) window.scrollTo({ top: 0 });
+  if (["wiz-next", "wiz-back", "new", "edit", "reminder-update", "manage", "char-back", "wiz-save"].includes(action)) window.scrollTo({ top: 0 });
 }
 
 function onCharacterInput(event) {
@@ -549,9 +701,15 @@ function onCharacterInput(event) {
     // Redraw only the list so the search box keeps focus while typing.
     skillQuery = el.value;
     $("skillList").innerHTML = renderSkillList();
+  } else if (el.id === "filterConfirm" && wizard) {
+    // Remembered for this filter only: going back and changing weapon or
+    // defence unticks it. Updates the button in place (keeps focus).
+    wizard.filterConfirmedKey = el.checked ? CharEngine.filterKey(CharEngine.filterOptions(draftProfile())) : null;
+    $("wizFinish").disabled = !stepReady();
   } else if (el.id === "charLevel" && wizard) {
     const n = Number.parseInt(el.value, 10);
     wizard.draft.level = Number.isFinite(n) && n > 0 ? Math.min(n, 100) : null;
+    $("levelWarn").innerHTML = levelWarning(wizard.draft.level, wizard.draft.act); // keeps the keyboard up
   }
 }
 
@@ -560,6 +718,9 @@ function initCharacterView() {
   if (!view) return;
   view.addEventListener("click", onCharacterClick);
   view.addEventListener("input", onCharacterInput);
-  document.getElementById("charCard")?.addEventListener("click", onCharacterClick);
+  view.addEventListener("change", (event) => {
+    if (event.target.id === "filterConfirm") onCharacterInput(event); // older Safari: no input event on checkboxes
+  });
+  document.getElementById("charChip")?.addEventListener("click", onCharacterClick);
 }
 initCharacterView();
