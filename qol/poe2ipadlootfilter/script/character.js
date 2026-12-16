@@ -2,7 +2,7 @@
 /*
  * Character tab: the setup wizard (class → skill → weapon → act → summary)
  * and the saved-characters screen. Loaded after data-model.js / profiles.js and
- * BEFORE script.js; it uses script.js globals (lang, tab, $, render) only
+ * BEFORE script.js; it uses script.js globals (tab, $, render) only
  * inside functions, never at load time.
  */
 const CharEngine = window.PoeRecommendationEngine;
@@ -51,252 +51,135 @@ const SUGGESTED_LIMIT = 12;
 const SEARCH_LIMIT = 60;
 
 const charI18n = {
-  en: {
-    tabTitle: "Your character",
-    intro: "Tell us your class and main skill once. The loot advice then knows what's good for you.",
-    create: "Create your character",
-    step: (n, total) => `Step ${n} of ${total}`,
-    back: "Back",
-    next: "Next",
-    cancel: "Cancel",
-    save: "Save and start",
-    name: "Character name (optional)",
-    classTitle: "Which class are you playing?",
-    usually: "Usually wears",
-    skillTitle: "What is your main damage skill?",
-    skillHelp: "The skill you use most to kill enemies. You can add more skills later.",
-    search: "Search all skills…",
-    suggested: "Suggested for your class",
-    results: "Search results",
-    showAll: (n) => `Show all ${n}`,
-    noResults: "No skill found with that name.",
-    gemLevel: (n) => `Uncut gem level ${n}`,
-    weaponTitle: "Which weapon are you using?",
-    weaponHelp: (skill) => `Weapons marked ⭐ work best with ${skill}.`,
-    needs: (skill, w) => `${skill} needs a ${w}.`,
-    best: "⭐ Best",
-    viable: "✓ Works",
-    other: "Not ideal",
-    otherWeapons: "Other weapons",
-    explainBest: (skill) => `Rolls the stats ${skill} wants most.`,
-    explainViable: (skill) => `Works with ${skill}, but rolls fewer useful stats.`,
-    explainOther: (skill) => `${skill} can't make good use of this. You can still pick it.`,
-    actTitle: "Where are you in the campaign?",
-    actHelp: "Pick the act, or the town you return to.",
-    act: (n) => `Act ${n}`,
-    level: "Character level (optional)",
-    levelWarn: {
-      low: (lvl, act, min, max) => `Level ${lvl} is low for act ${act}: its zones are level ${min}–${max}. Monsters will hit hard and you'll get less experience. Going back a zone or two for a few levels helps. You can still continue.`,
-      high: (lvl, act, min, max) => `Level ${lvl} is high for act ${act}: its zones are level ${min}–${max}. You'll get less experience here. Check the act is right. You can still continue.`,
-    },
-    filterTitle: "Set up your loot filter",
-    filterHelp: (name) => `The loot filter colours the loot on the ground, so you can see at a glance what's worth picking up. This site then tells you what to do with it in town. This filter is made for ${name}'s weapon and armour.`,
-    filterFile: (file) => `File: ${file}`,
-    filterHow: "How to install it",
-    filterHowPc: "How to install it on the PC",
-    filterGetTitle: "Get it on the PC you play on",
-    filterCodeHelp: "Loot filters only work in the PC game, so set it up there: open this site on your PC and type this code, or send yourself the link. It opens this filter and your vendor search.",
-    filterOnPc: "On your PC right now? Download it here",
-    filterOnPhone: "On your phone or tablet? Get a code for your PC",
-    filterConfirm: "I confirm that I've installed the loot filter.",
-    filterConfirmHelp: "The site can't see your game: tick this once the filter is picked in the game's options.",
-    finish: "Finish character setup",
-    loadoutTitle: "Recommended equipment",
-    mainHand: "Main hand",
-    offHand: "Off-hand",
-    noOffhand: "None: it needs both hands",
-    loadoutWhy: {
-      bow: () => "Bows take a quiver in the other hand: it adds damage or other bonuses to your arrows.",
-      twoHanded: (main) => `A ${main} needs both hands, so there's no off-hand. All your damage comes from the weapon.`,
-      wand: () => "The wand casts your spells. A sceptre in the other hand gives Spirit, which powers buffs and minions.",
-      sceptre: (main, off) => `The sceptre gives Spirit for your minions and buffs. Hold a ${off} in the other hand for defence.`,
-      shieldSkill: (main, off, skill) => `${skill} needs a shield in your other hand. A ${off} matches your defence.`,
-      martial: (main, off) => `A one-handed ${main} leaves a hand free for a shield: more defence, and you can block. A ${off} matches your defence.`,
-      chosenShield: (main, off) => `Your pick: a ${off} for more defence, and you can block.`,
-      chosenFocus: () => "Your pick: a focus, for more energy shield and spell stats.",
-      chosenSceptre: () => "Your pick: a sceptre, for Spirit to power buffs and minions.",
-      chosenTwoHanded: (main) => `Your pick: a two-handed ${main}. Bigger hits, no off-hand.`,
-    },
-    loadoutAlt: (alt) => `Or a ${alt}: more energy shield and spell stats instead of Spirit.`,
-    offhandTitle: "Your off-hand",
-    offhandHelp: "★ is our suggestion. Pick another if you prefer: the advice and your loot filter follow it.",
-    offhandNames: { focus: "Focus", sceptre: "Sceptre (Spirit)", twoHanded: "Two-handed, no off-hand" },
-    twoHandedName: (main) => `Two-handed ${main.toLowerCase()}`,
-    summaryTitle: "Your build",
-    defence: "Your defence",
-    defenceHelp: (cls, d) => `${cls} usually wears ${d}. Change it any time.`,
-    exceptional: "⭐ Worth checking on its own",
-    exceptionalHelp: "One of these makes an item worth comparing, even with nothing else good on it.",
-    offence: "Damage stats to look for",
-    defenceStats: "Survival stats to look for",
-    ignore: "Usually ignore",
-    reminder: "New act! Changed your main skill? Update it to keep the loot advice right.",
-    updateBuild: "Update skill",
-    noChanges: "No changes",
-    edit: "Edit character",
-    newChar: "New character",
-    openGuide: "Check an item",
-    welcomeTitle: "Start here: set up your character",
-    welcomeSteps: ["Pick your class", "Pick your main skill", "Pick your weapon and off-hand", "Pick your act", "Check your build", "Set up your loot filter"],
-    filterAlready: "You've already installed this filter for another character. Make sure it's the one picked in the game's options, then finish.",
-    welcomeTime: "Takes a few minutes, most of it installing the loot filter. Everything else in the app depends on it.",
-    nextAct: "Next act ▸",
-    bar: {
-      weapons: "Weapons",
-      level: (n) => `Level ${n}`,
-      edit: "Edit",
-      details: "Details",
-      hide: "Hide details",
-      town: "Town",
-      defence: "Defence",
-      noLevel: "Level not set: add it with Edit.",
-      switchChar: "Switch character",
-    },
-    lastAct: "Final act",
-    manage: "Edit / switch",
-    done: "Done",
-    others: "Other characters",
-    switchTo: "Switch",
-    remove: "Delete",
-    confirmDelete: (n) => `Delete ${n}? This can't be undone.`,
-    saveFailed: "Couldn't save on this device (private browsing?). Your character will be lost when you close the page.",
-    tags: {
-      spell: "Spell", attack: "Attack", minion: "Minion", trap: "Trap", totem: "Totem", melee: "Melee",
-      projectile: "Projectile", fire: "Fire", cold: "Cold", lightning: "Lightning", chaos: "Chaos", physical: "Physical",
-    },
+  tabTitle: "Your character",
+  intro: "Tell us your class and main skill once. The loot advice then knows what's good for you.",
+  create: "Create your character",
+  step: (n, total) => `Step ${n} of ${total}`,
+  back: "Back",
+  next: "Next",
+  cancel: "Cancel",
+  save: "Save and start",
+  name: "Character name (optional)",
+  classTitle: "Which class are you playing?",
+  usually: "Usually wears",
+  skillTitle: "What is your main damage skill?",
+  skillHelp: "The skill you use most to kill enemies. You can add more skills later.",
+  search: "Search all skills…",
+  suggested: "Suggested for your class",
+  results: "Search results",
+  showAll: (n) => `Show all ${n}`,
+  noResults: "No skill found with that name.",
+  gemLevel: (n) => `Uncut gem level ${n}`,
+  weaponTitle: "Which weapon are you using?",
+  weaponHelp: (skill) => `Weapons marked ⭐ work best with ${skill}.`,
+  needs: (skill, w) => `${skill} needs a ${w}.`,
+  best: "⭐ Best",
+  viable: "✓ Works",
+  other: "Not ideal",
+  otherWeapons: "Other weapons",
+  explainBest: (skill) => `Rolls the stats ${skill} wants most.`,
+  explainViable: (skill) => `Works with ${skill}, but rolls fewer useful stats.`,
+  explainOther: (skill) => `${skill} can't make good use of this. You can still pick it.`,
+  actTitle: "Where are you in the campaign?",
+  actHelp: "Pick the act, or the town you return to.",
+  act: (n) => `Act ${n}`,
+  level: "Character level (optional)",
+  levelWarn: {
+    low: (lvl, act, min, max) => `Level ${lvl} is low for act ${act}: its zones are level ${min}–${max}. Monsters will hit hard and you'll get less experience. Going back a zone or two for a few levels helps. You can still continue.`,
+    high: (lvl, act, min, max) => `Level ${lvl} is high for act ${act}: its zones are level ${min}–${max}. You'll get less experience here. Check the act is right. You can still continue.`,
   },
-  es: {
-    tabTitle: "Tu personaje",
-    intro: "Dinos tu clase y tu habilidad principal una vez. Así los consejos de botín sabrán qué te sirve.",
-    create: "Crear tu personaje",
-    step: (n, total) => `Paso ${n} de ${total}`,
-    back: "Atrás",
-    next: "Siguiente",
-    cancel: "Cancelar",
-    save: "Guardar y empezar",
-    name: "Nombre del personaje (opcional)",
-    classTitle: "¿Qué clase juegas?",
-    usually: "Suele usar",
-    skillTitle: "¿Cuál es tu habilidad principal de daño?",
-    skillHelp: "La habilidad que más usas para matar enemigos. Puedes añadir más después.",
-    search: "Buscar todas las habilidades…",
-    suggested: "Sugeridas para tu clase",
-    results: "Resultados",
-    showAll: (n) => `Ver las ${n}`,
-    noResults: "No hay habilidades con ese nombre.",
-    gemLevel: (n) => `Gema sin tallar nivel ${n}`,
-    weaponTitle: "¿Qué arma usas?",
-    weaponHelp: (skill) => `Las armas con ⭐ son las mejores para ${skill}.`,
-    needs: (skill, w) => `${skill} necesita: ${w}.`,
-    best: "⭐ Mejor",
-    viable: "✓ Sirve",
-    other: "No ideal",
-    otherWeapons: "Otras armas",
-    explainBest: (skill) => `Tiene las estadísticas que ${skill} más necesita.`,
-    explainViable: (skill) => `Funciona con ${skill}, pero tiene menos estadísticas útiles.`,
-    explainOther: (skill) => `${skill} no aprovecha bien esta arma. Igual puedes elegirla.`,
-    actTitle: "¿En qué parte de la campaña estás?",
-    actHelp: "Elige el acto o el pueblo al que vuelves.",
-    act: (n) => `Acto ${n}`,
-    level: "Nivel del personaje (opcional)",
-    levelWarn: {
-      low: (lvl, act, min, max) => `El nivel ${lvl} es bajo para el acto ${act}: sus zonas son de nivel ${min}–${max}. Los monstruos pegarán fuerte y ganarás menos experiencia. Volver una o dos zonas para subir unos niveles ayuda. Puedes continuar igualmente.`,
-      high: (lvl, act, min, max) => `El nivel ${lvl} es alto para el acto ${act}: sus zonas son de nivel ${min}–${max}. Aquí ganarás menos experiencia. Comprueba que el acto es correcto. Puedes continuar igualmente.`,
-    },
-    filterTitle: "Configura tu filtro de botín",
-    filterHelp: (name) => `El filtro de botín colorea el botín en el suelo, para que veas de un vistazo qué vale la pena recoger. Luego esta web te dice qué hacer con él en el pueblo. Este filtro está hecho para el arma y la armadura de ${name}.`,
-    filterFile: (file) => `Archivo: ${file}`,
-    filterHow: "Cómo instalarlo",
-    filterHowPc: "Cómo instalarlo en el PC",
-    filterGetTitle: "Consíguelo en el PC donde juegas",
-    filterCodeHelp: "Los filtros de botín solo funcionan en el juego de PC, así que instálalo allí: abre este sitio en tu PC y escribe este código, o envíate el enlace. Abre este filtro y tu búsqueda de tienda.",
-    filterOnPc: "¿Estás en tu PC ahora? Descárgalo aquí",
-    filterOnPhone: "¿En tu móvil o tableta? Consigue un código para tu PC",
-    filterConfirm: "Confirmo que he instalado el filtro de botín.",
-    filterConfirmHelp: "La web no puede ver tu juego: márcalo cuando el filtro esté elegido en las opciones del juego.",
-    finish: "Terminar la configuración",
-    loadoutTitle: "Equipo recomendado",
-    mainHand: "Mano principal",
-    offHand: "Mano secundaria",
-    noOffhand: "Nada: usa las dos manos",
-    loadoutWhy: {
-      bow: () => "Los arcos llevan un carcaj en la otra mano: añade daño u otras bonificaciones a tus flechas.",
-      twoHanded: (main) => `Un arma así (${main}) usa las dos manos, así que no hay mano secundaria. Todo tu daño sale del arma.`,
-      wand: () => "La varita lanza tus hechizos. Un cetro en la otra mano da Espíritu, que alimenta mejoras y esbirros.",
-      sceptre: (main, off) => `El cetro da Espíritu para tus esbirros y mejoras. En la otra mano, para defenderte: ${off}.`,
-      shieldSkill: (main, off, skill) => `${skill} necesita un escudo en la otra mano. El que encaja con tu defensa: ${off}.`,
-      martial: (main, off) => `Un arma de una mano (${main}) deja libre la otra para un escudo: más defensa y puedes bloquear. El que encaja con tu defensa: ${off}.`,
-      chosenShield: (main, off) => `Tu elección: ${off}, para más defensa, y puedes bloquear.`,
-      chosenFocus: () => "Tu elección: un foco, para más escudo de energía y estadísticas de hechizo.",
-      chosenSceptre: () => "Tu elección: un cetro, para Espíritu que alimenta mejoras y esbirros.",
-      chosenTwoHanded: (main) => `Tu elección: ${main} a dos manos. Golpes más fuertes, sin mano secundaria.`,
-    },
-    loadoutAlt: (alt) => `O un ${alt}: más escudo de energía y estadísticas de hechizo en lugar de Espíritu.`,
-    offhandTitle: "Tu mano secundaria",
-    offhandHelp: "★ es nuestra sugerencia. Elige otra si prefieres: los consejos y tu filtro de botín la siguen.",
-    offhandNames: { focus: "Foco", sceptre: "Cetro (Espíritu)", twoHanded: "A dos manos, sin mano secundaria" },
-    twoHandedName: (main) => `${main} a dos manos`,
-    summaryTitle: "Tu build",
-    defence: "Tu defensa",
-    defenceHelp: (cls, d) => `${cls} suele usar ${d}. Puedes cambiarlo cuando quieras.`,
-    exceptional: "⭐ Vale la pena por sí solo",
-    exceptionalHelp: "Con uno de estos, el objeto merece compararse aunque no tenga nada más bueno.",
-    offence: "Estadísticas de daño a buscar",
-    defenceStats: "Estadísticas de supervivencia a buscar",
-    ignore: "Normalmente ignorar",
-    reminder: "¡Nuevo acto! ¿Cambiaste tu habilidad principal? Actualízala para que los consejos sigan siendo correctos.",
-    updateBuild: "Actualizar habilidad",
-    noChanges: "Sin cambios",
-    edit: "Editar personaje",
-    newChar: "Nuevo personaje",
-    openGuide: "Revisar un objeto",
-    welcomeTitle: "Empieza aquí: crea tu personaje",
-    welcomeSteps: ["Elige tu clase", "Elige tu habilidad principal", "Elige tu arma y tu mano secundaria", "Elige tu acto", "Revisa tu build", "Configura tu filtro de botín"],
-    filterAlready: "Ya instalaste este filtro para otro personaje. Comprueba que es el elegido en las opciones del juego y termina.",
-    welcomeTime: "Lleva unos minutos, casi todo para instalar el filtro de botín. Todo lo demás de la app depende de esto.",
-    nextAct: "Siguiente acto ▸",
-    bar: {
-      weapons: "Armas",
-      level: (n) => `Nivel ${n}`,
-      edit: "Editar",
-      details: "Detalles",
-      hide: "Ocultar detalles",
-      town: "Pueblo",
-      defence: "Defensa",
-      noLevel: "Nivel sin indicar: añádelo con Editar.",
-      switchChar: "Cambiar de personaje",
-    },
-    lastAct: "Último acto",
-    manage: "Editar / cambiar",
-    done: "Listo",
-    others: "Otros personajes",
-    switchTo: "Cambiar",
-    remove: "Borrar",
-    confirmDelete: (n) => `¿Borrar a ${n}? No se puede deshacer.`,
-    saveFailed: "No se pudo guardar en este dispositivo (¿navegación privada?). Perderás tu personaje al cerrar la página.",
-    tags: {
-      spell: "Hechizo", attack: "Ataque", minion: "Esbirro", trap: "Trampa", totem: "Tótem", melee: "Cuerpo a cuerpo",
-      projectile: "Proyectil", fire: "Fuego", cold: "Frío", lightning: "Rayo", chaos: "Caos", physical: "Físico",
-    },
+  filterTitle: "Set up your loot filter",
+  filterHelp: (name) => `The loot filter colours the loot on the ground, so you can see at a glance what's worth picking up. This site then tells you what to do with it in town. This filter is made for ${name}'s weapon and armour.`,
+  filterFile: (file) => `File: ${file}`,
+  filterHow: "How to install it",
+  filterHowPc: "How to install it on the PC",
+  filterGetTitle: "Get it on the PC you play on",
+  filterCodeHelp: "Loot filters only work in the PC game, so set it up there: open this site on your PC and type this code, or send yourself the link. It opens this filter and your vendor search.",
+  filterOnPc: "On your PC right now? Download it here",
+  filterOnPhone: "On your phone or tablet? Get a code for your PC",
+  filterConfirm: "I confirm that I've installed the loot filter.",
+  filterConfirmHelp: "The site can't see your game: tick this once the filter is picked in the game's options.",
+  finish: "Finish character setup",
+  loadoutTitle: "Recommended equipment",
+  mainHand: "Main hand",
+  offHand: "Off-hand",
+  noOffhand: "None: it needs both hands",
+  loadoutWhy: {
+    bow: () => "Bows take a quiver in the other hand: it adds damage or other bonuses to your arrows.",
+    twoHanded: (main) => `A ${main} needs both hands, so there's no off-hand. All your damage comes from the weapon.`,
+    wand: () => "The wand casts your spells. A sceptre in the other hand gives Spirit, which powers buffs and minions.",
+    sceptre: (main, off) => `The sceptre gives Spirit for your minions and buffs. Hold a ${off} in the other hand for defence.`,
+    shieldSkill: (main, off, skill) => `${skill} needs a shield in your other hand. A ${off} matches your defence.`,
+    martial: (main, off) => `A one-handed ${main} leaves a hand free for a shield: more defence, and you can block. A ${off} matches your defence.`,
+    chosenShield: (main, off) => `Your pick: a ${off} for more defence, and you can block.`,
+    chosenFocus: () => "Your pick: a focus, for more energy shield and spell stats.",
+    chosenSceptre: () => "Your pick: a sceptre, for Spirit to power buffs and minions.",
+    chosenTwoHanded: (main) => `Your pick: a two-handed ${main}. Bigger hits, no off-hand.`,
+  },
+  loadoutAlt: (alt) => `Or a ${alt}: more energy shield and spell stats instead of Spirit.`,
+  offhandTitle: "Your off-hand",
+  offhandHelp: "★ is our suggestion. Pick another if you prefer: the advice and your loot filter follow it.",
+  offhandNames: { focus: "Focus", sceptre: "Sceptre (Spirit)", twoHanded: "Two-handed, no off-hand" },
+  twoHandedName: (main) => `Two-handed ${main.toLowerCase()}`,
+  summaryTitle: "Your build",
+  defence: "Your defence",
+  defenceHelp: (cls, d) => `${cls} usually wears ${d}. Change it any time.`,
+  exceptional: "⭐ Worth checking on its own",
+  exceptionalHelp: "One of these makes an item worth comparing, even with nothing else good on it.",
+  offence: "Damage stats to look for",
+  defenceStats: "Survival stats to look for",
+  ignore: "Usually ignore",
+  reminder: "New act! Changed your main skill? Update it to keep the loot advice right.",
+  updateBuild: "Update skill",
+  noChanges: "No changes",
+  edit: "Edit character",
+  newChar: "New character",
+  openGuide: "Check an item",
+  welcomeTitle: "Start here: set up your character",
+  welcomeSteps: ["Pick your class", "Pick your main skill", "Pick your weapon and off-hand", "Pick your act", "Check your build", "Set up your loot filter"],
+  filterAlready: "You've already installed this filter for another character. Make sure it's the one picked in the game's options, then finish.",
+  welcomeTime: "Takes a few minutes, most of it installing the loot filter. Everything else in the app depends on it.",
+  nextAct: "Next act ▸",
+  bar: {
+    weapons: "Weapons",
+    level: (n) => `Level ${n}`,
+    edit: "Edit",
+    details: "Details",
+    hide: "Hide details",
+    town: "Town",
+    defence: "Defence",
+    noLevel: "Level not set: add it with Edit.",
+    switchChar: "Switch character",
+  },
+  lastAct: "Final act",
+  manage: "Edit / switch",
+  done: "Done",
+  others: "Other characters",
+  switchTo: "Switch",
+  remove: "Delete",
+  confirmDelete: (n) => `Delete ${n}? This can't be undone.`,
+  saveFailed: "Couldn't save on this device (private browsing?). Your character will be lost when you close the page.",
+  tags: {
+    spell: "Spell", attack: "Attack", minion: "Minion", trap: "Trap", totem: "Totem", melee: "Melee",
+    projectile: "Projectile", fire: "Fire", cold: "Cold", lightning: "Lightning", chaos: "Chaos", physical: "Physical",
   },
 };
 
 // --- helpers -----------------------------------------------------------------
 const escapeHtml = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const tr = (text) => (text ? text[lang] || text.en : "");
-const ct = () => charI18n[lang];
-const skillName = (id) => tr(CharEngine.skillData[id]?.name) || id;
-const className = (id) => tr(CharEngine.classDefaults[id]?.name) || id;
-const weaponName = (id) => tr(CharEngine.weaponNames[id]) || id;
-const defenceLabel = (list) => list.map((d) => tr(CharEngine.defenceNames[d])).join(" / ");
+const ct = () => charI18n;
+const skillName = (id) => CharEngine.skillData[id]?.name || id;
+const className = (id) => CharEngine.classDefaults[id]?.name || id;
+const weaponName = (id) => CharEngine.weaponNames[id] || id;
+const defenceLabel = (list) => list.map((d) => CharEngine.defenceNames[d]).join(" / ");
 // url from CharEngine.skillIconUrl / weaponIconUrl (pictures live in img/).
 const icon = (url, cls = "") => {
   return url ? `<img class="${cls}" src="${url}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : "";
 };
 const activeProfile = () => CharStore.getActive(charState);
 // Gold star for a recommended choice; the label is for screen readers.
-const recStar = () => `<span class="rec-star" role="img" aria-label="${lang === "es" ? "recomendado" : "recommended"}">★</span>`;
+const recStar = () => `<span class="rec-star" role="img" aria-label="recommended">★</span>`;
 const hasCharacters = () => charState.profiles.length > 0;
 
 function persist(next) {
@@ -384,7 +267,7 @@ function loadoutBox(profile) {
   const l = CharEngine.recommendedLoadout(profile);
   if (!l) return "";
   const main = l.twoHandedGrip ? t.twoHandedName(weaponName(l.main)) : weaponName(l.main);
-  const offName = l.shield ? tr(CharEngine.shieldNames[l.shield]) : l.offhand ? weaponName(l.offhand) : "";
+  const offName = l.shield ? CharEngine.shieldNames[l.shield] : l.offhand ? weaponName(l.offhand) : "";
   const offIcon = l.offhand ? icon(CharEngine.weaponIconUrl(l.offhand), "loadout-icon") : "";
   const skill = skillName(profile.skills.find((s) => s.role === "primary")?.id);
   const notes = [t.loadoutWhy[l.reason](weaponName(l.main).toLowerCase(), offName, skill)];
@@ -408,8 +291,8 @@ function renderClassStep() {
   const cards = Object.entries(CharEngine.classDefaults)
     .map(
       ([id, cls]) => `<button type="button" class="pick-card ${d.classId === id ? "selected" : ""}" data-action="pick-class" data-id="${id}">
-        <strong>${tr(cls.name)}</strong>
-        <span class="chips">${cls.attributes.map((a) => `<span class="chip attr-${a}">${tr(CharEngine.attributeNames[a])}</span>`).join("")}</span>
+        <strong>${cls.name}</strong>
+        <span class="chips">${cls.attributes.map((a) => `<span class="chip attr-${a}">${CharEngine.attributeNames[a]}</span>`).join("")}</span>
         <small>${t.usually}: ${defenceLabel(cls.defences)}</small>
       </button>`,
     )
@@ -495,7 +378,7 @@ function offhandPicker(profile) {
   const choices = CharEngine.offhandChoices(profile);
   const l = CharEngine.recommendedLoadout(profile);
   if (!choices.length || !l) return "";
-  const label = (c) => (CharEngine.shieldNames[c] ? tr(CharEngine.shieldNames[c]) : t.offhandNames[c]);
+  const label = (c) => (CharEngine.shieldNames[c] ? CharEngine.shieldNames[c] : t.offhandNames[c]);
   const chips = choices
     .map((c) => {
       const on = c === l.choice;
@@ -533,14 +416,14 @@ function defencePicker(current, classId) {
       return `<button type="button" class="chip-btn ${on ? "selected" : ""}" data-action="pick-defence" data-defences="${opt.join(",")}" aria-pressed="${on}">${defenceLabel(opt)}${usual ? recStar() : ""}</button>`;
     })
     .join("");
-  return `<h3>${t.defence}</h3><p class="note">${t.defenceHelp(tr(cls.name), defenceLabel(cls.defences))}</p><div class="chip-row">${chips}</div>`;
+  return `<h3>${t.defence}</h3><p class="note">${t.defenceHelp(cls.name, defenceLabel(cls.defences))}</p><div class="chip-row">${chips}</div>`;
 }
 
 // The stats a character wants. `onlyExceptional`: just the ⭐ list (setup
 // step 5, kept short; the full lists are on the character screen).
 function renderSummary(profile, { onlyExceptional = false } = {}) {
   const t = ct();
-  const sum = CharEngine.getBuildSummary(profile, lang);
+  const sum = CharEngine.getBuildSummary(profile);
   const rows = (list) =>
     list.map((m) => `<li><strong>${escapeHtml(m.name)}</strong><span>${escapeHtml(m.reason)}</span></li>`).join("");
   const exceptional = sum.exceptional.length ? `<section class="sum-block exceptional"><h3>${t.exceptional}</h3><p class="note">${t.exceptionalHelp}</p><ul>${rows(sum.exceptional)}</ul></section>` : "";
@@ -579,9 +462,9 @@ function renderFilterStep() {
   // download and the install steps. A link switches if the guess is wrong.
   const head = `<h2>${t.filterTitle}</h2><p class="note">${t.filterHelp(escapeHtml(p.name))}</p>
     ${already ? `<p class="town-done" role="status">${t.filterAlready}</p>` : ""}`;
-  const download = `<div class="actions"><button type="button" class="primary big" data-action="wiz-filter-download">⬇ ${copy[lang].filter.download}</button>
+  const download = `<div class="actions"><button type="button" class="primary big" data-action="wiz-filter-download">⬇ ${copy.filter.download}</button>
     <span class="hint">${t.filterFile(CharEngine.filterFileName(f.options))}</span></div>`;
-  const steps = `${filterInstallSteps(f.options)}<p class="hint">${copy[lang].filter.console}</p>`;
+  const steps = `${filterInstallSteps(f.options)}<p class="hint">${copy.filter.console}</p>`;
   const body = onHandheld()
     ? `<h3>${t.filterGetTitle}</h3><p class="note">${t.filterCodeHelp}</p>${filterLinkBox(p)}
       <details class="filter-how"><summary>${t.filterHowPc}</summary>${steps}</details>`
@@ -653,7 +536,7 @@ function loadoutLabel(profile) {
   const l = CharEngine.recommendedLoadout(profile);
   if (!l) return weaponName(profile.weapon);
   if (l.twoHandedGrip) return ct().twoHandedName(weaponName(l.main));
-  const off = l.shield ? tr(CharEngine.shieldNames[l.shield]) : l.offhand ? weaponName(l.offhand) : "";
+  const off = l.shield ? CharEngine.shieldNames[l.shield] : l.offhand ? weaponName(l.offhand) : "";
   return off ? `${weaponName(l.main)} + ${off}` : weaponName(l.main);
 }
 
@@ -676,7 +559,7 @@ function renderCharCard() {
   const who = [className(p.classId), escapeHtml(skillName(skillId))].filter((x) => x !== name).join(" · ");
   const where = [t.act(p.act), p.level ? b.level(p.level) : ""].filter(Boolean).join(" | ");
   const l = CharEngine.recommendedLoadout(p);
-  const why = l ? t.loadoutWhy[l.reason](weaponName(l.main).toLowerCase(), l.shield ? tr(CharEngine.shieldNames[l.shield]) : weaponName(l.offhand || ""), skillName(skillId)) : "";
+  const why = l ? t.loadoutWhy[l.reason](weaponName(l.main).toLowerCase(), l.shield ? CharEngine.shieldNames[l.shield] : weaponName(l.offhand || ""), skillName(skillId)) : "";
   const details = cardOpen
     ? `<div class="status-details" id="statusDetails">
         <dl>

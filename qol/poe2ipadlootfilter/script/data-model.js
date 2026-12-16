@@ -94,10 +94,7 @@
   const skillOverrides = {
     spark: {
       conditionalTags: ["cold"],
-      conditionalNote: {
-        en: "Spark can consume Cold Infusion to add cold damage.",
-        es: "Spark puede consumir Infusión de Frío para añadir daño de frío.",
-      },
+      conditionalNote: "Spark can consume Cold Infusion to add cold damage.",
     },
     rollingSlam: { weapons: { required: [], best: ["mace"], viable: MELEE_WEAPONS.filter((w) => w !== "mace") } },
     tempestFlurry: { weapons: { required: [], best: ["quarterstaff"], viable: MELEE_WEAPONS.filter((w) => w !== "quarterstaff") } },
@@ -109,7 +106,7 @@
     const override = skillOverrides[id] || {};
     skillData[id] = {
       ...raw,
-      name: { en: raw.name, es: raw.name }, // the export is English-only
+      name: raw.name, // the export is English-only
       conditionalTags: [],
       weapons: defaultWeapons(raw),
       defaultRole: raw.canBePrimary ? "secondary" : "utility",
@@ -135,98 +132,97 @@
   // appearsOn  : slots / weapon types where a source rolls in the campaign.
   //              DERIVED: the test fails if it differs from slot-mods.json.
   // explain    : beginner text; {skill} = the skill that makes it relevant
-  const t = (en, es) => ({ en, es });
   const NONE = { all: [], any: [] };
 
   const modifierData = {
     // === Spell offence ======================================================
     spellSkillLevels: {
       kind: "offence", tier: "exceptional", match: { all: ["spell"], any: [] },
-      name: t("+# to Level of all Spell Skills", "+# al nivel de todas las gemas de hechizo"),
+      name: "+# to Level of all Spell Skills",
       sources: ["+# to Level of all Spell Skills"],
       appearsOn: ["amulet", "focus", "staff", "wand"],
-      explain: t("Raises the level of {skill}, a big damage jump on its own.", "Sube el nivel de {skill}; por sí solo es un gran aumento de daño."),
+      explain: "Raises the level of {skill}, a big damage jump on its own.",
     },
     lightningSpellLevels: {
       kind: "offence", tier: "exceptional", match: { all: ["spell", "lightning"], any: [] },
-      name: t("+# to Level of all Lightning Spell Skills", "+# al nivel de todas las gemas de hechizo de rayo"),
+      name: "+# to Level of all Lightning Spell Skills",
       sources: ["+# to Level of all Lightning Spell Skills"],
       appearsOn: ["staff", "wand"],
-      explain: t("Raises the level of {skill}, a big damage jump on its own.", "Sube el nivel de {skill}; por sí solo es un gran aumento de daño."),
+      explain: "Raises the level of {skill}, a big damage jump on its own.",
     },
     coldSpellLevels: {
       kind: "offence", tier: "exceptional", match: { all: ["spell", "cold"], any: [] },
-      name: t("+# to Level of all Cold Spell Skills", "+# al nivel de todas las gemas de hechizo de frío"),
+      name: "+# to Level of all Cold Spell Skills",
       sources: ["+# to Level of all Cold Spell Skills"],
       appearsOn: ["staff", "wand"],
-      explain: t("Raises the level of {skill}, a big damage jump on its own.", "Sube el nivel de {skill}; por sí solo es un gran aumento de daño."),
+      explain: "Raises the level of {skill}, a big damage jump on its own.",
     },
     fireSpellLevels: {
       kind: "offence", tier: "exceptional", match: { all: ["spell", "fire"], any: [] },
-      name: t("+# to Level of all Fire Spell Skills", "+# al nivel de todas las gemas de hechizo de fuego"),
+      name: "+# to Level of all Fire Spell Skills",
       sources: ["+# to Level of all Fire Spell Skills"],
       appearsOn: ["staff", "wand"],
-      explain: t("Raises the level of {skill}, a big damage jump on its own.", "Sube el nivel de {skill}; por sí solo es un gran aumento de daño."),
+      explain: "Raises the level of {skill}, a big damage jump on its own.",
     },
     chaosSpellLevels: {
       kind: "offence", tier: "exceptional", match: { all: ["spell", "chaos"], any: [] },
-      name: t("+# to Level of all Chaos Spell Skills", "+# al nivel de todas las gemas de hechizo de caos"),
+      name: "+# to Level of all Chaos Spell Skills",
       sources: ["+# to Level of all Chaos Spell Skills"],
       appearsOn: ["staff", "wand"],
-      explain: t("Raises the level of {skill}, a big damage jump on its own.", "Sube el nivel de {skill}; por sí solo es un gran aumento de daño."),
+      explain: "Raises the level of {skill}, a big damage jump on its own.",
     },
     physicalSpellLevels: {
       kind: "offence", tier: "exceptional", match: { all: ["spell", "physical"], any: [] },
-      name: t("+# to Level of all Physical Spell Skills", "+# al nivel de todas las gemas de hechizo físico"),
+      name: "+# to Level of all Physical Spell Skills",
       sources: ["+# to Level of all Physical Spell Skills"],
       appearsOn: ["staff", "wand"],
-      explain: t("Raises the level of {skill}, a big damage jump on its own.", "Sube el nivel de {skill}; por sí solo es un gran aumento de daño."),
+      explain: "Raises the level of {skill}, a big damage jump on its own.",
     },
     moreSpellDamage: {
       kind: "offence", tier: "high", match: { all: ["spell"], any: [] },
-      name: t("#% more Spell Damage", "#% más daño de hechizos"),
+      name: "#% more Spell Damage",
       sources: ["#% more Spell Damage", "#% more Spell Damage / +# to maximum Mana"],
       appearsOn: ["focus", "staff", "wand"],
-      explain: t("Directly increases {skill}'s damage.", "Aumenta directamente el daño de {skill}."),
+      explain: "Directly increases {skill}'s damage.",
     },
     spellDamage: {
       kind: "offence", tier: "high", match: { all: ["spell"], any: [] },
-      name: t("#% increased Spell Damage", "#% de daño de hechizos aumentado"),
+      name: "#% increased Spell Damage",
       sources: ["#% increased Spell Damage"],
       appearsOn: ["amulet"],
-      explain: t("Directly increases {skill}'s damage.", "Aumenta directamente el daño de {skill}."),
+      explain: "Directly increases {skill}'s damage.",
     },
     castSpeed: {
       kind: "offence", tier: "high", match: { all: ["spell"], any: [] },
-      name: t("#% increased Cast Speed", "#% de velocidad de lanzamiento aumentada"),
+      name: "#% increased Cast Speed",
       sources: ["#% increased Cast Speed"],
       appearsOn: ["amulet", "focus", "ring", "staff", "wand"],
-      explain: t("Lets you cast {skill} more often.", "Te permite lanzar {skill} más seguido."),
+      explain: "Lets you cast {skill} more often.",
     },
     spellProjectiles: {
       kind: "offence", tier: "high", match: { all: ["spell", "projectile"], any: [] },
-      name: t("Chance for Spells to fire additional Projectiles", "Probabilidad de que los hechizos disparen proyectiles adicionales"),
+      name: "Chance for Spells to fire additional Projectiles",
       sources: ["#% chance for Spell Skills to fire # additional Projectiles"],
       appearsOn: ["staff", "wand"],
-      explain: t("More {skill} projectiles means more hits.", "Más proyectiles de {skill} significa más golpes."),
+      explain: "More {skill} projectiles means more hits.",
     },
     spellCritChance: {
       kind: "offence", tier: "useful", match: { all: ["spell"], any: [] },
-      name: t("#% increased Critical Hit Chance for Spells", "#% de probabilidad de golpe crítico con hechizos"),
+      name: "#% increased Critical Hit Chance for Spells",
       sources: ["#% increased Critical Hit Chance for Spells"],
       appearsOn: ["focus", "staff", "wand"],
-      explain: t("More critical hits with {skill}.", "Más golpes críticos con {skill}."),
+      explain: "More critical hits with {skill}.",
     },
     spellCritDamage: {
       kind: "offence", tier: "conditional", match: { all: ["spell"], any: [] },
-      name: t("#% increased Critical Spell Damage Bonus", "#% de bonificación de daño crítico de hechizos"),
+      name: "#% increased Critical Spell Damage Bonus",
       sources: ["#% increased Critical Spell Damage Bonus"],
       appearsOn: ["focus", "staff", "wand"],
-      explain: t("Only good if {skill} crits often.", "Solo sirve si {skill} hace muchos críticos."),
+      explain: "Only good if {skill} crits often.",
     },
     maximumMana: {
       kind: "offence", tier: "useful", match: { all: [], any: ["spell", "attack"] },
-      name: t("+# to maximum Mana / % increased maximum Mana", "+# de maná máximo / % de maná máximo aumentado"),
+      name: "+# to maximum Mana / % increased maximum Mana",
       sources: [
         "+# to maximum Mana", "#% increased maximum Mana", "#% more Spell Damage / +# to maximum Mana",
         "#% increased Armour / +# to maximum Mana", "#% increased Evasion Rating / +# to maximum Mana",
@@ -235,185 +231,185 @@
         "#% increased Spirit / +# to maximum Mana",
       ],
       appearsOn: ["amulet", "belt", "boots", "focus", "gloves", "helmet", "ring", "sceptre", "staff", "wand"],
-      explain: t("More mana to keep using {skill}.", "Más maná para seguir usando {skill}."),
+      explain: "More mana to keep using {skill}.",
     },
     manaSustain: {
       kind: "offence", tier: "useful", match: { all: [], any: ["spell", "attack"] },
-      name: t("Mana Regeneration / Mana per enemy killed", "Regeneración de maná / maná por enemigo asesinado"),
+      name: "Mana Regeneration / Mana per enemy killed",
       sources: ["#% increased Mana Regeneration Rate", "#% increased Light Radius / #% increased Mana Regeneration Rate", "Gain # Mana per enemy killed"],
       appearsOn: ["amulet", "axe", "bow", "claw", "crossbow", "dagger", "flail", "focus", "gloves", "mace", "quarterstaff", "quiver", "ring", "sceptre", "spear", "staff", "sword", "talisman", "wand"],
-      explain: t("Helps you keep using {skill} without running dry.", "Te ayuda a seguir usando {skill} sin quedarte sin maná."),
+      explain: "Helps you keep using {skill} without running dry.",
     },
     // === Damage for any skill ===============================================
     damageAsExtra: {
       kind: "offence", tier: "high", match: { all: [], any: ["spell", "attack"] },
-      name: t("Gain #% of Damage as Extra Fire / Cold / Lightning", "Gana #% del daño como daño extra de fuego / frío / rayo"),
+      name: "Gain #% of Damage as Extra Fire / Cold / Lightning",
       sources: ["Gain #% of Damage as Extra Fire Damage", "Gain #% of Damage as Extra Cold Damage", "Gain #% of Damage as Extra Lightning Damage"],
       appearsOn: ["staff", "wand"],
-      explain: t("Adds extra damage to every {skill} hit.", "Añade daño extra a cada golpe de {skill}."),
+      explain: "Adds extra damage to every {skill} hit.",
     },
     lightningDamage: {
       kind: "offence", tier: "high", match: { all: ["lightning"], any: [] },
-      name: t("#% increased Lightning Damage", "#% de daño de rayo aumentado"),
+      name: "#% increased Lightning Damage",
       sources: ["#% increased Lightning Damage"],
       appearsOn: ["ring"],
-      explain: t("Increases {skill}'s lightning damage.", "Aumenta el daño de rayo de {skill}."),
+      explain: "Increases {skill}'s lightning damage.",
     },
     coldDamage: {
       kind: "offence", tier: "high", match: { all: ["cold"], any: [] },
-      name: t("#% increased Cold Damage", "#% de daño de frío aumentado"),
+      name: "#% increased Cold Damage",
       sources: ["#% increased Cold Damage"],
       appearsOn: ["ring"],
-      explain: t("Increases {skill}'s cold damage.", "Aumenta el daño de frío de {skill}."),
+      explain: "Increases {skill}'s cold damage.",
     },
     fireDamage: {
       kind: "offence", tier: "high", match: { all: ["fire"], any: [] },
-      name: t("#% increased Fire Damage", "#% de daño de fuego aumentado"),
+      name: "#% increased Fire Damage",
       sources: ["#% increased Fire Damage"],
       appearsOn: ["ring"],
-      explain: t("Increases {skill}'s fire damage.", "Aumenta el daño de fuego de {skill}."),
+      explain: "Increases {skill}'s fire damage.",
     },
     chaosDamage: {
       kind: "offence", tier: "high", match: { all: ["chaos"], any: [] },
-      name: t("#% increased Chaos Damage", "#% de daño de caos aumentado"),
+      name: "#% increased Chaos Damage",
       sources: ["#% increased Chaos Damage"],
       appearsOn: ["ring"],
-      explain: t("Increases {skill}'s chaos damage.", "Aumenta el daño de caos de {skill}."),
+      explain: "Increases {skill}'s chaos damage.",
     },
     shockChance: {
       kind: "offence", tier: "useful", match: { all: ["lightning"], any: [] },
-      name: t("#% increased chance to Shock", "#% de probabilidad de electrocutar aumentada"),
+      name: "#% increased chance to Shock",
       sources: ["#% increased chance to Shock"],
       appearsOn: ["staff", "wand"],
-      explain: t("Shocked enemies take more damage from {skill}.", "Los enemigos electrocutados reciben más daño de {skill}."),
+      explain: "Shocked enemies take more damage from {skill}.",
     },
     freezeBuildup: {
       kind: "offence", tier: "useful", match: { all: ["cold"], any: [] },
-      name: t("#% increased Freeze Buildup", "#% de acumulación de congelación aumentada"),
+      name: "#% increased Freeze Buildup",
       sources: ["#% increased Freeze Buildup"],
       appearsOn: ["staff", "wand"],
-      explain: t("{skill} freezes enemies faster.", "{skill} congela a los enemigos más rápido."),
+      explain: "{skill} freezes enemies faster.",
     },
     igniteChance: {
       kind: "offence", tier: "useful", match: { all: ["fire"], any: [] },
-      name: t("#% increased Flammability Magnitude", "#% de magnitud de inflamabilidad aumentada"),
+      name: "#% increased Flammability Magnitude",
       sources: ["#% increased Flammability Magnitude"],
       appearsOn: ["staff", "wand"],
-      explain: t("{skill} ignites enemies more easily.", "{skill} incendia a los enemigos más fácilmente."),
+      explain: "{skill} ignites enemies more easily.",
     },
     critChance: {
       kind: "offence", tier: "conditional", match: NONE,
-      name: t("#% increased Critical Hit Chance", "#% de probabilidad de golpe crítico aumentada"),
+      name: "#% increased Critical Hit Chance",
       sources: ["#% increased Critical Hit Chance", "#% increased Critical Hit Chance for Attacks"],
       appearsOn: ["amulet", "axe", "bow", "claw", "crossbow", "dagger", "flail", "gloves", "helmet", "mace", "quarterstaff", "quiver", "spear", "sword", "talisman"],
-      explain: t("Only good if your build crits often.", "Solo sirve si tu build hace muchos críticos."),
+      explain: "Only good if your build crits often.",
     },
     critDamage: {
       kind: "offence", tier: "conditional", match: NONE,
-      name: t("Critical Damage Bonus", "Bonificación de daño crítico"),
+      name: "Critical Damage Bonus",
       sources: ["#% increased Critical Damage Bonus", "+#% to Critical Damage Bonus", "#% increased Critical Damage Bonus for Attack Damage"],
       appearsOn: ["amulet", "axe", "bow", "claw", "crossbow", "dagger", "flail", "mace", "quarterstaff", "quiver", "spear", "sword", "talisman"],
-      explain: t("Only good if your build crits often.", "Solo sirve si tu build hace muchos críticos."),
+      explain: "Only good if your build crits often.",
     },
     // === Attack offence =====================================================
     meleeSkillLevels: {
       kind: "offence", tier: "exceptional", match: { all: ["attack", "melee"], any: [] },
-      name: t("+# to Level of all Melee Skills", "+# al nivel de todas las gemas cuerpo a cuerpo"),
+      name: "+# to Level of all Melee Skills",
       sources: ["+# to Level of all Melee Skills"],
       appearsOn: ["amulet", "axe", "claw", "dagger", "flail", "gloves", "mace", "quarterstaff", "spear", "sword", "talisman"],
-      explain: t("Raises the level of {skill}, a big damage jump on its own.", "Sube el nivel de {skill}; por sí solo es un gran aumento de daño."),
+      explain: "Raises the level of {skill}, a big damage jump on its own.",
     },
     projectileSkillLevels: {
       kind: "offence", tier: "exceptional", match: { all: ["projectile"], any: [] },
-      name: t("+# to Level of all Projectile Skills", "+# al nivel de todas las gemas de proyectil"),
+      name: "+# to Level of all Projectile Skills",
       sources: ["+# to Level of all Projectile Skills"],
       appearsOn: ["amulet", "bow", "crossbow", "quiver", "spear"],
-      explain: t("Raises the level of {skill}, a big damage jump on its own.", "Sube el nivel de {skill}; por sí solo es un gran aumento de daño."),
+      explain: "Raises the level of {skill}, a big damage jump on its own.",
     },
     localPhysicalDamage: {
       kind: "offence", tier: "high", match: { all: ["attack"], any: [] },
-      name: t("#% increased Physical Damage (weapon)", "#% de daño físico aumentado (arma)"),
+      name: "#% increased Physical Damage (weapon)",
       sources: ["#% increased Physical Damage", "#% increased Physical Damage / +# to Accuracy Rating"],
       appearsOn: ["axe", "bow", "claw", "crossbow", "dagger", "flail", "mace", "quarterstaff", "spear", "sword", "talisman"],
-      explain: t("Raises the weapon's base damage, which {skill} uses for every hit.", "Sube el daño base del arma, que {skill} usa en cada golpe."),
+      explain: "Raises the weapon's base damage, which {skill} uses for every hit.",
     },
     localAddedDamage: {
       kind: "offence", tier: "high", match: { all: ["attack"], any: [] },
-      name: t("Adds # to # Damage (weapon)", "Añade # a # de daño (arma)"),
+      name: "Adds # to # Damage (weapon)",
       sources: ["Adds # to # Physical Damage", "Adds # to # Fire Damage", "Adds # to # Cold Damage", "Adds # to # Lightning Damage"],
       appearsOn: ["axe", "bow", "claw", "crossbow", "dagger", "flail", "mace", "quarterstaff", "spear", "sword", "talisman"],
-      explain: t("Adds flat damage to every {skill} hit.", "Añade daño fijo a cada golpe de {skill}."),
+      explain: "Adds flat damage to every {skill} hit.",
     },
     addedDamageToAttacks: {
       kind: "offence", tier: "high", match: { all: ["attack"], any: [] },
-      name: t("Adds # to # Damage to Attacks", "Añade # a # de daño a los ataques"),
+      name: "Adds # to # Damage to Attacks",
       sources: [
         "Adds # to # Physical Damage to Attacks", "Adds # to # Fire damage to Attacks",
         "Adds # to # Cold damage to Attacks", "Adds # to # Lightning damage to Attacks",
       ],
       appearsOn: ["gloves", "quiver", "ring"],
-      explain: t("Adds flat damage to every {skill} hit.", "Añade daño fijo a cada golpe de {skill}."),
+      explain: "Adds flat damage to every {skill} hit.",
     },
     elementalAttackDamage: {
       kind: "offence", tier: "high", match: { all: ["attack"], any: ["fire", "cold", "lightning"] },
-      name: t("#% increased Elemental Damage with Attacks", "#% de daño elemental con ataques aumentado"),
+      name: "#% increased Elemental Damage with Attacks",
       sources: ["#% increased Elemental Damage with Attacks"],
       appearsOn: ["axe", "bow", "claw", "crossbow", "dagger", "flail", "mace", "quarterstaff", "spear", "sword", "talisman"],
-      explain: t("Increases {skill}'s elemental damage.", "Aumenta el daño elemental de {skill}."),
+      explain: "Increases {skill}'s elemental damage.",
     },
     bowDamage: {
       kind: "offence", tier: "high", match: { all: ["bow"], any: [] },
-      name: t("#% increased Damage with Bow Skills", "#% de daño con habilidades de arco aumentado"),
+      name: "#% increased Damage with Bow Skills",
       sources: ["#% increased Damage with Bow Skills"],
       appearsOn: ["quiver"],
-      explain: t("Increases {skill}'s damage.", "Aumenta el daño de {skill}."),
+      explain: "Increases {skill}'s damage.",
     },
     attackSpeed: {
       kind: "offence", tier: "high", match: { all: ["attack"], any: [] },
-      name: t("#% increased Attack Speed", "#% de velocidad de ataque aumentada"),
+      name: "#% increased Attack Speed",
       sources: ["#% increased Attack Speed"],
       appearsOn: ["axe", "bow", "claw", "crossbow", "dagger", "flail", "gloves", "mace", "quarterstaff", "quiver", "spear", "sword", "talisman"],
-      explain: t("Lets you use {skill} more often.", "Te permite usar {skill} más seguido."),
+      explain: "Lets you use {skill} more often.",
     },
     bowProjectiles: {
       kind: "offence", tier: "useful", match: { all: ["bow"], any: [] },
-      name: t("Bow Attacks fire an additional Projectile", "Los ataques con arco disparan un proyectil adicional"),
+      name: "Bow Attacks fire an additional Projectile",
       sources: ["Bow Attacks have +#% Surpassing chance to fire an additional Projectile"],
       appearsOn: ["bow", "quiver"],
-      explain: t("More {skill} arrows means more hits.", "Más flechas de {skill} significa más golpes."),
+      explain: "More {skill} arrows means more hits.",
     },
     projectileSpeed: {
       kind: "offence", tier: "useful", match: { all: ["projectile"], any: [] },
-      name: t("#% increased Projectile Speed", "#% de velocidad de proyectiles aumentada"),
+      name: "#% increased Projectile Speed",
       sources: ["#% increased Projectile Speed"],
       appearsOn: ["quiver"],
-      explain: t("{skill} projectiles travel faster.", "Los proyectiles de {skill} viajan más rápido."),
+      explain: "{skill} projectiles travel faster.",
     },
     accuracy: {
       kind: "offence", tier: "useful", match: { all: ["attack"], any: [] },
-      name: t("+# to Accuracy Rating", "+# de precisión"),
+      name: "+# to Accuracy Rating",
       sources: ["+# to Accuracy Rating", "#% increased Light Radius / +# to Accuracy Rating", "#% increased Physical Damage / +# to Accuracy Rating"],
       appearsOn: ["amulet", "axe", "bow", "claw", "crossbow", "dagger", "flail", "gloves", "helmet", "mace", "quarterstaff", "quiver", "ring", "spear", "sword", "talisman"],
-      explain: t("Makes {skill} miss less.", "Hace que {skill} falle menos."),
+      explain: "Makes {skill} miss less.",
     },
     attackSustain: {
       kind: "offence", tier: "useful", match: { all: ["attack"], any: [] },
-      name: t("Life Leech / Life per Enemy Hit", "Robo de vida / vida por enemigo golpeado"),
+      name: "Life Leech / Life per Enemy Hit",
       sources: [
         "Leech #% of Physical Attack Damage as Life", "Leech #% of Physical Attack Damage as Mana",
         "Leeches #% of Physical Damage as Life", "Leeches #% of Physical Damage as Mana",
         "Gain # Life per Enemy Hit with Attacks", "Grants # Life per Enemy Hit",
       ],
       appearsOn: ["axe", "bow", "claw", "crossbow", "dagger", "flail", "gloves", "mace", "quarterstaff", "ring", "spear", "sword", "talisman"],
-      explain: t("Heals you while you hit with {skill}.", "Te cura mientras golpeas con {skill}."),
+      explain: "Heals you while you hit with {skill}.",
     },
     // === Minions ============================================================
     minionSkillLevels: {
       kind: "offence", tier: "exceptional", match: { all: ["minion"], any: [] },
-      name: t("+# to Level of all Minion Skills", "+# al nivel de todas las gemas de esbirro"),
+      name: "+# to Level of all Minion Skills",
       sources: ["+# to Level of all Minion Skills"],
       appearsOn: ["amulet", "helmet", "sceptre"],
-      explain: t("Raises the level of {skill}, a big damage jump on its own.", "Sube el nivel de {skill}; por sí solo es un gran aumento de daño."),
+      explain: "Raises the level of {skill}, a big damage jump on its own.",
     },
     // Sceptre Spirit, the one place a roll value matters: 40%+ increased Spirit
     // (tier 4+, item level 33+) is worth comparing on its own. Sceptres have
@@ -423,77 +419,77 @@
     // talisman); see sceptreUse().
     sceptreSpiritHigh: {
       kind: "offence", tier: "exceptional", match: NONE, needsFreeHand: true,
-      name: t("40% or more increased Spirit (item shows Spirit 140+)", "40% o más de espíritu aumentado (el objeto muestra 140+ de espíritu)"),
+      name: "40% or more increased Spirit (item shows Spirit 140+)",
       sources: ["#% increased Spirit"],
       appearsOn: ["sceptre"],
-      explain: t("Lots of Spirit: room for more minions and buffs.", "Mucho espíritu: espacio para más esbirros y bonificaciones."),
+      explain: "Lots of Spirit: room for more minions and buffs.",
     },
     sceptreSpirit: {
       kind: "offence", tier: "high", match: NONE, needsFreeHand: true,
-      name: t("Increased Spirit, under 40%", "Espíritu aumentado, menos del 40%"),
+      name: "Increased Spirit, under 40%",
       sources: ["#% increased Spirit", "#% increased Spirit / +# to maximum Mana"],
       appearsOn: ["sceptre"],
-      explain: t("More Spirit: room for more minions and buffs.", "Más espíritu: espacio para más esbirros y bonificaciones."),
+      explain: "More Spirit: room for more minions and buffs.",
     },
     // One entry per line that can roll, so a sceptre with three ally stats
     // counts three good stats (they used to share one checkbox).
     allyDamage: {
       kind: "offence", tier: "high", match: { all: ["minion"], any: [] },
-      name: t("Allies in your Presence deal #% increased Damage", "Los aliados en tu presencia infligen #% de daño aumentado"),
+      name: "Allies in your Presence deal #% increased Damage",
       sources: ["Allies in your Presence deal #% increased Damage"],
       appearsOn: ["sceptre"],
-      explain: t("Your minions hit harder.", "Tus esbirros golpean más fuerte."),
+      explain: "Your minions hit harder.",
     },
     allyAddedDamage: {
       kind: "offence", tier: "high", match: { all: ["minion"], any: [] },
-      name: t("Allies in your Presence deal # to # added Attack Damage (any element)", "Los aliados en tu presencia infligen # a # de daño de ataque añadido (cualquier elemento)"),
+      name: "Allies in your Presence deal # to # added Attack Damage (any element)",
       sources: [
         "Allies in your Presence deal # to # added Attack Physical Damage", "Allies in your Presence deal # to # added Attack Fire Damage",
         "Allies in your Presence deal # to # added Attack Cold Damage", "Allies in your Presence deal # to # added Attack Lightning Damage",
       ],
       appearsOn: ["sceptre"],
-      explain: t("Your minions hit harder.", "Tus esbirros golpean más fuerte."),
+      explain: "Your minions hit harder.",
     },
     allySpeed: {
       kind: "offence", tier: "high", match: { all: ["minion"], any: [] },
-      name: t("Allies in your Presence have #% increased Attack / Cast Speed", "Los aliados en tu presencia tienen #% de velocidad de ataque / lanzamiento aumentada"),
+      name: "Allies in your Presence have #% increased Attack / Cast Speed",
       sources: ["Allies in your Presence have #% increased Attack Speed", "Allies in your Presence have #% increased Cast Speed"],
       appearsOn: ["sceptre"],
-      explain: t("Your minions attack faster.", "Tus esbirros atacan más rápido."),
+      explain: "Your minions attack faster.",
     },
     minionLife: {
       kind: "offence", tier: "high", match: { all: ["minion"], any: [] },
-      name: t("Minions have #% increased maximum Life", "Los esbirros tienen #% de vida máxima aumentada"),
+      name: "Minions have #% increased maximum Life",
       sources: ["Minions have #% increased maximum Life"],
       appearsOn: ["sceptre"],
-      explain: t("Your minions die less often.", "Tus esbirros mueren menos."),
+      explain: "Your minions die less often.",
     },
     allyCritical: {
       kind: "offence", tier: "useful", match: { all: ["minion"], any: [] },
-      name: t("Allies in your Presence: Critical Hit Chance / Critical Damage", "Aliados en tu presencia: probabilidad / daño de golpe crítico"),
+      name: "Allies in your Presence: Critical Hit Chance / Critical Damage",
       sources: ["Allies in your Presence have #% increased Critical Hit Chance", "Allies in your Presence have #% increased Critical Damage Bonus"],
       appearsOn: ["sceptre"],
-      explain: t("A little more minion damage.", "Un poco más de daño de esbirros."),
+      explain: "A little more minion damage.",
     },
     allyDefences: {
       kind: "offence", tier: "useful", match: { all: ["minion"], any: [] },
-      name: t("Allies in your Presence: Resistances / Life Regeneration", "Aliados en tu presencia: resistencias / regeneración de vida"),
+      name: "Allies in your Presence: Resistances / Life Regeneration",
       sources: ["Allies in your Presence have +#% to all Elemental Resistances", "Allies in your Presence Regenerate # Life per second"],
       appearsOn: ["sceptre"],
-      explain: t("Your minions survive a bit longer.", "Tus esbirros sobreviven un poco más."),
+      explain: "Your minions survive a bit longer.",
     },
     spirit: {
       kind: "offence", tier: "conditional", match: NONE,
-      name: t("+# to Spirit", "+# de espíritu"),
+      name: "+# to Spirit",
       sources: ["+# to Spirit"],
       appearsOn: ["amulet", "chest"],
-      explain: t("Lets you keep more minions and buffs active.", "Te permite mantener más esbirros y bonificaciones activos."),
+      explain: "Lets you keep more minions and buffs active.",
     },
 
     // === Defence (same for everyone) =========================================
     maximumLife: {
       kind: "defence", tier: "high",
-      name: t("+# to maximum Life / % increased maximum Life", "+# de vida máxima / % de vida máxima aumentada"),
+      name: "+# to maximum Life / % increased maximum Life",
       sources: [
         "+# to maximum Life", "#% increased maximum Life",
         "#% increased Armour / +# to maximum Life", "#% increased Evasion Rating / +# to maximum Life",
@@ -501,72 +497,72 @@
         "#% increased Armour and Energy Shield / +# to maximum Life", "#% increased Evasion and Energy Shield / +# to maximum Life",
       ],
       appearsOn: ["amulet", "belt", "boots", "chest", "gloves", "helmet", "ring", "shield"],
-      explain: t("More life means fewer deaths in the campaign.", "Más vida significa menos muertes en la campaña."),
+      explain: "More life means fewer deaths in the campaign.",
     },
     fireResistance: {
       kind: "defence", tier: "high",
-      name: t("+#% to Fire Resistance", "+#% de resistencia al fuego"),
+      name: "+#% to Fire Resistance",
       sources: ["+#% to Fire Resistance"],
       appearsOn: ["amulet", "belt", "boots", "chest", "focus", "gloves", "helmet", "ring", "shield"],
-      explain: t("Resistances matter more each act.", "Las resistencias importan más en cada acto."),
+      explain: "Resistances matter more each act.",
     },
     coldResistance: {
       kind: "defence", tier: "high",
-      name: t("+#% to Cold Resistance", "+#% de resistencia al frío"),
+      name: "+#% to Cold Resistance",
       sources: ["+#% to Cold Resistance"],
       appearsOn: ["amulet", "belt", "boots", "chest", "focus", "gloves", "helmet", "ring", "shield"],
-      explain: t("Resistances matter more each act.", "Las resistencias importan más en cada acto."),
+      explain: "Resistances matter more each act.",
     },
     lightningResistance: {
       kind: "defence", tier: "high",
-      name: t("+#% to Lightning Resistance", "+#% de resistencia al rayo"),
+      name: "+#% to Lightning Resistance",
       sources: ["+#% to Lightning Resistance"],
       appearsOn: ["amulet", "belt", "boots", "chest", "focus", "gloves", "helmet", "ring", "shield"],
-      explain: t("Resistances matter more each act.", "Las resistencias importan más en cada acto."),
+      explain: "Resistances matter more each act.",
     },
     allResistances: {
       kind: "defence", tier: "high",
-      name: t("+#% to all Elemental Resistances", "+#% a todas las resistencias elementales"),
+      name: "+#% to all Elemental Resistances",
       sources: ["+#% to all Elemental Resistances"],
       appearsOn: ["amulet", "ring", "shield"],
-      explain: t("Three resistances in one line.", "Tres resistencias en una sola línea."),
+      explain: "Three resistances in one line.",
     },
     chaosResistance: {
       kind: "defence", tier: "useful",
-      name: t("+#% to Chaos Resistance", "+#% de resistencia al caos"),
+      name: "+#% to Chaos Resistance",
       sources: ["+#% to Chaos Resistance"],
       appearsOn: ["amulet", "belt", "boots", "chest", "focus", "gloves", "helmet", "ring", "shield"],
-      explain: t("Nice to have; less urgent than other resistances.", "Útil, pero menos urgente que otras resistencias."),
+      explain: "Nice to have; less urgent than other resistances.",
     },
     movementSpeed: {
       kind: "defence", tier: "high",
-      name: t("#% increased Movement Speed", "#% de velocidad de movimiento aumentada"),
+      name: "#% increased Movement Speed",
       sources: ["#% increased Movement Speed"],
       appearsOn: ["boots"],
-      explain: t("Faster campaign runs and easier dodging.", "Campaña más rápida y esquivar es más fácil."),
+      explain: "Faster campaign runs and easier dodging.",
     },
     lifeSustain: {
       kind: "defence", tier: "useful",
-      name: t("Life Regeneration / Life per enemy killed / Recoup", "Regeneración de vida / vida por enemigo asesinado / recuperación"),
+      name: "Life Regeneration / Life per enemy killed / Recoup",
       sources: ["# Life Regeneration per second", "Gain # Life per enemy killed", "#% of Damage taken Recouped as Life", "#% of Damage taken Recouped as Mana"],
       appearsOn: ["amulet", "axe", "belt", "boots", "bow", "chest", "claw", "crossbow", "dagger", "flail", "gloves", "helmet", "mace", "quarterstaff", "quiver", "ring", "spear", "staff", "sword", "talisman", "wand"],
-      explain: t("Keeps your life topped up between fights.", "Mantiene tu vida llena entre combates."),
+      explain: "Keeps your life topped up between fights.",
     },
     stunThreshold: {
       kind: "defence", tier: "useful",
-      name: t("+# to Stun Threshold", "+# de umbral de aturdimiento"),
+      name: "+# to Stun Threshold",
       sources: [
         "+# to Stun Threshold", "#% increased Armour / +# to Stun Threshold", "#% increased Evasion Rating / +# to Stun Threshold",
         "#% increased Energy Shield / +# to Stun Threshold", "#% increased Armour and Evasion / +# to Stun Threshold",
         "#% increased Armour and Energy Shield / +# to Stun Threshold", "#% increased Evasion and Energy Shield / +# to Stun Threshold",
       ],
       appearsOn: ["belt", "boots", "chest", "shield"],
-      explain: t("You get stunned less often.", "Te aturden con menos frecuencia."),
+      explain: "You get stunned less often.",
     },
     // === Defence (follows the character's preference) ========================
     armour: {
       kind: "defence", defenceType: "armour",
-      name: t("Armour (+# / % increased)", "Armadura (+# / % aumentada)"),
+      name: "Armour (+# / % increased)",
       sources: [
         "+# to Armour", "#% increased Armour", "#% increased Armour / +# to Armour", "#% increased Armour / +# to maximum Life",
         "#% increased Armour / +# to maximum Mana", "#% increased Armour / +# to Stun Threshold",
@@ -580,11 +576,11 @@
         "+#% of Armour also applies to Elemental Damage",
       ],
       appearsOn: ["amulet", "belt", "boots", "chest", "gloves", "helmet", "shield"],
-      explain: t("Matches your Armour defence.", "Coincide con tu defensa de armadura."),
+      explain: "Matches your Armour defence.",
     },
     evasion: {
       kind: "defence", defenceType: "evasion",
-      name: t("Evasion Rating (+# / % increased)", "Evasión (+# / % aumentada)"),
+      name: "Evasion Rating (+# / % increased)",
       sources: [
         "+# to Evasion Rating", "#% increased Evasion Rating", "#% increased Evasion Rating / +# to Evasion Rating",
         "#% increased Evasion Rating / +# to maximum Life", "#% increased Evasion Rating / +# to maximum Mana",
@@ -599,11 +595,11 @@
         "Gain Deflection Rating equal to #% of Evasion Rating",
       ],
       appearsOn: ["amulet", "boots", "chest", "gloves", "helmet", "ring", "shield"],
-      explain: t("Matches your Evasion defence.", "Coincide con tu defensa de evasión."),
+      explain: "Matches your Evasion defence.",
     },
     energyShield: {
       kind: "defence", defenceType: "energyShield",
-      name: t("Energy Shield (+# / % increased)", "Escudo de energía (+# / % aumentado)"),
+      name: "Energy Shield (+# / % increased)",
       sources: [
         "+# to maximum Energy Shield", "#% increased Energy Shield", "#% increased maximum Energy Shield",
         "#% increased Energy Shield / +# to maximum Energy Shield", "#% increased Energy Shield / +# to maximum Life",
@@ -618,73 +614,73 @@
         "#% increased Energy Shield Recharge Rate",
       ],
       appearsOn: ["amulet", "boots", "chest", "focus", "gloves", "helmet", "shield"],
-      explain: t("Matches your Energy Shield defence.", "Coincide con tu defensa de escudo de energía."),
+      explain: "Matches your Energy Shield defence.",
     },
 
     // === Attributes =========================================================
     strength: {
       kind: "attribute", attribute: "str",
-      name: t("+# to Strength", "+# de fuerza"),
+      name: "+# to Strength",
       sources: ["+# to Strength"],
       appearsOn: ["amulet", "axe", "belt", "boots", "chest", "crossbow", "flail", "gloves", "helmet", "mace", "ring", "sceptre", "shield", "spear", "sword", "talisman"],
-      explain: t("Helps meet gear and gem requirements.", "Ayuda a cumplir requisitos de equipo y gemas."),
+      explain: "Helps meet gear and gem requirements.",
     },
     dexterity: {
       kind: "attribute", attribute: "dex",
-      name: t("+# to Dexterity", "+# de destreza"),
+      name: "+# to Dexterity",
       sources: ["+# to Dexterity"],
       appearsOn: ["amulet", "boots", "bow", "chest", "claw", "crossbow", "dagger", "gloves", "helmet", "quarterstaff", "quiver", "ring", "shield", "spear", "sword"],
-      explain: t("Helps meet gear and gem requirements.", "Ayuda a cumplir requisitos de equipo y gemas."),
+      explain: "Helps meet gear and gem requirements.",
     },
     intelligence: {
       kind: "attribute", attribute: "int",
-      name: t("+# to Intelligence", "+# de inteligencia"),
+      name: "+# to Intelligence",
       sources: ["+# to Intelligence"],
       appearsOn: ["amulet", "boots", "chest", "dagger", "flail", "focus", "gloves", "helmet", "quarterstaff", "ring", "sceptre", "shield", "staff", "talisman", "wand"],
-      explain: t("Helps meet gear and gem requirements.", "Ayuda a cumplir requisitos de equipo y gemas."),
+      explain: "Helps meet gear and gem requirements.",
     },
     allAttributes: {
       kind: "attribute", attribute: "all",
-      name: t("+# to all Attributes", "+# a todos los atributos"),
+      name: "+# to all Attributes",
       sources: ["+# to all Attributes"],
       appearsOn: ["amulet", "ring"],
-      explain: t("Helps meet gear and gem requirements.", "Ayuda a cumplir requisitos de equipo y gemas."),
+      explain: "Helps meet gear and gem requirements.",
     },
 
     // === Utility (never makes an item worth keeping on its own) ============
     flasks: {
       kind: "utility", tier: "useful",
-      name: t("Flask charges / recovery", "Cargas / recuperación de frascos"),
+      name: "Flask charges / recovery",
       sources: [
         "#% increased Flask Charges gained", "#% reduced Flask Charges used", "Flasks gain # charges per Second",
         "#% increased Flask Life Recovery rate", "#% increased Flask Mana Recovery rate",
       ],
       appearsOn: ["belt"],
-      explain: t("Your potions refill faster or heal more.", "Tus frascos se recargan más rápido o curan más."),
+      explain: "Your potions refill faster or heal more.",
     },
     ailmentDurationOnYou: {
       kind: "utility", tier: "conditional",
-      name: t("Reduced Chill / Freeze / Shock / Ignite / Bleed / Poison duration on you", "Menor duración de congelación / electrocución / ignición / sangrado / veneno en ti"),
+      name: "Reduced Chill / Freeze / Shock / Ignite / Bleed / Poison duration on you",
       sources: [
         "#% reduced Chill Duration on you", "#% reduced Freeze Duration on you", "#% reduced Shock duration on you",
         "#% reduced Ignite Duration on you", "#% reduced Duration of Bleeding on You", "#% reduced Poison Duration on you",
       ],
       appearsOn: ["boots", "chest"],
-      explain: t("Nice, but rarely worth keeping an item for.", "Útil, pero rara vez vale la pena guardar un objeto por esto."),
+      explain: "Nice, but rarely worth keeping an item for.",
     },
     attributeRequirements: {
       kind: "utility", tier: "conditional",
-      name: t("#% reduced Attribute Requirements", "#% de requisitos de atributos reducidos"),
+      name: "#% reduced Attribute Requirements",
       sources: ["#% reduced Attribute Requirements"],
       appearsOn: ["axe", "boots", "bow", "chest", "claw", "crossbow", "dagger", "flail", "focus", "gloves", "helmet", "mace", "quarterstaff", "sceptre", "shield", "spear", "staff", "sword", "talisman", "wand"],
-      explain: t("Only matters if you can't equip something yet.", "Solo importa si aún no puedes equipar algo."),
+      explain: "Only matters if you can't equip something yet.",
     },
     itemRarity: {
       kind: "utility", tier: "irrelevant",
-      name: t("#% increased Rarity of Items found", "#% de rareza de objetos encontrados"),
+      name: "#% increased Rarity of Items found",
       sources: ["#% increased Rarity of Items found"],
       appearsOn: ["amulet", "boots", "gloves", "helmet", "ring"],
-      explain: t("Not worth giving up life or damage for in the campaign.", "En la campaña no vale la pena cambiar vida o daño por esto."),
+      explain: "Not worth giving up life or damage for in the campaign.",
     },
   };
   for (const id of Object.keys(modifierData)) {
@@ -747,16 +743,16 @@
   // The 10 released classes. The game data also has Marauder and Templar, but
   // only with unused placeholder ascendancies, so they're not playable yet.
   const classDefaults = {
-    warrior: { name: { en: "Warrior", es: "Guerrero" }, defences: ["armour"], attributes: ["str"], recommendedSkills: ["rollingSlam"], signatureTags: [] },
-    sorceress: { name: { en: "Sorceress", es: "Hechicera" }, defences: ["energyShield"], attributes: ["int"], recommendedSkills: ["spark", "frostbolt"], signatureTags: [] },
-    ranger: { name: { en: "Ranger", es: "Cazadora" }, defences: ["evasion"], attributes: ["dex"], recommendedSkills: ["lightningArrow"], signatureTags: ["bow"] },
-    huntress: { name: { en: "Huntress", es: "Cazadora" }, defences: ["evasion"], attributes: ["dex"], recommendedSkills: ["explosiveSpear", "fangsOfFrost"], signatureTags: ["spear"] },
-    monk: { name: { en: "Monk", es: "Monje" }, defences: ["evasion", "energyShield"], attributes: ["dex", "int"], recommendedSkills: ["tempestFlurry", "iceStrike"], signatureTags: [] },
-    mercenary: { name: { en: "Mercenary", es: "Mercenario" }, defences: ["armour", "evasion"], attributes: ["str", "dex"], recommendedSkills: [], signatureTags: ["crossbow"] },
-    duelist: { name: { en: "Duelist", es: "Duelista" }, defences: ["armour", "evasion"], attributes: ["str", "dex"], recommendedSkills: [], signatureTags: ["sword"] },
-    shadow: { name: { en: "Shadow", es: "Sombra" }, defences: ["evasion", "energyShield"], attributes: ["dex", "int"], recommendedSkills: [], signatureTags: [] },
-    witch: { name: { en: "Witch", es: "Bruja" }, defences: ["energyShield"], attributes: ["int"], recommendedSkills: ["raiseZombie"], signatureTags: [] },
-    druid: { name: { en: "Druid", es: "Druida" }, defences: ["armour", "energyShield"], attributes: ["str", "int"], recommendedSkills: [], signatureTags: [] },
+    warrior: { name: "Warrior", defences: ["armour"], attributes: ["str"], recommendedSkills: ["rollingSlam"], signatureTags: [] },
+    sorceress: { name: "Sorceress", defences: ["energyShield"], attributes: ["int"], recommendedSkills: ["spark", "frostbolt"], signatureTags: [] },
+    ranger: { name: "Ranger", defences: ["evasion"], attributes: ["dex"], recommendedSkills: ["lightningArrow"], signatureTags: ["bow"] },
+    huntress: { name: "Huntress", defences: ["evasion"], attributes: ["dex"], recommendedSkills: ["explosiveSpear", "fangsOfFrost"], signatureTags: ["spear"] },
+    monk: { name: "Monk", defences: ["evasion", "energyShield"], attributes: ["dex", "int"], recommendedSkills: ["tempestFlurry", "iceStrike"], signatureTags: [] },
+    mercenary: { name: "Mercenary", defences: ["armour", "evasion"], attributes: ["str", "dex"], recommendedSkills: [], signatureTags: ["crossbow"] },
+    duelist: { name: "Duelist", defences: ["armour", "evasion"], attributes: ["str", "dex"], recommendedSkills: [], signatureTags: ["sword"] },
+    shadow: { name: "Shadow", defences: ["evasion", "energyShield"], attributes: ["dex", "int"], recommendedSkills: [], signatureTags: [] },
+    witch: { name: "Witch", defences: ["energyShield"], attributes: ["int"], recommendedSkills: ["raiseZombie"], signatureTags: [] },
+    druid: { name: "Druid", defences: ["armour", "energyShield"], attributes: ["str", "int"], recommendedSkills: [], signatureTags: [] },
   };
 
   // Skill picker list for a class: hand-picked first, then every main skill
@@ -772,7 +768,7 @@
     const exact = (s) => (s.attributes.length === cls.attributes.length ? 0 : 1);
     const rest = Object.values(skillData)
       .filter((s) => s.canBePrimary && fits(s) && !cls.recommendedSkills.includes(s.id))
-      .sort((a, b) => signature(a) - signature(b) || exact(a) - exact(b) || a.gemTier - b.gemTier || a.name.en.localeCompare(b.name.en))
+      .sort((a, b) => signature(a) - signature(b) || exact(a) - exact(b) || a.gemTier - b.gemTier || a.name.localeCompare(b.name))
       .map((s) => s.id);
     return [...cls.recommendedSkills.filter((id) => skillData[id]), ...rest];
   }
@@ -781,8 +777,8 @@
   function searchSkills(query, { primaryOnly = false } = {}) {
     const q = query.trim().toLowerCase();
     return Object.values(skillData)
-      .filter((s) => (!primaryOnly || s.canBePrimary) && s.name.en.toLowerCase().includes(q))
-      .sort((a, b) => Number(b.canBePrimary) - Number(a.canBePrimary) || a.name.en.localeCompare(b.name.en))
+      .filter((s) => (!primaryOnly || s.canBePrimary) && s.name.toLowerCase().includes(q))
+      .sort((a, b) => Number(b.canBePrimary) - Number(a.canBePrimary) || a.name.localeCompare(b.name))
       .map((s) => s.id);
   }
 
@@ -808,9 +804,9 @@
   // Display data for the setup screens
   // ---------------------------------------------------------------------------
   const defenceNames = {
-    armour: { en: "Armour", es: "Armadura" },
-    evasion: { en: "Evasion", es: "Evasión" },
-    energyShield: { en: "Energy Shield", es: "Escudo de energía" },
+    armour: "Armour",
+    evasion: "Evasion",
+    energyShield: "Energy Shield",
   };
   // The six choices the player can switch between at any time.
   const defenceOptions = [
@@ -818,15 +814,15 @@
     ["armour", "evasion"], ["armour", "energyShield"], ["evasion", "energyShield"],
   ];
   const weaponNames = {
-    wand: { en: "Wand", es: "Varita" }, staff: { en: "Staff", es: "Bastón" }, sceptre: { en: "Sceptre", es: "Cetro" },
-    bow: { en: "Bow", es: "Arco" }, crossbow: { en: "Crossbow", es: "Ballesta" }, spear: { en: "Spear", es: "Lanza" },
-    mace: { en: "Mace", es: "Maza" }, quarterstaff: { en: "Quarterstaff", es: "Bastón de combate" },
-    sword: { en: "Sword", es: "Espada" }, axe: { en: "Axe", es: "Hacha" }, dagger: { en: "Dagger", es: "Daga" },
-    claw: { en: "Claw", es: "Garra" }, flail: { en: "Flail", es: "Mangual" }, talisman: { en: "Talisman", es: "Talismán" },
-    focus: { en: "Focus", es: "Foco" }, quiver: { en: "Quiver", es: "Carcaj" }, shield: { en: "Shield", es: "Escudo" },
+    wand: "Wand", staff: "Staff", sceptre: "Sceptre",
+    bow: "Bow", crossbow: "Crossbow", spear: "Spear",
+    mace: "Mace", quarterstaff: "Quarterstaff",
+    sword: "Sword", axe: "Axe", dagger: "Dagger",
+    claw: "Claw", flail: "Flail", talisman: "Talisman",
+    focus: "Focus", quiver: "Quiver", shield: "Shield",
   };
   const attributeNames = {
-    str: { en: "Str", es: "Fue" }, dex: { en: "Dex", es: "Des" }, int: { en: "Int", es: "Int" },
+    str: "Str", dex: "Dex", int: "Int",
   };
   // Campaign acts by town, from the game data.
   const acts = generatedSkills?.acts || [];
@@ -844,7 +840,6 @@
   // ---------------------------------------------------------------------------
   // Engine
   // ---------------------------------------------------------------------------
-  const pick = (text, lang) => (text ? text[lang] || text.en : "");
   const hasAll = (tags, list) => list.every((t) => tags.includes(t));
   const hasAny = (tags, list) => list.length === 0 || list.some((t) => tags.includes(t));
   const matches = (tags, match) =>
@@ -857,11 +852,11 @@
   }
 
   // How relevant is one modifier to this character? → { tier, reason, skillId }
-  function getModifierRelevance(profile, modifierId, lang = "en") {
+  function getModifierRelevance(profile, modifierId) {
     const mod = modifierData[modifierId];
     if (!mod) return { tier: "irrelevant", reason: "", skillId: null };
     const say = (text, skillId) =>
-      pick(text, lang).replace("{skill}", skillId ? pick(skillData[skillId].name, lang) : "");
+      (text || "").replace("{skill}", skillId ? skillData[skillId].name : "");
 
     if (mod.kind === "defence" && mod.defenceType) {
       const preferred = profile.defences.includes(mod.defenceType);
@@ -869,17 +864,17 @@
         ? { tier: "high", reason: say(mod.explain), skillId: null }
         : {
             tier: "conditional",
-            reason: lang === "es" ? "No coincide con tu defensa preferida." : "Doesn't match your preferred defence.",
+            reason: "Doesn't match your preferred defence.",
             skillId: null,
           };
     }
     if (mod.kind === "defence" || mod.kind === "utility") return { tier: mod.tier, reason: say(mod.explain), skillId: null };
     if (mod.needsFreeHand) {
       if (sceptreUse(profile)) return { tier: mod.tier, reason: say(mod.explain), skillId: null };
-      const weapon = pick(weaponNames[profile.weapon], lang);
+      const weapon = weaponNames[profile.weapon];
       return {
         tier: "irrelevant",
-        reason: lang === "es" ? `Tu ${weapon} usa las dos manos: no puedes llevar un cetro.` : `Your ${weapon} needs both hands, so you can't hold a sceptre.`,
+        reason: `Your ${weapon} needs both hands, so you can't hold a sceptre.`,
         skillId: null,
       };
     }
@@ -902,7 +897,7 @@
         if (tier !== "exceptional") tier = cap(tier, rules.maxTier);
       } else if (matches([...skill.tags, ...skill.conditionalTags], mod.match)) {
         tier = "conditional";
-        reason = pick(skill.conditionalNote, lang) || reason;
+        reason = skill.conditionalNote || reason;
       }
       if (tier && rank(tier) > rank(result.tier)) result = { tier, reason, skillId: id };
     }
@@ -923,13 +918,13 @@
 
   // "What to look for" screen: mods that can roll on this slot, grouped by tier.
   // `key` is a slot id (gloves, ring…) or a weapon type (wand, bow…).
-  function getChecklist(profile, key, lang = "en") {
+  function getChecklist(profile, key) {
     const groups = { exceptional: [], high: [], useful: [], conditional: [], irrelevant: [] };
     for (const id of Object.keys(modifierData)) {
       const mod = modifierData[id];
       if (!mod.appearsOn.includes(key)) continue;
-      const rel = getModifierRelevance(profile, id, lang);
-      groups[rel.tier].push({ id, name: pick(mod.name, lang), ...rel });
+      const rel = getModifierRelevance(profile, id);
+      groups[rel.tier].push({ id, name: mod.name, ...rel });
     }
     return groups;
   }
@@ -937,18 +932,18 @@
   // Build summary for the setup screen: the important mods and why they matter
   // (decision: always explain why), plus what to ignore.
   // → { exceptional, offence, defence, ignore }: arrays of { id, name, reason }
-  function getBuildSummary(profile, lang = "en") {
+  function getBuildSummary(profile) {
     const out = { exceptional: [], offence: [], defence: [], ignore: [] };
     const primary = skillData[profile.skills.find((s) => s.role === "primary")?.id];
-    const skillName = primary ? pick(primary.name, lang) : "";
+    const skillName = primary ? primary.name : "";
     for (const [id, mod] of Object.entries(modifierData)) {
-      const rel = getModifierRelevance(profile, id, lang);
-      const row = { id, name: pick(mod.name, lang), reason: rel.reason };
+      const rel = getModifierRelevance(profile, id);
+      const row = { id, name: mod.name, reason: rel.reason };
       if (rel.tier === "exceptional") out.exceptional.push(row);
       else if (rel.tier === "high") (mod.kind === "offence" ? out.offence : out.defence).push(row);
       // "Usually ignore": stats that are important for OTHER builds only.
       else if (rel.tier === "irrelevant" && mod.kind === "offence" && rank(mod.tier) >= rank("high")) {
-        row.reason = lang === "es" ? `No ayuda a ${skillName}.` : `Doesn't help ${skillName}.`;
+        row.reason = `Doesn't help ${skillName}.`;
         out.ignore.push(row);
       }
     }
@@ -973,7 +968,7 @@
   // One search for both town vendors: highlights items with the stats this
   // character wants, most important first, cut to fit the search box.
   // → { regex, limit, included: [{ id, name }], left: [{ id, name }] }
-  function vendorRegex(profile, lang = "en") {
+  function vendorRegex(profile) {
     const fragments = generatedSearch?.fragments || {};
     const limit = generatedSearch?.meta?.limit || 250;
     const keys = ["helmet", "chest", "gloves", "boots", "belt", "ring", "amulet"];
@@ -984,7 +979,7 @@
 
     const stats = new Map(); // id → { tier, exceptional }
     for (const key of keys)
-      for (const s of getItemStats(profile, key, lang)) {
+      for (const s of getItemStats(profile, key)) {
         const prev = stats.get(s.id);
         if (!prev || (s.exceptional && !prev.exceptional)) stats.set(s.id, s);
       }
@@ -1027,19 +1022,18 @@
   // can't use, a sceptre with no free hand, an off-hand the weapon leaves no
   // room for, or a base whose defence doesn't match the character's.
   // → { ok, fit: preferred|offPreference|neutral, reasons }
-  function itemGates(profile, item, slot, lang = "en") {
-    const es = lang === "es";
+  function itemGates(profile, item, slot) {
     const slotRule = equipmentRules.slots[slot];
     const reasons = [];
     let fit = "neutral";
     // Quivers hold arrows; other off-hands need a free hand.
     if (item.weaponType === "quiver" && profile.weapon !== "bow") {
-      reasons.push(es ? "Los carcajes solo sirven con arco." : "Quivers are only for bows.");
+      reasons.push("Quivers are only for bows.");
       return { ok: false, fit, reasons };
     }
     if (slot === "offhand" && item.weaponType !== "quiver" && weaponHands[profile.weapon] === "two") {
-      const weapon = pick(weaponNames[profile.weapon], lang);
-      reasons.push(es ? `Tu ${weapon} usa las dos manos.` : `Your ${weapon} needs both hands.`);
+      const weapon = weaponNames[profile.weapon];
+      reasons.push(`Your ${weapon} needs both hands.`);
       return { ok: false, fit, reasons };
     }
     // A sceptre for a non-minion build goes in the free hand for its Spirit;
@@ -1047,14 +1041,14 @@
     const sceptre = item.weaponType === "sceptre" ? sceptreUse(profile) : null;
     if (item.weaponType === "sceptre" && sceptre !== "main") {
       if (!sceptre) {
-        const weapon = pick(weaponNames[profile.weapon], lang);
+        const weapon = weaponNames[profile.weapon];
         reasons.push(
-          es ? `Tu ${weapon} usa las dos manos: no puedes llevar un cetro.` : `Your ${weapon} needs both hands, so you can't hold a sceptre.`,
+          `Your ${weapon} needs both hands, so you can't hold a sceptre.`,
         );
         return { ok: false, fit, reasons };
       }
       reasons.push(
-        es ? "Llévalo en la otra mano por su espíritu (más bonificaciones activas)." : "Hold it in your other hand for its Spirit (more buffs active).",
+        "Hold it in your other hand for its Spirit (more buffs active).",
       );
     }
     // A weapon the primary skill can't (or shouldn't) use is never an upgrade.
@@ -1063,7 +1057,7 @@
       const option = getWeaponOptions(primary?.id).find((o) => o.type === item.weaponType);
       if (option && (!option.allowed || option.fit === "other")) {
         reasons.push(
-          es ? "Este tipo de arma no sirve para tu habilidad principal." : "This weapon type doesn't suit your main skill.",
+          "This weapon type doesn't suit your main skill.",
         );
         return { ok: false, fit, reasons };
       }
@@ -1073,12 +1067,10 @@
     // uses. ES-only → ES bases only; Armour/Evasion → Armour, Evasion or both.
     if (slotRule.baseDefence && item.baseDefences?.length) {
       if (!item.baseDefences.every((d) => profile.defences.includes(d))) {
-        const names = (list) => list.map((d) => pick(defenceNames[d], lang)).join(" / ");
+        const names = (list) => list.map((d) => defenceNames[d]).join(" / ");
         fit = "offPreference";
         reasons.push(
-          es
-            ? `Base equivocada: tiene ${names(item.baseDefences)} y tú usas ${names(profile.defences)}.`
-            : `Wrong base: it has ${names(item.baseDefences)}, you use ${names(profile.defences)}.`,
+          `Wrong base: it has ${names(item.baseDefences)}, you use ${names(profile.defences)}.`,
         );
         return { ok: false, fit, reasons };
       }
@@ -1095,8 +1087,7 @@
   // item = { slot, weaponType?, rarity, baseDefences?: [], modifiers: [ids] }
   // → { verdict: compare|sell|skip|lookup, fit: preferred|offPreference|neutral,
   //     importantCount, reasons: [], modifiers: [{ id, tier, counted }] }
-  function evaluateItem(profile, item, lang = "en") {
-    const es = lang === "es";
+  function evaluateItem(profile, item) {
     const slot = item.weaponType ? equipmentRules.weaponTypes[item.weaponType] : item.slot;
     const slotRule = equipmentRules.slots[slot];
     const rarityRule = equipmentRules.rarity[item.rarity];
@@ -1105,16 +1096,16 @@
 
     if (rarityRule.action === "lookup") {
       out.verdict = "lookup";
-      out.reasons.push(es ? "Único: búscalo en la lista de únicos." : "Unique: look it up in the unique list.");
+      out.reasons.push("Unique: look it up in the unique list.");
       return out;
     }
     if (rarityRule.action === "skip") {
       out.verdict = "skip";
-      out.reasons.push(es ? "Objeto normal: no vale la pena recogerlo." : "Normal item: not worth picking up.");
+      out.reasons.push("Normal item: not worth picking up.");
       return out;
     }
 
-    const gate = itemGates(profile, item, slot, lang);
+    const gate = itemGates(profile, item, slot);
     out.fit = gate.fit;
     out.reasons.push(...gate.reasons);
     if (!gate.ok) return out;
@@ -1123,12 +1114,12 @@
     for (const id of item.modifiers) {
       const mod = modifierData[id];
       if (!mod) continue;
-      const rel = getModifierRelevance(profile, id, lang);
+      const rel = getModifierRelevance(profile, id);
       const counted = slotRule.counts.includes(mod.kind) && rank(rel.tier) >= rank("high");
       if (counted) out.importantCount += 1;
       if (rel.tier === "exceptional" || slotRule.slotExceptions.includes(id)) {
         exceptional = true;
-        out.reasons.push(`⭐ ${pick(mod.name, lang)}: ${rel.reason}`);
+        out.reasons.push(`⭐ ${mod.name}: ${rel.reason}`);
       }
       out.modifiers.push({ id, tier: rel.tier, counted, reason: rel.reason });
     }
@@ -1138,9 +1129,7 @@
       out.verdict = "compare";
     } else {
       out.reasons.push(
-        es
-          ? `Necesita ${out.needed} estadística(s) importante(s); tiene ${out.importantCount}.`
-          : `Needs ${out.needed} important stat(s); has ${out.importantCount}.`,
+        `Needs ${out.needed} important stat(s); has ${out.importantCount}.`,
       );
     }
     return out;
@@ -1152,16 +1141,16 @@
   // else could never turn "sell" into "compare", so it isn't shown.
   // `key` is a slot id (gloves, ring…) or a weapon type (wand, focus…).
   // → [{ id, name, tier, reason, exceptional }], exceptional first.
-  function getItemStats(profile, key, lang = "en") {
+  function getItemStats(profile, key) {
     const slotRule = equipmentRules.slots[equipmentRules.weaponTypes[key] || key];
     if (!slotRule) return [];
     const out = [];
     for (const [id, mod] of Object.entries(modifierData)) {
       if (!mod.appearsOn.includes(key)) continue;
-      const rel = getModifierRelevance(profile, id, lang);
+      const rel = getModifierRelevance(profile, id);
       const exceptional = rel.tier === "exceptional" || slotRule.slotExceptions.includes(id);
       const counted = slotRule.counts.includes(mod.kind) && rank(rel.tier) >= rank("high");
-      if (exceptional || counted) out.push({ id, name: pick(mod.name, lang), tier: rel.tier, reason: rel.reason, exceptional });
+      if (exceptional || counted) out.push({ id, name: mod.name, tier: rel.tier, reason: rel.reason, exceptional });
     }
     return out.sort((a, b) => Number(b.exceptional) - Number(a.exceptional));
   }
@@ -1201,7 +1190,7 @@
   // → { text, id, tier, mark: good|ok|bad|special|plain, reason }
   //   good: counts as an important stat · ok: mapped, helps a little
   //   bad: a drawback on a stat you want · special: a unique effect to read
-  function judgeLine(profile, slot, text, lang = "en") {
+  function judgeLine(profile, slot, text) {
     const template = statTemplate(text);
     const slotRule = equipmentRules.slots[slot];
     const line = { text, id: null, tier: null, mark: "plain", reason: "" };
@@ -1219,7 +1208,7 @@
       if (!/[a-z]{4,}/.test(template.replace(/#/g, ""))) return line;
       return { ...line, mark: "special" };
     }
-    const rel = getModifierRelevance(profile, id, lang);
+    const rel = getModifierRelevance(profile, id);
     const counts = Boolean(slotRule?.counts.includes(modifierData[id].kind)) && rank(rel.tier) >= rank("high");
     const exceptional = rel.tier === "exceptional" || Boolean(slotRule?.slotExceptions.includes(id));
     const isBad = !modifierForTemplate(template);
@@ -1245,16 +1234,15 @@
   // base and weapon rules, same act-scaled number of important stats), with
   // drawbacks on wanted stats counting against it, then a level check.
   // → { verdict: use|later|sell, reasons, lines, importantCount, needed, level }
-  function evaluateUnique(profile, uniqueId, lang = "en") {
-    const es = lang === "es";
+  function evaluateUnique(profile, uniqueId) {
     const unique = uniqueList[uniqueId];
     if (!unique) return null;
     const weaponType = equipmentRules.weaponTypes[unique.key] ? unique.key : undefined;
     const slot = weaponType ? equipmentRules.weaponTypes[weaponType] : unique.key;
-    const lines = [...unique.implicits, ...unique.explicits].map((text) => judgeLine(profile, slot, text, lang));
+    const lines = [...unique.implicits, ...unique.explicits].map((text) => judgeLine(profile, slot, text));
     const out = { verdict: "sell", reasons: [], lines, importantCount: 0, needed: null, level: unique.level };
 
-    const gate = itemGates(profile, { weaponType, baseDefences: unique.defences }, slot, lang);
+    const gate = itemGates(profile, { weaponType, baseDefences: unique.defences }, slot);
     out.reasons.push(...gate.reasons);
     if (!gate.ok) return out;
 
@@ -1265,15 +1253,11 @@
     out.needed = requiredStats(profile, weaponType || slot, "rare");
     if (!exceptional && out.importantCount < out.needed) {
       out.reasons.push(
-        es
-          ? `Necesita ${out.needed} estadística(s) importante(s); tiene ${out.importantCount}.`
-          : `Needs ${out.needed} important stat(s); has ${out.importantCount}.`,
+        `Needs ${out.needed} important stat(s); has ${out.importantCount}.`,
       );
       if (lines.some((l) => l.mark === "special"))
         out.reasons.push(
-          es
-            ? "Lee sus efectos especiales (✦): si uno ayuda claramente a tu habilidad, pruébalo igualmente."
-            : "Read its special effects (✦): if one clearly helps your skill, try it anyway.",
+          "Read its special effects (✦): if one clearly helps your skill, try it anyway.",
         );
       return out;
     }
@@ -1283,14 +1267,12 @@
       const act = acts.find((a) => a.areaLevel >= unique.level)?.act;
       out.verdict = "later";
       out.reasons.push(
-        es
-          ? `Necesita nivel ${unique.level}: guárdalo en el alijo${act ? ` hasta el acto ${act}` : ""}.`
-          : `Needs level ${unique.level}: keep it in your stash${act ? ` until act ${act}` : ""}.`,
+        `Needs level ${unique.level}: keep it in your stash${act ? ` until act ${act}` : ""}.`,
       );
     } else {
       out.verdict = "use";
       out.reasons.push(
-        es ? `Pruébatelo (nivel ${unique.level}) y compáralo con lo que llevas.` : `Try it on (level ${unique.level}) and compare it with what you wear.`,
+        `Try it on (level ${unique.level}) and compare it with what you wear.`,
       );
     }
     return out;
@@ -1327,10 +1309,10 @@
     return "crestShield"; // Energy Shield only: the shield with the most of it
   }
   const shieldNames = {
-    towerShield: { en: "Tower Shield", es: "Escudo torre" },
-    buckler: { en: "Buckler", es: "Rodela" },
-    targe: { en: "Targe", es: "Tarja" },
-    crestShield: { en: "Crest Shield", es: "Escudo de blasón" },
+    towerShield: "Tower Shield",
+    buckler: "Buckler",
+    targe: "Targe",
+    crestShield: "Crest Shield",
   };
 
   // Off-hand choices (profile.offhand): a shield kind, "focus", "sceptre", or
@@ -1602,7 +1584,7 @@
   // A rune that doesn't help now is stashed, never sold: another weapon or a
   // later character may use it.
   // The best place comes first.
-  function evaluateRune(profile, runeId, lang = "en") {
+  function evaluateRune(profile, runeId) {
     const rune = itemData.runes.find((r) => r.id === runeId);
     if (!rune) return null;
     const slotFor = { all: "chest", armour: "chest", martial: "weapon", caster: "weapon" };
@@ -1610,7 +1592,7 @@
       .filter((socket) => rune.effects[socket])
       .map((socket) => ({
         socket,
-        lines: rune.effects[socket].map((text) => judgeLine(profile, slotFor[socket], text, lang)),
+        lines: rune.effects[socket].map((text) => judgeLine(profile, slotFor[socket], text)),
       }));
     const score = (p) => Math.max(-1, ...p.lines.map((l) => (l.id ? rank(l.tier) : -1)));
     places.sort((a, b) => score(b) - score(a));
@@ -1621,13 +1603,13 @@
   // Hand-written advice for currency, gems, jewels… (item-guide.js),
   // tailored when the item only helps some weapons.
   // → { verdict, label, advice } or null
-  function itemAdvice(profile, itemId, lang = "en") {
+  function itemAdvice(profile, itemId) {
     for (const category of guide.categories) {
       const item = category.items.find((i) => i.id === itemId);
       if (!item) continue;
       const fits = !item.onlyFor || (item.onlyFor === "caster") === isCaster(profile);
       const verdict = fits ? item.verdict : "keep";
-      return { verdict, label: pick(guide.verdicts[verdict], lang), advice: pick(fits ? item.advice : item.otherwise, lang) };
+      return { verdict, label: guide.verdicts[verdict], advice: (fits ? item.advice : item.otherwise) || "" };
     }
     return null;
   }

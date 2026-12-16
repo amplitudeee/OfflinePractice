@@ -12,16 +12,16 @@ const tier = (profile, mod) => engine.getModifierRelevance(profile, mod).tier;
 const verdict = (profile, item) => engine.evaluateItem(profile, item).verdict;
 
 // --- data integrity (protects contributors adding skills/mods) --------------
-test("every skill, modifier and class has en + es text and valid references", () => {
+test("every skill, modifier and class has text and valid references", () => {
   for (const s of Object.values(engine.skillData)) {
-    assert.ok(s.name.en && s.name.es, `skill ${s.id} name`);
+    assert.ok(typeof s.name === "string" && s.name, `skill ${s.id} name`);
     for (const w of [...s.weapons.required, ...s.weapons.best, ...s.weapons.viable]) {
       assert.ok(engine.equipmentRules.weaponTypes[w], `skill ${s.id} weapon ${w}`);
     }
   }
   for (const m of Object.values(engine.modifierData)) {
-    assert.ok(m.name.en && m.name.es, `mod ${m.id} name`);
-    assert.ok(m.explain.en && m.explain.es, `mod ${m.id} explain`);
+    assert.ok(typeof m.name === "string" && m.name, `mod ${m.id} name`);
+    assert.ok(typeof m.explain === "string" && m.explain, `mod ${m.id} explain`);
     assert.ok(["offence", "defence", "attribute", "utility"].includes(m.kind), `mod ${m.id} kind`);
     if (m.kind === "offence") assert.ok(engine.TIERS.includes(m.tier), `mod ${m.id} tier`);
   }
@@ -540,14 +540,14 @@ test("item guide: bilingual advice, pictures for every item and rune", () => {
   const root = path.join(__dirname, "..");
   const ids = new Set();
   for (const c of engine.itemGuide.categories) {
-    assert.ok(c.name.en && c.name.es, `${c.id} name`);
+    assert.ok(typeof c.name === "string" && c.name, `${c.id} name`);
     assert.ok(engine.itemIconUrl(c.icon), `${c.id} icon`);
     for (const item of c.items) {
       assert.ok(!ids.has(item.id), `duplicate ${item.id}`);
       ids.add(item.id);
       assert.ok(engine.itemGuide.verdicts[item.verdict], `${item.id} verdict`);
-      assert.ok(item.advice.en && item.advice.es, `${item.id} advice`);
-      if (item.onlyFor) assert.ok(item.otherwise?.en && item.otherwise?.es, `${item.id} otherwise`);
+      assert.ok(typeof item.advice === "string" && item.advice, `${item.id} advice`);
+      if (item.onlyFor) assert.ok(typeof item.otherwise === "string" && item.otherwise, `${item.id} otherwise`);
       assert.ok(fs.existsSync(path.join(root, engine.itemIconUrl(item.id))), `missing picture ${item.id}`);
     }
   }
@@ -559,7 +559,7 @@ test("itemAdvice tailors weapon currency", () => {
   assert.equal(engine.itemAdvice(sparkSorc, "blacksmithsWhetstone").verdict, "keep");
   assert.equal(engine.itemAdvice(sparkSorc, "arcanistsEtcher").verdict, "use");
   assert.equal(engine.itemAdvice(sparkSorc, "nope"), null);
-  assert.match(engine.itemAdvice(sparkSorc, "scrollOfWisdom", "es").advice, /Identifica/);
+  assert.match(engine.itemAdvice(sparkSorc, "scrollOfWisdom").advice, /Identifies an item/);
 });
 
 test("loot filter: weapon and off-hand classes follow the character", () => {

@@ -4,7 +4,7 @@
      01 Tokens               10 Character status bar
      02 Base & type          11 Character setup
      03 Page frame           12 In town
-     04 Language switch      13 Item check
+     04 (unused)             13 Item check
      05 Tabs                 14 Loot filter tab
      06 Panels               15 Notices
      07 Buttons              16 Accessibility
@@ -158,32 +158,6 @@ header {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 12px;
-}
-
-/* 04 Language switch ----------------------------------------------------- */
-.lang-toggle {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-}
-
-.lang-btn {
-  min-height: var(--touch);
-  padding: 8px 13px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.lang-btn.active {
-  background: var(--selected-bg);
-  border-color: var(--selected);
-  color: var(--text);
 }
 
 /* 05 Tabs ---------------------------------------------------------------- */
@@ -452,8 +426,7 @@ header {
     border-color: var(--action-hover);
   }
 
-  .tab-btn:hover:not(.active),
-  .lang-btn:hover:not(.active) {
+  .tab-btn:hover:not(.active) {
     color: var(--text);
   }
 }
