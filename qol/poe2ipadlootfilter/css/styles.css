@@ -654,6 +654,109 @@ header > div {
   margin: 0;
 }
 
+/* Character screen: compact rows so it fits a phone. */
+.home-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Main skill, main hand and off-hand: one box each, a row of small cards
+   that scrolls sideways (the picked card is scrolled into view). */
+.gear-box {
+  margin-top: 12px;
+  padding: 10px 12px 12px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.char-panel .gear-box h3 {
+  margin: 0 0 8px;
+}
+
+.gear-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding-bottom: 4px;
+}
+
+.gear-card {
+  flex: 0 0 96px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  min-height: 88px;
+  padding: 8px 6px;
+  background: var(--control);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 0.8rem;
+  line-height: 1.25;
+  text-align: center;
+  scroll-snap-align: start;
+}
+
+.gear-card.selected {
+  background: var(--selected-bg);
+  border-color: var(--selected);
+  box-shadow: inset 0 -3px 0 var(--selected);
+}
+
+.gear-card.fixed {
+  flex-basis: 120px;
+}
+
+.gear-icon {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+@media (hover: hover) {
+  .gear-card:hover:not(.selected) {
+    background: var(--control-hover);
+    border-color: var(--border-strong);
+  }
+}
+
+/* Acts 1-6 in a 3 x 2 grid of small buttons. */
+.card-grid.acts.compact {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 16px;
+}
+
+.acts.compact .act-card {
+  min-height: var(--touch);
+  padding: 8px;
+  justify-items: center;
+  text-align: center;
+}
+
+.acts.compact .act-card strong {
+  font-size: 1rem;
+}
+
+/* The six defence choices: 3 a line, 2 lines. */
+.chip-row.defence-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.defence-grid .chip-btn {
+  padding: 6px;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
 .weapon-icon {
   width: 56px;
   height: 56px;

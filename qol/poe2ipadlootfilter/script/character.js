@@ -87,8 +87,8 @@ const charI18n = {
   },
   filterTitle: "Set up your loot filter",
   finish: "Continue to In Town",
-  filterPage: "🎨 Loot filter & transfer code",
-  loadoutTitle: "Recommended equipment",
+  homeNew: "New character",
+  homeSkill: "Main skill",
   mainHand: "Main hand",
   offHand: "Off-hand",
   noOffhand: "None: it needs both hands",
@@ -121,7 +121,7 @@ const charI18n = {
   defenceTitle: "Which defence does your gear use?",
   defence: "Your defence",
   defenceHelp: (cls, d) => `${cls} usually wears ${d}. Change it any time.`,
-  exceptional: "⭐ Worth checking on its own",
+  exceptional: "⭐ Highly sought-after stats for your build",
   exceptionalHelp: "One of these makes an item worth comparing, even with nothing else good on it.",
   offence: "Damage stats to look for",
   defenceStats: "Survival stats to look for",
@@ -139,7 +139,6 @@ const charI18n = {
   chip: {
     open: (name) => `${name}: open your character`,
     back: "← Back",
-    noLevel: "Level not set: add it with Edit character.",
   },
   others: "Other characters",
   switchTo: "Switch",
@@ -252,22 +251,57 @@ function draftProfile() {
   };
 }
 
-// "Main hand / Off-hand" box with the reason, for the weapon step and summary.
-function loadoutBox(profile) {
+// The character screen's main skill: a row of small skill cards (the class's
+// suggested skills, plus the current one) scrolling sideways. Tapping one
+// changes the main skill; a weapon the new skill can't use is swapped for
+// its best one.
+function skillRow(profile) {
+  const t = ct();
+  const current = profile.skills.find((s) => s.role === "primary")?.id;
+  const ids = CharEngine.getSuggestedSkills(profile.classId).slice(0, SUGGESTED_LIMIT);
+  if (current && !ids.includes(current)) ids.unshift(current);
+  const cards = ids
+    .map(
+      (id) => `<button type="button" class="gear-card ${id === current ? "selected" : ""}" data-action="home-skill" data-id="${id}" aria-pressed="${id === current}">
+      ${icon(CharEngine.skillIconUrl(id), "gear-icon")}<span>${escapeHtml(skillName(id))}</span></button>`,
+    )
+    .join("");
+  return `<section class="gear-box" aria-label="${t.homeSkill}"><h3>${t.homeSkill}</h3><div class="gear-scroll">${cards}</div></section>`;
+}
+
+// The character screen's equipment: a row of small main-hand cards and,
+// under it, a row of off-hand cards, each scrolling sideways. Tapping one
+// changes the character (a new main hand goes back to the suggested
+// off-hand). Main hands are the ones that suit the main skill, plus the
+// current one; ⭐ marks the best fit and the suggested off-hand.
+function gearRows(profile) {
   const t = ct();
   const l = CharEngine.recommendedLoadout(profile);
-  if (!l) return "";
-  const main = l.twoHandedGrip ? t.twoHandedName(weaponName(l.main)) : weaponName(l.main);
-  const offName = l.shield ? CharEngine.shieldNames[l.shield] : l.offhand ? weaponName(l.offhand) : "";
-  const offIcon = l.offhand ? icon(CharEngine.weaponIconUrl(l.offhand), "loadout-icon") : "";
-  const skill = skillName(profile.skills.find((s) => s.role === "primary")?.id);
-  const notes = [t.loadoutWhy[l.reason](weaponName(l.main).toLowerCase(), offName, skill)];
-  if (l.alternative) notes.push(t.loadoutAlt(weaponName(l.alternative).toLowerCase()));
-  return `<section class="loadout" aria-label="${t.loadoutTitle}"><h3>${t.loadoutTitle}</h3>
-    <div class="loadout-slots">
-      <div class="loadout-slot">${icon(CharEngine.weaponIconUrl(l.main), "loadout-icon")}<span><small>${t.mainHand}</small> <strong>${main}</strong></span></div>
-      <div class="loadout-slot">${offIcon}<span><small>${t.offHand}</small> <strong>${l.offhand ? offName : t.noOffhand}</strong></span></div>
-    </div>${notes.map((n) => `<p class="note">${escapeHtml(n)}</p>`).join("")}</section>`;
+  const skillId = profile.skills.find((s) => s.role === "primary")?.id;
+  const types = CharEngine.equipmentRules.weaponTypes;
+  const options = CharEngine.getWeaponOptions(skillId).filter(
+    (o) => types[o.type] === "weapon" && ((o.allowed && o.fit !== "other") || o.type === profile.weapon),
+  );
+  const card = (action, id, iconType, label, on, star) =>
+    `<button type="button" class="gear-card ${on ? "selected" : ""}" data-action="${action}" data-id="${id}" aria-pressed="${on}">
+      ${icon(CharEngine.weaponIconUrl(iconType), "gear-icon")}<span>${escapeHtml(label)}${star ? recStar() : ""}</span></button>`;
+  const mains = options.map((o) => card("home-weapon", o.type, o.type, weaponName(o.type), o.type === profile.weapon, o.fit === "best")).join("");
+  const choices = CharEngine.offhandChoices(profile);
+  const offLabel = (c) => CharEngine.shieldNames[c] || (c === "twoHanded" ? t.twoHandedName(weaponName(profile.weapon)) : t.offhandNames[c]);
+  const offIcon = (c) => (CharEngine.shieldNames[c] ? "shield" : c === "twoHanded" ? profile.weapon : c);
+  const offs = choices.length
+    ? choices.map((c) => card("home-offhand", c, offIcon(c), offLabel(c), c === l?.choice, c === l?.suggested)).join("")
+    : `<div class="gear-card selected fixed">${l?.offhand === "quiver" ? icon(CharEngine.weaponIconUrl("quiver"), "gear-icon") : ""}<span>${l?.offhand === "quiver" ? weaponName("quiver") : t.noOffhandShort}</span></div>`;
+  return `<section class="gear-box" aria-label="${t.mainHand}"><h3>${t.mainHand}</h3><div class="gear-scroll">${mains}</div></section>
+    <section class="gear-box" aria-label="${t.offHand}"><h3>${t.offHand}</h3><div class="gear-scroll">${offs}</div></section>`;
+}
+
+// Keeps each gear row scrolled so its picked card is in view.
+function scrollGearRows() {
+  for (const row of document.querySelectorAll("#viewCharacter .gear-scroll")) {
+    const on = row.querySelector(".selected");
+    if (on) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - 8);
+  }
 }
 
 // Warning when the level looks unusual for the act (never blocks).
@@ -408,11 +442,12 @@ function offhandSection(profile) {
     <div class="card-grid">${cards}</div>${why.map((n) => `<p class="note">${escapeHtml(n)}</p>`).join("")}`;
 }
 
-function actButtons(current) {
+// `compact`: just "Act n", for the character screen's 3 x 2 grid.
+function actButtons(current, compact = false) {
   return CharEngine.acts
     .map(
-      (a) => `<button type="button" class="pick-card act-card ${current === a.act ? "selected" : ""}" data-action="pick-act" data-act="${a.act}">
-        <strong>${ct().act(a.act)}</strong><small>${escapeHtml(a.town)}</small></button>`,
+      (a) => `<button type="button" class="pick-card act-card ${current === a.act ? "selected" : ""}" data-action="pick-act" data-act="${a.act}" aria-pressed="${current === a.act}">
+        <strong>${ct().act(a.act)}</strong>${compact ? "" : `<small>${escapeHtml(a.town)}</small>`}</button>`,
     )
     .join("");
 }
@@ -428,7 +463,7 @@ function renderActStep() {
 
 // Defence choices: the help line and the six chips. `heading`: the h3 on
 // the character screen; setup step 5 gives its own h2 instead.
-function defencePicker(current, classId, heading = true) {
+function defencePicker(current, classId, heading = true, grid = false) {
   const t = ct();
   const cls = CharEngine.classDefaults[classId];
   const chips = CharEngine.defenceOptions
@@ -438,7 +473,7 @@ function defencePicker(current, classId, heading = true) {
       return `<button type="button" class="chip-btn ${on ? "selected" : ""}" data-action="pick-defence" data-defences="${opt.join(",")}" aria-pressed="${on}">${defenceLabel(opt)}${usual ? recStar() : ""}</button>`;
     })
     .join("");
-  return `${heading ? `<h3>${t.defence}</h3>` : ""}<p class="note">${t.defenceHelp(cls.name, defenceLabel(cls.defences))}</p><div class="chip-row">${chips}</div>`;
+  return `${heading ? `<h3>${t.defence}</h3>` : ""}<p class="note">${t.defenceHelp(cls.name, defenceLabel(cls.defences))}</p><div class="chip-row ${grid ? "defence-grid" : ""}">${chips}</div>`;
 }
 
 // The stats a character wants (on the character screen).
@@ -447,10 +482,13 @@ function renderSummary(profile) {
   const sum = CharEngine.getBuildSummary(profile);
   const rows = (list) =>
     list.map((m) => `<li><strong>${escapeHtml(m.name)}</strong><span>${escapeHtml(m.reason)}</span></li>`).join("");
-  const exceptional = sum.exceptional.length ? `<section class="sum-block exceptional"><h3>${t.exceptional}</h3><p class="note">${t.exceptionalHelp}</p><ul>${rows(sum.exceptional)}</ul></section>` : "";
+  // Every list folds away, closed by default, so the screen stays short.
+  const fold = (title, list, extra = "") =>
+    `<details class="sum-block"><summary>${title} (${list.length})</summary>${extra}<ul>${rows(list)}</ul></details>`;
+  const exceptional = sum.exceptional.length ? fold(t.exceptional, sum.exceptional, `<p class="note">${t.exceptionalHelp}</p>`) : "";
   return `${exceptional}
-    <section class="sum-block"><h3>${t.offence}</h3><ul>${rows(sum.offence)}</ul></section>
-    <section class="sum-block"><h3>${t.defenceStats}</h3><ul>${rows(sum.defence)}</ul></section>
+    ${fold(t.offence, sum.offence)}
+    ${fold(t.defenceStats, sum.defence)}
     ${sum.ignore.length ? `<details class="sum-block ignore"><summary>${t.ignore} (${sum.ignore.length})</summary><ul>${rows(sum.ignore)}</ul></details>` : ""}`;
 }
 
@@ -519,14 +557,12 @@ function renderHome() {
   // the old status bar showed lives here; Back returns to the screen it came from.
   return `<div class="guide-panel char-panel">${banner}
     <div class="actions"><button type="button" class="secondary" data-action="char-back">${t.chip.back}</button></div>
-    ${buildHeader(p)}${p.level ? "" : `<p class="hint">${t.chip.noLevel}</p>`}
-    <div class="actions"><button type="button" class="primary" data-action="edit">${t.edit}</button>
-    <button type="button" class="secondary" data-action="new">${t.newChar}</button>
+    ${buildHeader(p)}
+    <div class="actions home-actions"><button type="button" class="secondary" data-action="new">${t.homeNew}</button>
     <button type="button" class="secondary danger" data-action="delete" data-id="${escapeHtml(p.id)}">${t.remove}</button></div>
-    <div class="actions"><button type="button" class="secondary" data-action="open-filter">${t.filterPage}</button></div>
-    ${loadoutBox(p)}
-    <h3>${t.actTitle}</h3><div class="card-grid acts">${actButtons(p.act)}</div>${reminderBlock()}
-    ${defencePicker(p.defences, p.classId)}
+    ${skillRow(p)}${gearRows(p)}
+    <div class="card-grid acts compact" role="group" aria-label="${t.actTitle}">${actButtons(p.act, true)}</div>${reminderBlock()}
+    ${defencePicker(p.defences, p.classId, true, true)}
     ${renderSummary(p)}
     ${otherList}</div>`;
 }
@@ -566,7 +602,10 @@ function renderCharacter() {
   const t = ct();
   const warning = saveFailed ? `<p class="result warn">${t.saveFailed}</p>` : "";
   if (wizard) view.innerHTML = warning + renderWizard();
-  else if (hasCharacters()) view.innerHTML = warning + renderHome();
+  else if (hasCharacters()) {
+    view.innerHTML = warning + renderHome();
+    scrollGearRows();
+  }
   else
     view.innerHTML = `<div class="guide-panel char-panel welcome"><h2>${t.welcomeTitle}</h2><p>${t.intro}</p>
       <ol class="welcome-steps">${t.welcomeSteps.map((x) => `<li>${x}</li>`).join("")}</ol>
@@ -590,9 +629,20 @@ function onCharacterClick(event) {
   } else if (action === "manage") {
     if (tab !== "character") lastTab = tab;
     tab = "character";
-  } else if (action === "open-filter") {
-    tab = "colors";
+  } else if (action === "home-skill") {
+    const p = activeProfile();
+    const extras = p.skills.filter((s) => s.role !== "primary" && s.id !== id);
+    const options = CharEngine.getWeaponOptions(id).filter((o) => CharEngine.equipmentRules.weaponTypes[o.type] === "weapon" && o.allowed);
+    const keep = options.some((o) => o.type === p.weapon);
+    const weapon = keep ? p.weapon : (options.find((o) => o.fit === "best") || options[0])?.type || p.weapon;
+    persist(CharStore.updateProfile(charState, p.id, { skills: [{ id, role: "primary" }, ...extras], weapon, offhand: keep ? p.offhand : null }));
     actReminder = false;
+  } else if (action === "home-weapon") {
+    // A new main hand: back to the suggested off-hand.
+    const p = activeProfile();
+    if (p.weapon !== id) persist(CharStore.updateProfile(charState, p.id, { weapon: id, offhand: null }));
+  } else if (action === "home-offhand") {
+    persist(CharStore.updateProfile(charState, charState.activeId, { offhand: id }));
   } else if (action === "char-back") {
     tab = lastTab;
     actReminder = false;
