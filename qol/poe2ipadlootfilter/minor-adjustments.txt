@@ -1,32 +1,117 @@
-## PoE2 Loot Helper: QOL Improvements
+### Loot Filter Setup Page Improvements
 
-Make the following changes to streamline the interface and reduce unnecessary clutter.
+Update the existing Loot Filter Setup page without modifying the landing page, character creation, or existing character transfer functionality.
 
-1. **Device Selection:** On the landing page, ask users whether they're accessing the web app on **Phone or PC**. Save their preference in localStorage and allow it to be changed later. Use this selection to display the appropriate loot filter and vendor regex links/instructions. The app must remain fully functional on either device.
+Both newly created and imported characters should arrive at this page before proceeding to In Town.
 
-2. **Character Creation Step 2:** Remove the redundant "Suggested" heading above the skill selection cards.
+Display the following sections in order:
 
-3. **Character Creation Step 3:** Remove the "Suggested" headings beneath Main-Hand and Offhand. The existing recommendation stars and labels on equipment cards are sufficient.
+**1. What Is a Loot Filter?**
+- Briefly explain what loot filters do in Path of Exile 2.
+- Explain how they reduce unnecessary item clutter and improve the campaign experience.
+- Keep explanations beginner-friendly and concise.
 
-4. **Character Creation Step 4:** Remove the text "Pick the act, or the town you return to."
+**2. Installation Instructions**
+- Provide simple, step-by-step instructions for installing and activating the loot filter in PoE2.
+- Ensure instructions are clear for users accessing the website from either a phone or PC.
 
-5. **In Town Identify Step:** Collapse the Identify instructions by default, displaying only the step title and an expandable arrow. Preserve all instructions when expanded.
+**3. Download or Share Loot Filter**
+- Provide the existing loot filter download option.
+- Add a **Share File** button using the JavaScript Web Share API, allowing users to share the actual filter file through supported applications such as Discord, email, or messaging apps.
+- Only display the sharing option when supported by the browser.
+- Preserve the standard download option as a fallback.
 
-6. **Town Workflow Order:** Reorganize the steps into this exact sequence:
-   - Identify
-   - Check Your Items
-   - Sell
-   - Shop Both Vendors
-   - Salvage
-   - Stash
+**4. Character Transfer Code**
+- Display the character's existing transfer code with a copy button.
+- Explain that this code allows users to restore their character setup on another device without repeating character creation.
+- Display this section regardless of whether the character was newly created or imported.
 
-   Grouping item evaluation, selling, and vendor shopping together allows players to complete these activities during vendor interactions, minimizing downtime.
+**5. Continue to In Town**
+- Require users to confirm they have downloaded/shared the filter or intentionally skipped it.
+- Once confirmed, allow them to proceed directly to In Town.
 
-### Requirements
-- Preserve existing JavaScript functionality, character data, and localStorage.
+### Important Requirements
+- Preserve all existing functionality and character data.
+- Do not modify the landing page or character creation workflow.
+- Do not regenerate or alter existing character transfer codes unnecessarily.
+- Keep the layout consistent with the existing industrial equipment terminal theme.
+- Make all sections responsive and easy to navigate on mobile and desktop.
+- Ensure the loot filter page and character transfer code remain accessible later through character settings.
+- Avoid introducing unnecessary backend services or dependencies.
+
+### 2. Character Creation Step 2
+
+Remove the redundant **"Suggested"** heading above skill selection cards without affecting recommendations or selection functionality.
+
+### 3. Character Creation Step 3
+
+Remove the **"Suggested"** headings beneath Main-Hand and Offhand. Existing recommendation stars and labels on equipment cards are sufficient.
+
+### 4. Character Creation Step 4
+
+Remove **"Pick the act, or the town you return to."** without affecting act selection.
+
+### 5. In Town Navigation & Act-Based Guidance
+
+Keep all six town tabs visible with their existing names, but remove redundant headings inside each tab.
+
+**Act 1:**
+- Present the complete six-step town workflow to teach beginners inventory management.
+
+**Act 2+:**
+- Open directly to Step 2 (**Check Your Items**).
+- Keep all six tabs accessible without forcing players through the introductory workflow.
+- Allow players to revisit any step, including vendor regex instructions.
+
+### 6. Town Workflow Order
+
+Reorganize the town steps into this exact sequence:
+
+1. **Identify**
+2. **Check Your Items**
+3. **Sell**
+4. **Shop Both Vendors**
+5. **Salvage**
+6. **Stash**
+
+Group item evaluation, selling, and vendor shopping together to minimize unnecessary navigation and downtime.
+
+### 7. Improve Selling Recommendations: Vendor vs. PoE2 Market
+
+Distinguish between selling items to NPC vendors and selling valuable items to other players for currency.
+
+**Requirements:**
+- Replace appropriate "Sell" recommendations with **"CHECK MARKET VALUE"** or **"SELL ON POE2 MARKET FOR CURRENCY."**
+- Never automatically recommend vendoring unique items without considering their potential trade value.
+- Flag high-level Sceptres and other potentially valuable equipment for market evaluation.
+- Consider item level, base type, rarity, modifiers, and build relevance when assessing potential value.
+- Recognize that some unique items are extremely valuable while others have little trade value.
+- When market value is uncertain, recommend checking the market rather than guessing.
+- Preserve NPC vendor recommendations for clearly low-value items.
+- Briefly explain why an item may be valuable.
+- Do not invent prices or assume rarity alone determines value.
+- Direct players to the official PoE2 trade market when live pricing is unavailable.
+
+**Standardize item recommendations into four outcomes:**
+
+- **KEEP:** Useful for the current character.
+- **CHECK MARKET:** Potentially valuable to other players.
+- **STASH:** Worth saving for later.
+- **VENDOR:** Safe to sell to an NPC for basic currency.
+
+Use the existing industrial orange-red accent for CHECK MARKET to distinguish it from ordinary vendor recommendations.
+
+### Implementation Requirements
+
+- Inspect existing code before making changes.
+- Preserve JavaScript functionality, saved characters, transfer codes, and localStorage.
 - Maintain English and Spanish translations.
-- Keep the current industrial terminal styling.
+- Preserve the industrial terminal styling.
 - Reuse existing components and functions wherever possible.
 - Update step numbering and navigation to reflect the new order.
 - Make minimal, targeted changes without redesigning unrelated features.
-- Test the affected workflows and ensure desktop and mobile compatibility.
+- Ensure character creation and transfer codes work on both devices.
+- Test all affected workflows on desktop and mobile.
+- Do not modify unrelated functionality.
+
+**Final Goal:** Create a streamlined onboarding and town-management experience that teaches beginners efficient inventory management, reduces unnecessary steps in later acts, and prevents players from accidentally vendoring potentially valuable equipment.
