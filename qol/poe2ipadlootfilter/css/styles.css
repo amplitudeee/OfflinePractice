@@ -51,6 +51,17 @@
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: "Bahnschrift", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  /* Room kept free at the bottom of the screen for buttons (touch only). */
+  --bottom-clear: 0px;
+}
+
+/* On phones and tablets the bottom edge belongs to the browser: a tap there
+   brings back Safari's toolbar or the Android gesture bar instead of pressing
+   the button. Keep buttons this far above it. */
+@media (pointer: coarse) {
+  :root {
+    --bottom-clear: max(36px, env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* 02 Base & type --------------------------------------------------------- */
@@ -58,10 +69,15 @@
   box-sizing: border-box;
 }
 
+/* No double-tap zoom: a quick second tap goes to the button, never zooms. */
+html {
+  touch-action: manipulation;
+}
+
 body {
   margin: 0 auto;
   max-width: 860px;
-  padding: 18px 16px 45px;
+  padding: 18px 16px calc(45px + var(--bottom-clear));
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
@@ -812,12 +828,13 @@ details.sum-block summary {
   margin-top: 18px;
 }
 
-/* Wizard Back / Next stay at the bottom of the screen. */
+/* Wizard Back / Next stay at the bottom of the screen, lifted clear of the
+   browser's bottom edge on touch screens. */
 .actions.sticky {
   position: sticky;
   bottom: 0;
   margin: 18px -18px -18px;
-  padding: 12px 18px;
+  padding: 12px 18px calc(12px + var(--bottom-clear));
   background: var(--panel);
   border-top: 1px solid var(--border);
 }
@@ -1479,7 +1496,7 @@ a:focus-visible {
 
 @media (max-width: 430px) {
   body {
-    padding: 14px 12px 35px;
+    padding: 14px 12px calc(35px + var(--bottom-clear));
   }
 
   h1 {
@@ -1499,7 +1516,7 @@ a:focus-visible {
 
   .actions.sticky {
     margin: 18px -15px -15px;
-    padding: 12px 15px;
+    padding: 12px 15px calc(12px + var(--bottom-clear));
   }
 
   .verdict-bar {
