@@ -1389,6 +1389,17 @@ details.sum-block summary {
   min-height: 48px;
 }
 
+/* A quiet text button, e.g. "On your PC right now? Download it here". */
+.link-btn {
+  min-height: var(--touch);
+  padding: 8px 0;
+  background: none;
+  border: none;
+  color: var(--text);
+  text-decoration: underline;
+  text-align: left;
+}
+
 /* Share code: big enough to read off a phone and type on the PC. */
 .share-code {
   margin: 12px 0 0;

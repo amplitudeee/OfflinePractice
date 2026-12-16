@@ -93,7 +93,11 @@ const charI18n = {
     filterHelp: (name) => `The loot filter colours the loot on the ground, so you can see at a glance what's worth picking up. This site then tells you what to do with it in town. This filter is made for ${name}'s weapon and armour.`,
     filterFile: (file) => `File: ${file}`,
     filterHow: "How to install it",
-    filterPc: "Playing on a PC? Open this site there and type the code, or send yourself the link. It opens this filter and your vendor search:",
+    filterHowPc: "How to install it on the PC",
+    filterGetTitle: "Get it on the PC you play on",
+    filterCodeHelp: "Loot filters only work in the PC game, so set it up there: open this site on your PC and type this code, or send yourself the link. It opens this filter and your vendor search.",
+    filterOnPc: "On your PC right now? Download it here",
+    filterOnPhone: "On your phone or tablet? Get a code for your PC",
     filterConfirm: "I confirm that I've installed the loot filter.",
     filterConfirmHelp: "The site can't see your game: tick this once the filter is picked in the game's options.",
     finish: "Finish character setup",
@@ -203,7 +207,11 @@ const charI18n = {
     filterHelp: (name) => `El filtro de botín colorea el botín en el suelo, para que veas de un vistazo qué vale la pena recoger. Luego esta web te dice qué hacer con él en el pueblo. Este filtro está hecho para el arma y la armadura de ${name}.`,
     filterFile: (file) => `Archivo: ${file}`,
     filterHow: "Cómo instalarlo",
-    filterPc: "¿Juegas en un PC? Abre este enlace allí para descargar el mismo filtro:",
+    filterHowPc: "Cómo instalarlo en el PC",
+    filterGetTitle: "Consíguelo en el PC donde juegas",
+    filterCodeHelp: "Los filtros de botín solo funcionan en el juego de PC, así que instálalo allí: abre este sitio en tu PC y escribe este código, o envíate el enlace. Abre este filtro y tu búsqueda de tienda.",
+    filterOnPc: "¿Estás en tu PC ahora? Descárgalo aquí",
+    filterOnPhone: "¿En tu móvil o tableta? Consigue un código para tu PC",
     filterConfirm: "Confirmo que he instalado el filtro de botín.",
     filterConfirmHelp: "La web no puede ver tu juego: márcalo cuando el filtro esté elegido en las opciones del juego.",
     finish: "Terminar la configuración",
@@ -528,12 +536,16 @@ function defencePicker(current, classId) {
   return `<h3>${t.defence}</h3><p class="note">${t.defenceHelp(tr(cls.name), defenceLabel(cls.defences))}</p><div class="chip-row">${chips}</div>`;
 }
 
-function renderSummary(profile) {
+// The stats a character wants. `onlyExceptional`: just the ⭐ list (setup
+// step 5, kept short; the full lists are on the character screen).
+function renderSummary(profile, { onlyExceptional = false } = {}) {
   const t = ct();
   const sum = CharEngine.getBuildSummary(profile, lang);
   const rows = (list) =>
     list.map((m) => `<li><strong>${escapeHtml(m.name)}</strong><span>${escapeHtml(m.reason)}</span></li>`).join("");
-  return `${sum.exceptional.length ? `<section class="sum-block exceptional"><h3>${t.exceptional}</h3><p class="note">${t.exceptionalHelp}</p><ul>${rows(sum.exceptional)}</ul></section>` : ""}
+  const exceptional = sum.exceptional.length ? `<section class="sum-block exceptional"><h3>${t.exceptional}</h3><p class="note">${t.exceptionalHelp}</p><ul>${rows(sum.exceptional)}</ul></section>` : "";
+  if (onlyExceptional) return exceptional;
+  return `${exceptional}
     <section class="sum-block"><h3>${t.offence}</h3><ul>${rows(sum.offence)}</ul></section>
     <section class="sum-block"><h3>${t.defenceStats}</h3><ul>${rows(sum.defence)}</ul></section>
     ${sum.ignore.length ? `<details class="sum-block ignore"><summary>${t.ignore} (${sum.ignore.length})</summary><ul>${rows(sum.ignore)}</ul></details>` : ""}`;
@@ -548,9 +560,11 @@ function buildHeader(profile) {
   </div></div>`;
 }
 
+// Step 5: only what's new here. Class, skill, weapon and equipment were
+// shown in steps 1-4, and the level warning on step 4.
 function renderSummaryStep() {
   const p = draftProfile();
-  return `${buildHeader(p)}${levelWarning(p.level, p.act)}${loadoutBox(p)}${defencePicker(p.defences, p.classId)}${renderSummary(p)}`;
+  return `<h2>${ct().summaryTitle}</h2>${defencePicker(p.defences, p.classId)}${renderSummary(p, { onlyExceptional: true })}`;
 }
 
 // Last step for a new character with an unconfirmed filter: download it,
@@ -561,14 +575,21 @@ function renderFilterStep() {
   const f = { options: CharEngine.filterOptions(p), name: p.name };
   const checked = stepReady();
   const already = draftFilterInstalled();
-  return `<h2>${t.filterTitle}</h2><p class="note">${t.filterHelp(escapeHtml(p.name))}</p>
-    ${already ? `<p class="town-done" role="status">${t.filterAlready}</p>` : ""}
-    <div class="actions"><button type="button" class="primary big" data-action="wiz-filter-download">⬇ ${copy[lang].filter.download}</button>
-    <span class="hint">${t.filterFile(CharEngine.filterFileName(f.options))}</span></div>
-    <p class="hint">${t.filterPc}</p>${filterLinkBox(p)}
-    <details class="filter-how"><summary>${t.filterHow}</summary>${filterInstallSteps(f.options)}<p class="hint">${copy[lang].filter.console}</p></details>
+  // Phone or tablet: the code to open it on the PC comes first. PC: the
+  // download and the install steps. A link switches if the guess is wrong.
+  const head = `<h2>${t.filterTitle}</h2><p class="note">${t.filterHelp(escapeHtml(p.name))}</p>
+    ${already ? `<p class="town-done" role="status">${t.filterAlready}</p>` : ""}`;
+  const download = `<div class="actions"><button type="button" class="primary big" data-action="wiz-filter-download">⬇ ${copy[lang].filter.download}</button>
+    <span class="hint">${t.filterFile(CharEngine.filterFileName(f.options))}</span></div>`;
+  const steps = `${filterInstallSteps(f.options)}<p class="hint">${copy[lang].filter.console}</p>`;
+  const body = onHandheld()
+    ? `<h3>${t.filterGetTitle}</h3><p class="note">${t.filterCodeHelp}</p>${filterLinkBox(p)}
+      <details class="filter-how"><summary>${t.filterHowPc}</summary>${steps}</details>`
+    : `${download}<h3>${t.filterHow}</h3>${steps}`;
+  const swap = `<p><button type="button" class="link-btn" data-action="filter-device">${onHandheld() ? t.filterOnPc : t.filterOnPhone}</button></p>`;
+  return `${head}${body}
     <label class="confirm-row"><input type="checkbox" id="filterConfirm" ${checked ? "checked" : ""} ${already ? "disabled" : ""}><span>${t.filterConfirm}</span></label>
-    <p class="hint">${t.filterConfirmHelp}</p>`;
+    <p class="hint">${t.filterConfirmHelp}</p>${swap}`;
 }
 
 function renderWizard() {
@@ -768,6 +789,8 @@ function onCharacterClick(event) {
   } else if (action === "filter-share") {
     shareFilterLink(el);
     return;
+  } else if (action === "filter-device") {
+    deviceOverride = !onHandheld();
   } else if (action === "wiz-save") {
     if (currentStep() === "filter" && !stepReady()) return; // the button is disabled too
     const saved = draftProfile();

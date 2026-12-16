@@ -247,6 +247,20 @@ const copy = {
 };
 const $ = (id) => document.getElementById(id);
 
+// Phone or tablet? No single signal is reliable, so several are combined:
+// the browser's own "mobile" flag (Chromium only), a mobile user agent, or a
+// touch screen whose short side is at most 1024 px. The last one still works
+// when the browser hides the others (Firefox in desktop-site mode, an iPad
+// that reports a Mac), and leaves out touch-screen laptops. The player can
+// switch if the guess is wrong (deviceOverride, not saved).
+let deviceOverride = null; // null: guess | true: phone or tablet | false: PC
+function onHandheld() {
+  if (deviceOverride !== null) return deviceOverride;
+  if (navigator.userAgentData?.mobile) return true;
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) return true;
+  return navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) <= 1024;
+}
+
 // Loot filter: built in the browser for the active character
 // (CharEngine.buildLootFilter). A link with ?c=<share code> opens a character
 // on another device, such as the PC the game runs on: its filter and its
