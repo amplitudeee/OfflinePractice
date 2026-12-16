@@ -176,9 +176,19 @@ const copy = {
       download: "Descargar el filtro",
       version: (v) => `Versión del filtro: ${v}`,
       pcTitle: "¿Juegas en un PC?",
-      pcHelp: "Tus personajes se guardan solo en este dispositivo. Abre este enlace en el PC donde juegas: abre este mismo filtro, listo para descargar.",
+      pcHelp: "Tus personajes se guardan solo en este dispositivo. En el PC donde juegas, abre este sitio y escribe el código, o envíate el enlace: abre allí tu filtro y tu búsqueda de tienda.",
+      codeLabel: "Tu código",
       copyLink: "Copiar el enlace",
       copied: "Enlace copiado",
+      share: "📤 Enviar el enlace",
+      shareText: (who) => `Filtro de botín y búsqueda de tienda para ${who}`,
+      codeTitle: "¿Tienes un código de tu móvil o tableta?",
+      codeHelp: "Escríbelo aquí para abrir el filtro de botín y la búsqueda de tienda de ese personaje.",
+      codeOpen: "Abrir",
+      codeBad: "Ese código no es correcto. Revisa las letras e inténtalo otra vez.",
+      fromPhone: (who) => `Desde tu móvil: ${who}. Descarga aquí su filtro y copia la búsqueda de tienda cuando estés en el pueblo.`,
+      vendorTitle: "Búsqueda de tienda",
+      fullApp: "Abrir la app completa",
       installTitle: "Cómo instalarlo (PC)",
       install: (file) => [
         `Descarga el filtro en el PC donde juegas. Se llama ${file}.`,
@@ -206,9 +216,19 @@ const copy = {
       download: "Download the filter",
       version: (v) => `Filter version: ${v}`,
       pcTitle: "Playing on a PC?",
-      pcHelp: "Your characters are saved on this device only. Open this link on the PC you play on: it opens this same filter, ready to download.",
+      pcHelp: "Your characters are saved on this device only. On the PC you play on, open this site and type the code, or send yourself the link: it opens your filter and your vendor search there.",
+      codeLabel: "Your code",
       copyLink: "Copy the link",
       copied: "Link copied",
+      share: "📤 Send the link",
+      shareText: (who) => `Loot filter and vendor search for ${who}`,
+      codeTitle: "Have a code from your phone or tablet?",
+      codeHelp: "Type it here to open that character's loot filter and vendor search.",
+      codeOpen: "Open",
+      codeBad: "That code doesn't look right. Check the letters and try again.",
+      fromPhone: (who) => `From your phone: ${who}. Download its filter here, and copy the vendor search when you're in town.`,
+      vendorTitle: "Vendor search",
+      fullApp: "Open the full app",
       installTitle: "How to install it (PC)",
       install: (file) => [
         `Download the filter on the PC you play on. It's called ${file}.`,
@@ -228,9 +248,20 @@ const copy = {
 const $ = (id) => document.getElementById(id);
 
 // Loot filter: built in the browser for the active character
-// (CharEngine.buildLootFilter). A link with ?filter=<weapon>&def=<a.b>
-// opens just the filter on another device, such as the PC the game runs on.
+// (CharEngine.buildLootFilter). A link with ?c=<share code> opens a character
+// on another device, such as the PC the game runs on: its filter and its
+// vendor search, without saving it. Older ?filter=<weapon>&def=<a.b> links
+// still open just the filter.
+const linkProfile = (() => {
+  try {
+    const c = new URLSearchParams(location.search).get("c");
+    return c ? CharEngine.profileFromShareCode(c) : null;
+  } catch {
+    return null;
+  }
+})();
 const linkFilter = (() => {
+  if (linkProfile) return CharEngine.filterOptions(linkProfile);
   try {
     const q = new URLSearchParams(location.search);
     const weapon = q.get("filter");
@@ -245,13 +276,12 @@ const linkFilter = (() => {
     return null;
   }
 })();
-function filterLink(o) {
-  const q = new URLSearchParams({ filter: o.weapon, def: o.defences.join(".") });
-  if (o.spiritSceptre) q.set("spirit", "1");
-  if (o.offhand) q.set("off", o.offhand);
-  return `${location.origin}${location.pathname}?${q}`;
-}
+const prettyCode = (code) => `${code.slice(0, 4)}-${code.slice(4)}`;
+const shareLink = (code) => `${location.origin}${location.pathname}?c=${code}`;
+const profileLabel = (p) =>
+  `${className(p.classId)} · ${skillName(p.skills.find((s) => s.role === "primary")?.id)} · ${charI18n[lang].act(p.act || 1)}`;
 function currentFilter() {
+  if (linkProfile) return { options: linkFilter, name: className(linkProfile.classId) };
   if (linkFilter) return { options: linkFilter, name: weaponName(linkFilter.weapon) };
   const p = activeProfile();
   return p ? { options: CharEngine.filterOptions(p), name: p.name || className(p.classId) } : null;
@@ -271,15 +301,50 @@ function downloadFilter(f = currentFilter()) {
 }
 // Copy the "open on your PC" link next to the button (falls back to selecting it).
 function copyFilterLink(button) {
-  const input = button.parentElement.querySelector("input");
+  const input = button.closest(".share-box").querySelector("input");
   const done = () => (button.textContent = copy[lang].filter.copied);
   navigator.clipboard?.writeText(input.value).then(done, () => input.select()) ?? input.select();
 }
-// The PC link box and the install steps, shared with the wizard's filter step.
-function filterLinkBox(o) {
-  const f = copy[lang].filter;
-  return `<div class="filter-link"><input type="text" class="search" readonly value="${escapeHtml(filterLink(o))}" aria-label="${f.pcTitle}"><button type="button" class="secondary" data-action="filter-copy">${f.copyLink}</button></div>`;
+// Phones and tablets: the share sheet sends the link (AirDrop, Messages,
+// Discord, email...) in one tap. Closing the sheet is not an error to show.
+function shareFilterLink(button) {
+  const box = button.closest(".share-box");
+  navigator.share?.({ title: document.title, text: box.dataset.text, url: box.querySelector("input").value }).catch(() => {});
 }
+// The "open it on your PC" box for a character: its share code to type on the
+// PC, and the same code as a link to copy or send. Shared with the wizard.
+function filterLinkBox(p) {
+  const f = copy[lang].filter;
+  const code = CharEngine.shareCode(p);
+  if (!code) return "";
+  const share = navigator.share ? `<button type="button" class="secondary" data-action="filter-share">${f.share}</button>` : "";
+  return `<div class="share-box" data-text="${escapeHtml(f.shareText(profileLabel(p)))}">
+    <p class="share-code">${f.codeLabel}: <strong>${prettyCode(code)}</strong></p>
+    <div class="filter-link"><input type="text" class="search" readonly value="${escapeHtml(shareLink(code))}" aria-label="${f.pcTitle}">${share}<button type="button" class="secondary" data-action="filter-copy">${f.copyLink}</button></div></div>`;
+}
+// "Have a code?": typing a share code on the PC opens that character.
+// A ?c= link with a wrong code lands on the form with the error showing.
+const linkCode = new URLSearchParams(location.search).get("c") || "";
+let codeError = Boolean(linkCode) && !linkProfile;
+let codeDraft = codeError ? linkCode : "";
+function codeForm() {
+  const f = copy[lang].filter;
+  return `<form class="code-form" data-code-form><h3>${f.codeTitle}</h3><p class="hint">${f.codeHelp}</p>
+    <div class="filter-link"><input type="text" name="code" class="search" value="${escapeHtml(codeDraft)}" placeholder="ABCD-EFG" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${f.codeTitle}"><button type="submit" class="secondary">${f.codeOpen}</button></div>
+    ${codeError ? `<p class="result warn" role="alert">${f.codeBad}</p>` : ""}</form>`;
+}
+document.addEventListener("submit", (event) => {
+  const form = event.target.closest("[data-code-form]");
+  if (!form) return;
+  event.preventDefault();
+  codeDraft = form.elements.code.value;
+  const p = CharEngine.profileFromShareCode(codeDraft);
+  if (p) location.href = shareLink(CharEngine.shareCode(p));
+  else {
+    codeError = true;
+    render();
+  }
+});
 const filterInstallSteps = (o) => `<ol>${copy[lang].filter.install(CharEngine.filterFileName(o)).map((x) => `<li>${x}</li>`).join("")}</ol>`;
 function filterPanel() {
   const f = copy[lang].filter;
@@ -289,11 +354,18 @@ function filterPanel() {
   const w = CharEngine.filterWeaponClasses(o);
   const weapons = [...w.main, ...w.offhand].join(", ");
   const confirmed = !linkFilter && filterConfirmed(o) ? `<p class="hint">${f.confirmed}</p>` : "";
+  const download = `<div class="actions"><button type="button" class="primary" data-action="filter-download">⬇ ${f.download}</button><span class="hint">${f.version(CharEngine.FILTER_VERSION)}</span></div>`;
+  const rest = `<h3>${f.installTitle}</h3>${filterInstallSteps(o)}
+    <h3>${f.updateTitle}</h3><p>${f.update}</p><p class="hint">${f.console}</p>`;
+  // Opened from a share code (on the PC): the filter and the vendor search.
+  if (linkProfile)
+    return `<div class="guide-panel filter-panel"><h2>${f.title}</h2><p>${f.fromPhone(escapeHtml(profileLabel(linkProfile)))}</p>${download}
+      <h3>${f.vendorTitle}</h3><div class="vendor-block"><p class="hint">${tt().steps.shop[1]}</p>${vendorBlock(linkProfile)}</div>
+      ${rest}<p><a href="${location.pathname}">${f.fullApp}</a></p><p class="credit">${f.credit}</p></div>`;
   return `<div class="guide-panel filter-panel"><h2>${f.title}</h2><p>${f.intro(escapeHtml(cur.name), weapons, defenceLabel(o.defences))}</p>
-    <div class="actions"><button type="button" class="primary" data-action="filter-download">⬇ ${f.download}</button><span class="hint">${f.version(CharEngine.FILTER_VERSION)}</span></div>${confirmed}
-    ${linkFilter ? "" : `<h3>${f.pcTitle}</h3><p class="hint">${f.pcHelp}</p>${filterLinkBox(o)}`}
-    <h3>${f.installTitle}</h3>${filterInstallSteps(o)}
-    <h3>${f.updateTitle}</h3><p>${f.update}</p><p class="hint">${f.console}</p><p class="credit">${f.credit}</p></div>`;
+    ${download}${confirmed}
+    ${linkFilter ? "" : `<h3>${f.pcTitle}</h3><p class="hint">${f.pcHelp}</p>${filterLinkBox(activeProfile())}`}
+    ${rest}${linkFilter ? "" : codeForm()}<p class="credit">${f.credit}</p></div>`;
 }
 const TAB_IDS = [["Town", "town"], ["Colors", "colors"]];
 
@@ -377,6 +449,8 @@ $("viewColors").addEventListener("click", (event) => {
   if (!el) return;
   if (el.dataset.action === "filter-download") downloadFilter();
   if (el.dataset.action === "filter-copy") copyFilterLink(el);
+  if (el.dataset.action === "filter-share") shareFilterLink(el);
+  if (el.dataset.action === "town-copy") copyVendorRegex(el);
 });
 loadUi();
 render();

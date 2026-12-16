@@ -97,7 +97,7 @@ function vendorBlock(p) {
   const r = CharEngine.vendorRegex(p, lang);
   const status = townCopyState ? `<p class="hint copy-status" role="status">${townCopyState === "copied" ? t.copied : t.failed}</p>` : "";
   const chips = (list) => list.map((s) => `<li>${escapeHtml(s.name)}</li>`).join("");
-  return `<div class="regex-box" id="vendorRegex">${escapeHtml(r.regex)}</div>
+  return `<div class="regex-box">${escapeHtml(r.regex)}</div>
     <p class="hint">${t.length(r.regex.length, r.limit)}</p>
     <button type="button" class="copy-btn" data-action="town-copy">${t.copy}</button>${status}
     <details class="sum-block town-highlights"><summary>${t.highlights} (${r.included.length})</summary><ul>${chips(r.included)}</ul>
@@ -131,16 +131,17 @@ function renderTown() {
   if (footer) footer.innerHTML = id === "evaluate" ? `<div class="guide-panel town-footer">${townNav()}</div>` : "";
 }
 
-async function copyVendorRegex() {
-  const p = activeProfile();
-  if (!p) return;
-  const text = CharEngine.vendorRegex(p, lang).regex;
+// Copies the search shown next to the button: in town, or on the PC page a
+// share code opens (script.js), which has no saved character.
+async function copyVendorRegex(button) {
+  const box = button.parentElement.querySelector(".regex-box");
+  if (!box) return;
+  const text = box.textContent;
   try {
     await navigator.clipboard.writeText(text);
     townCopyState = "copied";
   } catch {
     // Older Safari / file:// pages: select the text so a long press copies it.
-    const box = $("vendorRegex");
     const range = document.createRange();
     range.selectNodeContents(box);
     const sel = window.getSelection();
@@ -148,14 +149,14 @@ async function copyVendorRegex() {
     sel.addRange(range);
     townCopyState = document.execCommand && document.execCommand("copy") ? "copied" : "failed";
   }
-  renderTown();
+  render();
 }
 
 function onTownClick(event) {
   const el = event.target.closest("[data-action]");
   if (!el) return;
   const { action } = el.dataset;
-  if (action === "town-copy") return copyVendorRegex();
+  if (action === "town-copy") return copyVendorRegex(el);
   if (action === "town-to-character") tab = "character";
   else if (action === "town-next") townStep = Math.min(townStep + 1, TOWN_STEPS.length - 1);
   else if (action === "town-back") townStep = Math.max(townStep - 1, 0);

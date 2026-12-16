@@ -1363,6 +1363,29 @@ details.sum-block summary {
   min-height: 48px;
 }
 
+/* Share code: big enough to read off a phone and type on the PC. */
+.share-code {
+  margin: 12px 0 0;
+}
+
+.share-code strong {
+  font-family: var(--font-mono);
+  font-size: 1.6rem;
+  letter-spacing: 0.12em;
+  color: var(--recommended);
+}
+
+.code-form input {
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.code-form .result {
+  margin-top: 8px;
+}
+
 /* 15 Notices ------------------------------------------------------------- */
 .result {
   padding: 14px;

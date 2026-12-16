@@ -700,3 +700,48 @@ test("picking the suggestion changes nothing; an invalid pick falls back", () =>
   assert.equal(engine.recommendedLoadout(bad).offhand, "quiver");
   assert.equal(engine.recommendedLoadout({ ...sparkSorc, offhand: "twoHanded" }).chosen, false);
 });
+
+// --- share code (open a character on the PC) --------------------------------
+test("a share code round-trips every class, skill, weapon, defence set, off-hand and act", () => {
+  const classes = Object.keys(engine.classDefaults);
+  const skills = Object.keys(engine.skillData);
+  const weapons = Object.keys(engine.equipmentRules.weaponTypes).filter((w) => engine.equipmentRules.weaponTypes[w] === "weapon");
+  const offhands = [null, ...Object.keys(engine.shieldNames), "focus", "sceptre", "twoHanded"];
+  const seen = new Set();
+  let i = 0;
+  for (const skill of skills) {
+    i++;
+    const p = {
+      ...engine.createProfile({ classId: classes[i % classes.length], primarySkill: skill, weapon: weapons[i % weapons.length], act: (i % engine.acts.length) + 1 }),
+      defences: engine.defenceOptions[i % engine.defenceOptions.length],
+      offhand: offhands[i % offhands.length],
+    };
+    const code = engine.shareCode(p);
+    assert.match(code, /^[0-9A-HJKMNP-TV-Z]{7}$/);
+    seen.add(code);
+    const back = engine.profileFromShareCode(code);
+    for (const k of ["classId", "weapon", "act", "offhand"]) assert.equal(back[k], p[k], `${skill} ${k}`);
+    assert.deepEqual(back.skills, [{ id: skill, role: "primary" }]);
+    assert.deepEqual([...back.defences].sort(), [...p.defences].sort());
+    // The vendor search and filter on the PC match the phone's.
+    assert.equal(engine.vendorRegex(back).regex, engine.vendorRegex(p).regex);
+    assert.equal(engine.filterKey(engine.filterOptions(back)), engine.filterKey(engine.filterOptions(p)));
+  }
+  assert.equal(seen.size, skills.length);
+});
+
+test("a share code forgives case, dashes and look-alike letters, and catches typos", () => {
+  const code = engine.shareCode(sparkSorc);
+  const pretty = `${code.slice(0, 4)}-${code.slice(4)}`.toLowerCase();
+  assert.equal(engine.profileFromShareCode(` ${pretty} `).weapon, "wand");
+  assert.equal(engine.profileFromShareCode(code.replace(/1/g, "l").replace(/0/g, "O"))?.classId, "sorceress");
+  let caught = 0;
+  const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  for (let pos = 0; pos < 7; pos++)
+    for (const ch of alphabet) {
+      if (ch === code[pos]) continue;
+      if (!engine.profileFromShareCode(code.slice(0, pos) + ch + code.slice(pos + 1))) caught++;
+    }
+  assert.ok(caught / (7 * 31) > 0.98, `caught ${caught} of ${7 * 31} one-letter typos`);
+  for (const bad of ["", "ABC", "ABCDEFGH", "!!!!!!!"]) assert.equal(engine.profileFromShareCode(bad), null);
+});

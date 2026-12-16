@@ -93,7 +93,7 @@ const charI18n = {
     filterHelp: (name) => `The loot filter colours the loot on the ground, so you can see at a glance what's worth picking up. This site then tells you what to do with it in town. This filter is made for ${name}'s weapon and armour.`,
     filterFile: (file) => `File: ${file}`,
     filterHow: "How to install it",
-    filterPc: "Playing on a PC? Open this link there to download the same filter:",
+    filterPc: "Playing on a PC? Open this site there and type the code, or send yourself the link. It opens this filter and your vendor search:",
     filterConfirm: "I confirm that I've installed the loot filter.",
     filterConfirmHelp: "The site can't see your game: tick this once the filter is picked in the game's options.",
     finish: "Finish character setup",
@@ -565,7 +565,7 @@ function renderFilterStep() {
     ${already ? `<p class="town-done" role="status">${t.filterAlready}</p>` : ""}
     <div class="actions"><button type="button" class="primary big" data-action="wiz-filter-download">⬇ ${copy[lang].filter.download}</button>
     <span class="hint">${t.filterFile(CharEngine.filterFileName(f.options))}</span></div>
-    <p class="hint">${t.filterPc}</p>${filterLinkBox(f.options)}
+    <p class="hint">${t.filterPc}</p>${filterLinkBox(p)}
     <details class="filter-how"><summary>${t.filterHow}</summary>${filterInstallSteps(f.options)}<p class="hint">${copy[lang].filter.console}</p></details>
     <label class="confirm-row"><input type="checkbox" id="filterConfirm" ${checked ? "checked" : ""} ${already ? "disabled" : ""}><span>${t.filterConfirm}</span></label>
     <p class="hint">${t.filterConfirmHelp}</p>`;
@@ -693,7 +693,7 @@ function renderCharacter() {
     view.innerHTML = `<div class="guide-panel char-panel welcome"><h2>${t.welcomeTitle}</h2><p>${t.intro}</p>
       <ol class="welcome-steps">${t.welcomeSteps.map((x) => `<li>${x}</li>`).join("")}</ol>
       <p class="hint">${t.welcomeTime}</p>
-      <div class="actions"><button type="button" class="primary wide big" data-action="new">${t.create}</button></div></div>`;
+      <div class="actions"><button type="button" class="primary wide big" data-action="new">${t.create}</button></div>${codeForm()}</div>`;
 }
 
 // --- events (delegated once; the view's HTML is replaced on every render) ---
@@ -764,6 +764,9 @@ function onCharacterClick(event) {
     return;
   } else if (action === "filter-copy") {
     copyFilterLink(el);
+    return;
+  } else if (action === "filter-share") {
+    shareFilterLink(el);
     return;
   } else if (action === "wiz-save") {
     if (currentStep() === "filter" && !stepReady()) return; // the button is disabled too

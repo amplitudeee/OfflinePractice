@@ -1632,6 +1632,72 @@
     return null;
   }
 
+  // ---------------------------------------------------------------------------
+  // Share code: a character in 7 letters (shown "ABCD-EFG"), to open it on
+  // another device (the PC the game runs on) by typing it or by a ?c= link.
+  // It carries class, main skill, weapon, defences, off-hand and act; not the
+  // name or level. Packed into 26 bits plus 9 check bits, so a typo is caught
+  // instead of opening the wrong character. Crockford base 32: no I, L, O or U,
+  // and those letters read as 1 and 0.
+  // ---------------------------------------------------------------------------
+  const CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  const codeLists = () => ({
+    classes: Object.keys(classDefaults),
+    skills: Object.keys(skillData).sort(),
+    weapons: Object.keys(equipmentRules.weaponTypes).filter((w) => equipmentRules.weaponTypes[w] === "weapon"),
+    offhands: [null, ...SHIELD_KINDS, "focus", "sceptre", "twoHanded"],
+  });
+  const defenceKey = (d) => [...d].sort().join(".");
+  const codeCheck = (n) => (Math.imul(n ^ 0x5bd1e995, 0x2c1b3c6d) >>> 0) % 509;
+  function shareCode(profile) {
+    const L = codeLists();
+    const fields = [
+      [L.classes.indexOf(profile.classId), 16],
+      [L.skills.indexOf(profile.skills?.find((s) => s.role === "primary")?.id), 512],
+      [L.weapons.indexOf(profile.weapon), 16],
+      [defenceOptions.findIndex((d) => defenceKey(d) === defenceKey(profile.defences || [])), 8],
+      [Math.max(0, L.offhands.indexOf(profile.offhand || null)), 8],
+      [Math.min(Math.max((profile.act || 1) - 1, 0), 7), 8],
+    ];
+    if (fields.some(([i]) => i < 0)) return null;
+    const data = fields.reduce((n, [i, size]) => n * size + i, 0); // 26 bits
+    let n = data * 512 + codeCheck(data); // 35 bits: still exact in a double
+    let out = "";
+    for (let k = 0; k < 7; k++) {
+      out = CODE_ALPHABET[n % 32] + out;
+      n = Math.floor(n / 32);
+    }
+    return out;
+  }
+  // → a profile (not saved, id "shared") or null when the code is wrong.
+  function profileFromShareCode(code) {
+    const clean = String(code || "").toUpperCase().replace(/[IL]/g, "1").replace(/O/g, "0").replace(/[^0-9A-Z]/g, "");
+    if (clean.length !== 7) return null;
+    let n = 0;
+    for (const ch of clean) {
+      const v = CODE_ALPHABET.indexOf(ch);
+      if (v < 0) return null;
+      n = n * 32 + v;
+    }
+    const check = n % 512;
+    let data = Math.floor(n / 512);
+    if (codeCheck(data) !== check) return null;
+    const take = (size) => {
+      const v = data % size;
+      data = Math.floor(data / size);
+      return v;
+    };
+    const act = take(8) + 1;
+    const L = codeLists();
+    const offhand = L.offhands[take(8)];
+    const defences = defenceOptions[take(8)];
+    const weapon = L.weapons[take(16)];
+    const skill = L.skills[take(512)];
+    const classId = L.classes[take(16)];
+    if (!classId || !skill || !weapon || !defences || offhand === undefined || !acts.some((a) => a.act === act)) return null;
+    return { id: "shared", name: "", classId, skills: [{ id: skill, role: "primary" }], weapon, offhand, defences: [...defences], act, level: null };
+  }
+
   return {
     meta,
     TIERS,
@@ -1685,5 +1751,7 @@
     filterWeaponClasses,
     buildLootFilter,
     itemAdvice,
+    shareCode,
+    profileFromShareCode,
   };
 });
