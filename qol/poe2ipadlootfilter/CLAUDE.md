@@ -58,7 +58,7 @@ Static, no-build web page (made for iPad and phone) that helps beginner Path of 
 - Every user-facing string needs both `es` and `en` versions (in `copy`, `charI18n`, `checkI18n`, `townI18n`, `item-guide.js` or the data entries). Unique and rune names and stat lines are English only (game and wiki data). English is the default (`let lang = "en"` at the top of `script.js`). Skill names are English only for now.
 - UI changes follow the pattern of changing state and then calling `render()`. Get elements with `$(id)`.
 - Keep game logic and data in `data-model.js` so it stays testable in Node, and keep DOM code in `script.js` / `character.js` / `item-check.js` / `town.js`. Add or update a test when engine rules change.
-- The target devices are iPad and phone, so use touch-friendly controls and no hover-only interactions.
+- The target devices are iPad and phone, so use touch-friendly controls and no hover-only interactions. Never pin buttons to the bottom of the screen on touch screens (`@media (pointer: coarse)`): the browser's hide-on-scroll toolbar (Firefox, Safari) moves a pinned bar, so the first tap misses. The wizard's `.actions.sticky` is pinned only with a mouse, and pages keep `--bottom-clear` of room at the end.
 
 ## Design direction (from `prompts`)
 

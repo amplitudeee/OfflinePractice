@@ -828,15 +828,23 @@ details.sum-block summary {
   margin-top: 18px;
 }
 
-/* Wizard Back / Next stay at the bottom of the screen, lifted clear of the
-   browser's bottom edge on touch screens. */
+/* Wizard Back / Next stay at the bottom of the screen with a mouse. On touch
+   screens they sit at the end of the step instead: a pinned bar moves with
+   the browser's hide-on-scroll toolbar (Firefox, Safari), so the first tap
+   only brought the toolbar back and missed the button. */
 .actions.sticky {
   position: sticky;
   bottom: 0;
   margin: 18px -18px -18px;
-  padding: 12px 18px calc(12px + var(--bottom-clear));
+  padding: 12px 18px;
   background: var(--panel);
   border-top: 1px solid var(--border);
+}
+
+@media (pointer: coarse) {
+  .actions.sticky {
+    position: static;
+  }
 }
 
 .actions.sticky .primary {
@@ -1516,7 +1524,7 @@ a:focus-visible {
 
   .actions.sticky {
     margin: 18px -15px -15px;
-    padding: 12px 15px calc(12px + var(--bottom-clear));
+    padding: 12px 15px;
   }
 
   .verdict-bar {
