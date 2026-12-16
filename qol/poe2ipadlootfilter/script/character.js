@@ -121,7 +121,7 @@ const charI18n = {
   offhandHelp: "★ is our suggestion. Pick another if you prefer: the advice and your loot filter follow it.",
   offhandNames: { focus: "Focus", sceptre: "Sceptre (Spirit)", twoHanded: "Two-handed, no off-hand" },
   twoHandedName: (main) => `Two-handed ${main.toLowerCase()}`,
-  summaryTitle: "Your build",
+  defenceTitle: "Which defence does your gear use?",
   defence: "Your defence",
   defenceHelp: (cls, d) => `${cls} usually wears ${d}. Change it any time.`,
   exceptional: "⭐ Worth checking on its own",
@@ -136,7 +136,7 @@ const charI18n = {
   newChar: "New character",
   openGuide: "Check an item",
   welcomeTitle: "Start here: set up your character",
-  welcomeSteps: ["Pick your class", "Pick your main skill", "Pick your weapon and off-hand", "Pick your act", "Check your build", "Set up your loot filter"],
+  welcomeSteps: ["Pick your class", "Pick your main skill", "Pick your weapon and off-hand", "Pick your act", "Pick your defence", "Set up your loot filter"],
   filterAlready: "You've already installed this filter for another character. Make sure it's the one picked in the game's options, then finish.",
   welcomeTime: "Takes a few minutes, most of it installing the loot filter. Everything else in the app depends on it.",
   chip: {
@@ -396,7 +396,9 @@ function renderActStep() {
     <div id="levelWarn">${levelWarning(d.level, d.act)}</div>`;
 }
 
-function defencePicker(current, classId) {
+// Defence choices: the help line and the six chips. `heading`: the h3 on
+// the character screen; setup step 5 gives its own h2 instead.
+function defencePicker(current, classId, heading = true) {
   const t = ct();
   const cls = CharEngine.classDefaults[classId];
   const chips = CharEngine.defenceOptions
@@ -406,18 +408,16 @@ function defencePicker(current, classId) {
       return `<button type="button" class="chip-btn ${on ? "selected" : ""}" data-action="pick-defence" data-defences="${opt.join(",")}" aria-pressed="${on}">${defenceLabel(opt)}${usual ? recStar() : ""}</button>`;
     })
     .join("");
-  return `<h3>${t.defence}</h3><p class="note">${t.defenceHelp(cls.name, defenceLabel(cls.defences))}</p><div class="chip-row">${chips}</div>`;
+  return `${heading ? `<h3>${t.defence}</h3>` : ""}<p class="note">${t.defenceHelp(cls.name, defenceLabel(cls.defences))}</p><div class="chip-row">${chips}</div>`;
 }
 
-// The stats a character wants. `onlyExceptional`: just the ⭐ list (setup
-// step 5, kept short; the full lists are on the character screen).
-function renderSummary(profile, { onlyExceptional = false } = {}) {
+// The stats a character wants (on the character screen).
+function renderSummary(profile) {
   const t = ct();
   const sum = CharEngine.getBuildSummary(profile);
   const rows = (list) =>
     list.map((m) => `<li><strong>${escapeHtml(m.name)}</strong><span>${escapeHtml(m.reason)}</span></li>`).join("");
   const exceptional = sum.exceptional.length ? `<section class="sum-block exceptional"><h3>${t.exceptional}</h3><p class="note">${t.exceptionalHelp}</p><ul>${rows(sum.exceptional)}</ul></section>` : "";
-  if (onlyExceptional) return exceptional;
   return `${exceptional}
     <section class="sum-block"><h3>${t.offence}</h3><ul>${rows(sum.offence)}</ul></section>
     <section class="sum-block"><h3>${t.defenceStats}</h3><ul>${rows(sum.defence)}</ul></section>
@@ -433,11 +433,11 @@ function buildHeader(profile) {
   </div></div>`;
 }
 
-// Step 5: only what's new here. Class, skill, weapon and equipment were
-// shown in steps 1-4, and the level warning on step 4.
+// Step 5: just the defence. Class, skill, weapon and equipment were picked
+// on steps 1-4; the stat lists are on the character screen.
 function renderSummaryStep() {
   const p = draftProfile();
-  return `<h2>${ct().summaryTitle}</h2>${defencePicker(p.defences, p.classId)}${renderSummary(p, { onlyExceptional: true })}`;
+  return `<h2>${ct().defenceTitle}</h2>${defencePicker(p.defences, p.classId, false)}`;
 }
 
 // Last step for a new character with an unconfirmed filter: download it,
