@@ -466,6 +466,8 @@ function renderActStep() {
 
 // Defence choices: the help line and the six chips. `heading`: the h3 on
 // the character screen; setup step 5 gives its own h2 instead.
+// `grid`: false (a wrapping row), "three" (3 a line, the character screen)
+// or "two" (2 a line, setup step 5).
 function defencePicker(current, classId, heading = true, grid = false) {
   const t = ct();
   const cls = CharEngine.classDefaults[classId];
@@ -476,7 +478,7 @@ function defencePicker(current, classId, heading = true, grid = false) {
       return `<button type="button" class="chip-btn ${on ? "selected" : ""}" data-action="pick-defence" data-defences="${opt.join(",")}" aria-pressed="${on}">${defenceLabel(opt)}${usual ? recStar() : ""}</button>`;
     })
     .join("");
-  return `${heading ? `<h3>${t.defence}</h3>` : ""}<p class="note">${t.defenceHelp(cls.name, defenceLabel(cls.defences))}</p><div class="chip-row ${grid ? "defence-grid" : ""}">${chips}</div>`;
+  return `${heading ? `<h3>${t.defence}</h3>` : ""}<p class="note">${t.defenceHelp(cls.name, defenceLabel(cls.defences))}</p><div class="chip-row ${grid ? `defence-grid ${grid === "two" ? "two-col" : ""}` : ""}">${chips}</div>`;
 }
 
 // The stats a character wants (on the character screen).
@@ -508,7 +510,7 @@ function buildHeader(profile) {
 // on steps 1-4; the stat lists are on the character screen.
 function renderSummaryStep() {
   const p = draftProfile();
-  return `<h2>${ct().defenceTitle}</h2>${defencePicker(p.defences, p.classId, false)}`;
+  return `<h2>${ct().defenceTitle}</h2>${defencePicker(p.defences, p.classId, false, "two")}`;
 }
 
 // Last step for a new character: the loot filter setup page (filterSetupPage
@@ -568,7 +570,7 @@ function renderHome() {
     <button type="button" class="secondary danger" data-action="delete" data-id="${escapeHtml(p.id)}">${t.remove}</button></div>
     ${skillRow(p)}${gearRows(p)}
     <div class="card-grid acts compact" role="group" aria-label="${t.actTitle}">${actButtons(p.act, true)}</div>${reminderBlock()}
-    ${defencePicker(p.defences, p.classId, true, true)}
+    ${defencePicker(p.defences, p.classId, true, "three")}
     ${renderSummary(p)}
     ${otherList}</div>`;
 }
