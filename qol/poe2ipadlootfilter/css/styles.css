@@ -616,7 +616,6 @@ header > div {
   height: 64px;
 }
 
-.skill-info,
 .build-head {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -629,7 +628,6 @@ header > div {
   border-radius: var(--radius-panel);
 }
 
-.skill-info p,
 .build-head p {
   margin: 6px 0 0;
   font-size: 0.9rem;

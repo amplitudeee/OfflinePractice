@@ -318,13 +318,12 @@ function renderSkillList() {
   return `<h3 class="list-title">${query ? t.results : t.suggested}</h3><div class="skill-list">${shown.map(skillCard).join("")}</div>${more}`;
 }
 
+// Step 2: search and pick. The picked card is highlighted in the list; the
+// skill's description isn't repeated (players read it in game when they
+// cut the gem).
 function renderSkillStep() {
   const t = ct();
-  const s = CharEngine.skillData[wizard.draft.skillId];
-  const info = s
-    ? `<div class="skill-info">${icon(CharEngine.skillIconUrl(s.id), "skill-icon big")}<div><strong>${escapeHtml(skillName(s.id))}</strong><span class="chips">${tagChips(s)}</span><p>${escapeHtml(s.description)}</p></div></div>`
-    : "";
-  return `<h2>${t.skillTitle}</h2><p class="note">${t.skillHelp}</p>${info}
+  return `<h2>${t.skillTitle}</h2><p class="note">${t.skillHelp}</p>
     <input id="skillSearch" class="search" type="search" autocomplete="off" placeholder="${t.search}" value="${escapeHtml(skillQuery)}">
     <div id="skillList">${renderSkillList()}</div>`;
 }
