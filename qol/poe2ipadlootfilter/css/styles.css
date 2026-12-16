@@ -51,16 +51,16 @@
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: "Bahnschrift", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
-  /* Room kept free at the bottom of the screen for buttons (touch only). */
-  --bottom-clear: 0px;
+  /* On phones and tablets the bottom edge belongs to the browser: a tap there
+     brings back its toolbar or the gesture bar instead of pressing the button.
+     Pages keep this much room at the end. Not needed on a wide screen with a
+     mouse (same test as pinning the wizard's Back / Next). */
+  --bottom-clear: max(50px, env(safe-area-inset-bottom, 0px));
 }
 
-/* On phones and tablets the bottom edge belongs to the browser: a tap there
-   brings back Safari's toolbar or the Android gesture bar instead of pressing
-   the button. Keep buttons this far above it. */
-@media (pointer: coarse) {
+@media (hover: hover) and (pointer: fine) and (min-width: 1025px) {
   :root {
-    --bottom-clear: max(50px, env(safe-area-inset-bottom, 0px));
+    --bottom-clear: 0px;
   }
 }
 
@@ -828,22 +828,23 @@ details.sum-block summary {
   margin-top: 18px;
 }
 
-/* Wizard Back / Next stay at the bottom of the screen with a mouse. On touch
-   screens they sit at the end of the step instead: a pinned bar moves with
-   the browser's hide-on-scroll toolbar (Firefox, Safari), so the first tap
-   only brought the toolbar back and missed the button. */
+/* Wizard Back / Next sit at the end of the step. They are pinned to the
+   bottom of the screen only on a wide screen with a mouse: on phones and
+   tablets a pinned bar moves with the browser's hide-on-scroll toolbar
+   (Firefox, Safari), so the first tap only brought the toolbar back. Pinning
+   is opt-in because some phone browsers (Firefox in desktop-site mode) don't
+   report a touch screen. */
 .actions.sticky {
-  position: sticky;
-  bottom: 0;
   margin: 18px -18px -18px;
   padding: 12px 18px;
   background: var(--panel);
   border-top: 1px solid var(--border);
 }
 
-@media (pointer: coarse) {
+@media (hover: hover) and (pointer: fine) and (min-width: 1025px) {
   .actions.sticky {
-    position: static;
+    position: sticky;
+    bottom: 0;
   }
 }
 
