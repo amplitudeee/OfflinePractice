@@ -60,7 +60,7 @@
    the button. Keep buttons this far above it. */
 @media (pointer: coarse) {
   :root {
-    --bottom-clear: max(36px, env(safe-area-inset-bottom, 0px));
+    --bottom-clear: max(50px, env(safe-area-inset-bottom, 0px));
   }
 }
 
