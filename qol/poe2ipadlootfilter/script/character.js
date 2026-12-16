@@ -646,9 +646,6 @@ function onCharacterClick(event) {
   } else if (action === "filter-copy") {
     copyFilterLink(el);
     return;
-  } else if (action === "filter-share") {
-    shareFilterLink(el);
-    return;
   } else if (action === "wiz-save") {
     if (currentStep() === "filter" && !stepReady()) return; // the button is disabled too
     const saved = draftProfile();

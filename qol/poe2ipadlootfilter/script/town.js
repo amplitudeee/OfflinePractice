@@ -97,14 +97,16 @@ function renderTown() {
   ).join("");
   const extra = id === "shop" ? vendorBlock(p) : "";
   // The numbered chips name every step, so the step itself has no heading.
+  // On "Check your items" the chips are all there is: the item check below
+  // explains itself. The "reached a new act?" tip shows on Shop only.
   // The intro is for act 1, where the whole visit is taught.
   const firstAct = !p || (p.act || 1) < 2;
   view.innerHTML = `<div class="guide-panel char-panel town-panel"><h2>${t.heading}</h2>${firstAct ? `<p>${t.intro}</p>` : ""}
     ${townDone ? `<p class="town-done" role="status">${t.doneMessage}</p>` : ""}
     <ol class="town-chips">${chips}</ol>
-    <article class="town-step current" aria-label="${escapeHtml(title)}"><p>${text}</p>${extra}</article>
+    ${id === "evaluate" ? "" : `<article class="town-step current" aria-label="${escapeHtml(title)}"><p>${text}</p>${extra}</article>`}
     ${id === "evaluate" ? "" : townNav()}
-    ${p ? `<p class="hint">${t.newAct}</p>` : ""}</div>`;
+    ${p && id === "shop" ? `<p class="hint">${t.newAct}</p>` : ""}</div>`;
   // Step 2 (check your items): Back / Next only under the item check, so
   // there is a single pair on screen and nobody scrolls up for it.
   const footer = $("townFooter");

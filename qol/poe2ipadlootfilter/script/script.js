@@ -123,14 +123,9 @@ const copy = {
     noChar: "Create a character first: the filter fits its weapon and defence.",
     download: "Download the filter",
     version: (v) => `Filter version: ${v}`,
-    pcTitle: "Playing on a PC?",
     codeLabel: "Your code",
     copyCode: "Copy code",
-    copyLink: "Copy the link",
     codeCopied: "Code copied",
-    copied: "Link copied",
-    share: "📤 Send the link",
-    shareText: (who) => `Loot filter and vendor search for ${who}`,
     codeTitle: "Have a code from your phone or tablet?",
     codeHelp: "Type it here to bring that character to this device, with its loot filter and vendor search.",
     codeOpen: "Open",
@@ -153,13 +148,13 @@ const copy = {
     whatTitle: "1. What is a loot filter?",
     what: "A loot filter changes how items look on the ground. It colours the drops worth picking up and hides the junk, so you don't stop for every item, your bag fills with useful loot and the campaign goes faster. This site then tells you what to do with each item in town.",
     howTitle: "2. How to install it",
-    howDevice: "Loot filters only work in the PC game. On a phone or tablet: send the file to your PC with Share file (section 3), or type your transfer code (section 4) on this site on your PC and download it there. Then, on the PC:",
+    howDevice: "Loot filters only work in the PC game. On a phone or tablet, send the file to your PC with Share File to PC (section 3), or type your transfer code (section 4) on this site on your PC and download it there. Then, on the PC:",
     getTitle: "3. Download or share the filter",
-    shareFile: "📤 Share file",
-    shareHelp: "Sends the filter file itself through email, Discord or a messaging app, for example to yourself on the PC.",
+    shareFile: "📤 Share File to PC",
+    shareHelp: "Sends the filter file to yourself through email, Discord or a messaging app, so you can save it on your PC.",
     fileLine: (file, v) => `File: ${file} · version ${v}`,
     transferTitle: "4. Your character transfer code",
-    transferHelp: "Type this code on this site on another device, such as your PC, to bring this character there without setting it up again. The link does the same.",
+    transferHelp: "Type this code on this site on another device, such as your PC, to bring this character there without setting it up again.",
     continueTitle: "5. Continue to In Town",
     choiceDone: "I've downloaded or shared the filter.",
     choiceSkip: "Skip it for now: I'll set it up later from the Loot filter tab.",
@@ -222,17 +217,11 @@ function downloadFilter(f = currentFilter()) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
-// Copy the code or the link next to the button (falls back to selecting it).
+// Copy the transfer code next to the button (falls back to selecting it).
 function copyFilterLink(button) {
   const input = button.closest(".filter-link").querySelector("input");
-  const done = () => (button.textContent = input.dataset.link ? copy.filter.copied : copy.filter.codeCopied);
+  const done = () => (button.textContent = copy.filter.codeCopied);
   navigator.clipboard?.writeText(input.value).then(done, () => input.select()) ?? input.select();
-}
-// Phones and tablets: the share sheet sends the link (AirDrop, Messages,
-// Discord, email...) in one tap. Closing the sheet is not an error to show.
-function shareFilterLink(button) {
-  const box = button.closest(".share-box");
-  navigator.share?.({ title: document.title, text: box.dataset.text, url: box.querySelector("input[data-link]").value }).catch(() => {});
 }
 // The filter file itself, for the share sheet (Web Share API with files).
 const filterFor = (p) => ({ options: CharEngine.filterOptions(p), name: p.name || className(p.classId) });
@@ -252,16 +241,13 @@ function shareFilterFile(f) {
     navigator.share({ files: [filterFile(f)], title: CharEngine.filterFileName(f.options) }).catch(() => {});
   } catch {}
 }
-// The "open it on your PC" box for a character: its share code to type on the
-// PC, and the same code as a link to copy or send. Shared with the wizard.
+// A character's transfer code, to type on another device, with Copy. Only
+// the code is shown: a ?c= link still works if someone has one.
 function filterLinkBox(p) {
   const f = copy.filter;
   const code = CharEngine.shareCode(p);
   if (!code) return "";
-  const share = navigator.share ? `<button type="button" class="secondary" data-action="filter-share">${f.share}</button>` : "";
-  return `<div class="share-box" data-text="${escapeHtml(f.shareText(profileLabel(p)))}">
-    <div class="filter-link"><input type="text" class="search share-code" readonly value="${prettyCode(code)}" aria-label="${f.codeLabel}"><button type="button" class="secondary" data-action="filter-copy">${f.copyCode}</button></div>
-    <div class="filter-link"><input type="text" class="search" readonly data-link="1" value="${escapeHtml(shareLink(code))}" aria-label="${f.pcTitle}">${share}<button type="button" class="secondary" data-action="filter-copy">${f.copyLink}</button></div></div>`;
+  return `<div class="filter-link"><input type="text" class="search share-code" readonly value="${prettyCode(code)}" aria-label="${f.codeLabel}"><button type="button" class="secondary" data-action="filter-copy">${f.copyCode}</button></div>`;
 }
 // "Have a code?": typing a share code on the PC opens that character.
 // A ?c= link with a wrong code lands on the form with the error showing.
@@ -437,7 +423,6 @@ $("viewColors").addEventListener("click", (event) => {
   if (el.dataset.action === "filter-download") downloadFilter();
   if (el.dataset.action === "filter-share-file") shareFilterFile(currentFilter());
   if (el.dataset.action === "filter-copy") copyFilterLink(el);
-  if (el.dataset.action === "filter-share") shareFilterLink(el);
   if (el.dataset.action === "town-copy") copyVendorRegex(el);
   if (el.dataset.action === "import-continue" && linkProfile) {
     importLinkProfile();
