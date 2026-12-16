@@ -133,8 +133,9 @@ const charI18n = {
     newChar: "New character",
     openGuide: "Check an item",
     welcomeTitle: "Start here: set up your character",
-    welcomeSteps: ["Pick your class", "Pick your main skill", "Pick your weapon", "Pick your act"],
-    welcomeTime: "Takes about a minute. Everything else in the app depends on it.",
+    welcomeSteps: ["Pick your class", "Pick your main skill", "Pick your weapon and off-hand", "Pick your act", "Check your build", "Set up your loot filter"],
+    filterAlready: "You've already installed this filter for another character. Make sure it's the one picked in the game's options, then finish.",
+    welcomeTime: "Takes a few minutes, most of it installing the loot filter. Everything else in the app depends on it.",
     nextAct: "Next act ▸",
     bar: {
       weapons: "Weapons",
@@ -242,8 +243,9 @@ const charI18n = {
     newChar: "Nuevo personaje",
     openGuide: "Revisar un objeto",
     welcomeTitle: "Empieza aquí: crea tu personaje",
-    welcomeSteps: ["Elige tu clase", "Elige tu habilidad principal", "Elige tu arma", "Elige tu acto"],
-    welcomeTime: "Lleva un minuto. Todo lo demás de la app depende de esto.",
+    welcomeSteps: ["Elige tu clase", "Elige tu habilidad principal", "Elige tu arma y tu mano secundaria", "Elige tu acto", "Revisa tu build", "Configura tu filtro de botín"],
+    filterAlready: "Ya instalaste este filtro para otro personaje. Comprueba que es el elegido en las opciones del juego y termina.",
+    welcomeTime: "Lleva unos minutos, casi todo para instalar el filtro de botín. Todo lo demás de la app depende de esto.",
     nextAct: "Siguiente acto ▸",
     bar: {
       weapons: "Armas",
@@ -324,21 +326,23 @@ function startWizard(existing = null, step = "class") {
   showAllSkills = false;
 }
 
-// The steps this wizard shows: the filter step only when creating a character
-// whose filter (weapon + defences) the player hasn't confirmed yet. Editing a
-// saved character never asks.
+// The steps this wizard shows: a new character always gets all six, so the
+// "Step n of 6" count never changes on the way; if its filter (weapon +
+// defences + off-hand) was installed before, the filter step comes already
+// ticked. Editing a saved character never asks about the filter.
 function wizardSteps() {
-  const d = wizard.draft;
-  const needsFilter = !wizard.editingId && d.weapon && !filterConfirmed(CharEngine.filterOptions(draftProfile()));
-  return needsFilter ? WIZARD_STEPS : WIZARD_STEPS.filter((s) => s !== "filter");
+  return wizard.editingId ? WIZARD_STEPS.filter((s) => s !== "filter") : WIZARD_STEPS;
 }
 const currentStep = () => wizardSteps()[wizard.step];
+
+// This draft's filter file was confirmed before (by another character).
+const draftFilterInstalled = () => filterConfirmed(CharEngine.filterOptions(draftProfile()));
 
 function stepReady() {
   const d = wizard.draft;
   return {
     class: Boolean(d.classId), skill: Boolean(d.skillId), weapon: Boolean(d.weapon), act: Boolean(d.act), summary: true,
-    filter: wizard.filterConfirmedKey === CharEngine.filterKey(CharEngine.filterOptions(draftProfile())),
+    filter: draftFilterInstalled() || wizard.filterConfirmedKey === CharEngine.filterKey(CharEngine.filterOptions(draftProfile())),
   }[currentStep()];
 }
 
@@ -556,12 +560,14 @@ function renderFilterStep() {
   const p = draftProfile();
   const f = { options: CharEngine.filterOptions(p), name: p.name };
   const checked = stepReady();
+  const already = draftFilterInstalled();
   return `<h2>${t.filterTitle}</h2><p class="note">${t.filterHelp(escapeHtml(p.name))}</p>
+    ${already ? `<p class="town-done" role="status">${t.filterAlready}</p>` : ""}
     <div class="actions"><button type="button" class="primary big" data-action="wiz-filter-download">⬇ ${copy[lang].filter.download}</button>
     <span class="hint">${t.filterFile(CharEngine.filterFileName(f.options))}</span></div>
     <p class="hint">${t.filterPc}</p>${filterLinkBox(f.options)}
     <details class="filter-how"><summary>${t.filterHow}</summary>${filterInstallSteps(f.options)}<p class="hint">${copy[lang].filter.console}</p></details>
-    <label class="confirm-row"><input type="checkbox" id="filterConfirm" ${checked ? "checked" : ""}><span>${t.filterConfirm}</span></label>
+    <label class="confirm-row"><input type="checkbox" id="filterConfirm" ${checked ? "checked" : ""} ${already ? "disabled" : ""}><span>${t.filterConfirm}</span></label>
     <p class="hint">${t.filterConfirmHelp}</p>`;
 }
 
