@@ -88,6 +88,8 @@ const charI18n = {
   filterTitle: "Set up your loot filter",
   finish: "Continue to In Town",
   homeNew: "New character",
+  homeName: "Name",
+  homeLevel: "Level",
   homeSkill: "Main skill",
   mainHand: "Main hand",
   offHand: "Off-hand",
@@ -559,6 +561,9 @@ function renderHome() {
   return `<div class="guide-panel char-panel">${banner}
     <div class="actions"><button type="button" class="secondary" data-action="char-back">${t.chip.back}</button></div>
     ${buildHeader(p)}
+    <div class="home-fields"><label class="field">${t.homeName}<input id="homeName" type="text" maxlength="30" autocomplete="off" value="${escapeHtml(p.name)}"></label>
+    <label class="field">${t.homeLevel}<input id="homeLevel" type="number" inputmode="numeric" min="1" max="100" value="${p.level ?? ""}"></label></div>
+    <div id="homeLevelWarn">${levelWarning(p.level, p.act)}</div>
     <div class="actions home-actions"><button type="button" class="secondary" data-action="new">${t.homeNew}</button>
     <button type="button" class="secondary danger" data-action="delete" data-id="${escapeHtml(p.id)}">${t.remove}</button></div>
     ${skillRow(p)}${gearRows(p)}
@@ -739,11 +744,28 @@ function onCharacterInput(event) {
     // button in place (keeps focus).
     wizard.filterChoice = { value: el.value, key: CharEngine.filterKey(CharEngine.filterOptions(draftProfile())) };
     $("wizFinish").disabled = !stepReady();
+  } else if (el.id === "homeLevel" && !wizard) {
+    // The level warning follows the typing; the level is saved on change.
+    $("homeLevelWarn").innerHTML = levelWarning(parseLevel(el.value), activeProfile().act);
   } else if (el.id === "charLevel" && wizard) {
     const n = Number.parseInt(el.value, 10);
     wizard.draft.level = Number.isFinite(n) && n > 0 ? Math.min(n, 100) : null;
     $("levelWarn").innerHTML = levelWarning(wizard.draft.level, wizard.draft.act); // keeps the keyboard up
   }
+}
+
+// Name and level on the character screen: saved when the field is left (or
+// Enter is pressed), so the keyboard stays up while typing.
+const parseLevel = (value) => {
+  const n = Number.parseInt(value, 10);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 100) : null;
+};
+function saveHomeField(el) {
+  const p = activeProfile();
+  if (!p || wizard) return;
+  const changes = el.id === "homeName" ? { name: el.value.trim() || className(p.classId) } : { level: parseLevel(el.value) };
+  persist(CharStore.updateProfile(charState, p.id, changes));
+  render();
 }
 
 function initCharacterView() {
@@ -753,6 +775,7 @@ function initCharacterView() {
   view.addEventListener("input", onCharacterInput);
   view.addEventListener("change", (event) => {
     if (event.target.name === "filterChoice") onCharacterInput(event); // older Safari: no input event on radios
+    else if (event.target.id === "homeName" || event.target.id === "homeLevel") saveHomeField(event.target);
   });
   document.getElementById("charChip")?.addEventListener("click", onCharacterClick);
 }

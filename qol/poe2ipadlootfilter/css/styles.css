@@ -662,6 +662,17 @@ header > div {
   margin-top: 12px;
 }
 
+/* Name and level side by side under the header. */
+.home-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 8px;
+}
+
+.home-fields .field {
+  margin: 4px 0 0;
+}
+
 /* Main skill, main hand and off-hand: one box each, a row of small cards
    that scrolls sideways (the picked card is scrolled into view). */
 .gear-box {
