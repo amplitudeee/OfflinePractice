@@ -70,7 +70,7 @@ const charI18n = {
   showAll: (n) => `Show all ${n}`,
   noResults: "No skill found with that name.",
   gemLevel: (n) => `Uncut gem level ${n}`,
-  weaponTitle: "Which weapon are you using?",
+  weaponTitle: "Which weapons are you using?",
   weaponHelp: (skill) => `Weapons marked ⭐ work best with ${skill}.`,
   needs: (skill, w) => `${skill} needs a ${w}.`,
   best: "⭐ Best",
@@ -117,8 +117,18 @@ const charI18n = {
     chosenTwoHanded: (main) => `Your pick: a two-handed ${main}. Bigger hits, no off-hand.`,
   },
   loadoutAlt: (alt) => `Or a ${alt}: more energy shield and spell stats instead of Spirit.`,
-  offhandTitle: "Your off-hand",
-  offhandHelp: "★ is our suggestion. Pick another if you prefer: the advice and your loot filter follow it.",
+  offhandHelp: "⭐ Suggested is our pick for your build. Choose another if you prefer: the advice and your loot filter follow it.",
+  suggested: "⭐ Suggested",
+  offhandExplain: {
+    towerShield: "Armour shield. Block hits and take less physical damage.",
+    buckler: "Evasion shield. Block hits and dodge more attacks.",
+    targe: "Armour and evasion shield, for both defences.",
+    crestShield: "Armour and energy shield, for both defences.",
+    focus: "More energy shield and spell stats.",
+    sceptre: "Gives Spirit, which powers buffs and minions.",
+    twoHanded: "Both hands on the weapon: bigger hits, no off-hand.",
+  },
+  noOffhandShort: "None",
   offhandNames: { focus: "Focus", sceptre: "Sceptre (Spirit)", twoHanded: "Two-handed, no off-hand" },
   twoHandedName: (main) => `Two-handed ${main.toLowerCase()}`,
   defenceTitle: "Which defence does your gear use?",
@@ -353,28 +363,57 @@ function renderWeaponStep() {
   const main = options.filter((o) => o.allowed && o.fit !== "other");
   const others = options.filter((o) => !o.allowed || o.fit === "other");
   const otherOpen = others.some((o) => o.type === wizard.draft.weapon) ? "open" : "";
+  // Two equal sections, Main hand and Off-hand: same heading, cards and size.
   return `<h2>${t.weaponTitle}</h2>
+    <h3>${t.mainHand}</h3>
     <p class="note">${required.length ? t.needs(skill, required.map(weaponName).join(" / ")) : t.weaponHelp(skill)}</p>
     <div class="card-grid">${main.map((o) => weaponCard(o, skill)).join("")}</div>
     ${others.length ? `<details class="other-weapons" ${otherOpen}><summary>${t.otherWeapons} (${others.length})</summary><div class="card-grid">${others.map((o) => weaponCard(o, skill)).join("")}</div></details>` : ""}
-    ${wizard.draft.weapon ? offhandPicker(draftProfile()) + loadoutBox(draftProfile()) : ""}`;
+    ${wizard.draft.weapon ? offhandSection(draftProfile()) : ""}`;
 }
 
-// Off-hand buttons for a one-handed weapon: the suggestion has the gold star,
-// the current one is selected. Nothing to pick for bows and two-handers.
-function offhandPicker(profile) {
+// The off-hand section: the same cards, heading and size as the main hand,
+// so it reads as just as important. One-handed weapons get a card per
+// choice (the suggestion badged "⭐ Suggested"); a bow or a two-hander gets
+// one fixed card (quiver / none), so the section is always there. The
+// loadout's reason sits under the cards.
+function offhandSection(profile) {
   const t = ct();
-  const choices = CharEngine.offhandChoices(profile);
   const l = CharEngine.recommendedLoadout(profile);
-  if (!choices.length || !l) return "";
-  const label = (c) => (CharEngine.shieldNames[c] ? CharEngine.shieldNames[c] : t.offhandNames[c]);
-  const chips = choices
-    .map((c) => {
-      const on = c === l.choice;
-      return `<button type="button" class="chip-btn ${on ? "selected" : ""}" data-action="pick-offhand" data-id="${c}" aria-pressed="${on}">${label(c)}${c === l.suggested ? recStar() : ""}</button>`;
-    })
-    .join("");
-  return `<h3>${t.offhandTitle}</h3><p class="note">${t.offhandHelp}</p><div class="chip-row offhand-row">${chips}</div>`;
+  if (!l) return "";
+  const choices = CharEngine.offhandChoices(profile);
+  const iconFor = (c) => (CharEngine.shieldNames[c] ? "shield" : c === "twoHanded" ? profile.weapon : c);
+  const label = (c) => CharEngine.shieldNames[c] || (c === "twoHanded" ? t.twoHandedName(weaponName(profile.weapon)) : t.offhandNames[c]);
+  const skill = skillName(profile.skills.find((s) => s.role === "primary")?.id);
+  const offName = l.shield ? CharEngine.shieldNames[l.shield] : l.offhand ? weaponName(l.offhand) : "";
+  const why = [t.loadoutWhy[l.reason](weaponName(l.main).toLowerCase(), offName, skill)];
+  if (l.alternative) why.push(t.loadoutAlt(weaponName(l.alternative).toLowerCase()));
+  let cards;
+  if (choices.length)
+    cards = choices
+      .map((c) => {
+        const on = c === l.choice;
+        const star = c === l.suggested;
+        return `<button type="button" class="weapon-card ${star ? "fit-best" : ""} ${on ? "selected" : ""}" data-action="pick-offhand" data-id="${c}" aria-pressed="${on}">
+          ${icon(CharEngine.weaponIconUrl(iconFor(c)), "weapon-icon")}
+          <strong>${label(c)}</strong>
+          ${star ? `<span class="fit-badge">${t.suggested}</span>` : ""}
+          <small>${t.offhandExplain[c]}</small>
+        </button>`;
+      })
+      .join("");
+  else {
+    // Nothing to choose: show what the hand holds, with the reason inside.
+    const bow = l.offhand === "quiver";
+    cards = `<div class="weapon-card selected fixed">
+      ${bow ? icon(CharEngine.weaponIconUrl("quiver"), "weapon-icon") : ""}
+      <strong>${bow ? weaponName("quiver") : t.noOffhandShort}</strong>
+      <small>${escapeHtml(why[0])}</small>
+    </div>`;
+    return `<h3>${t.offHand}</h3><div class="card-grid">${cards}</div>`;
+  }
+  return `<h3>${t.offHand}</h3><p class="note">${t.offhandHelp}</p>
+    <div class="card-grid">${cards}</div>${why.map((n) => `<p class="note">${escapeHtml(n)}</p>`).join("")}`;
 }
 
 function actButtons(current) {

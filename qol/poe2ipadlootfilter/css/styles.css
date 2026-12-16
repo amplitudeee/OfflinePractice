@@ -698,8 +698,9 @@ details.sum-block[open] summary,
   }
 }
 
-.offhand-row {
-  margin: 8px 0 4px;
+/* An off-hand with nothing to choose (bow → quiver, two-hander → none). */
+.weapon-card.fixed {
+  max-width: 340px;
 }
 
 .act-card strong {
