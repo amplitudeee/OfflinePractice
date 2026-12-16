@@ -650,7 +650,7 @@ test("off-hand choices: one-handed weapons pick, bows and two-handers don't", ()
   assert.deepEqual(engine.offhandChoices(sparkSorc), ["towerShield", "buckler", "targe", "crestShield", "focus", "sceptre"]);
   assert.deepEqual(engine.offhandChoices(laRanger), []);
   const warrior = engine.createProfile({ classId: "warrior", primarySkill: "rollingSlam", weapon: "mace" });
-  assert.ok(engine.offhandChoices(warrior).includes("twoHanded"));
+  assert.equal(engine.offhandChoices(warrior)[0], "twoHanded", "two-handed first for a mace");
   const staff = { ...sparkSorc, weapon: "staff" };
   assert.deepEqual(engine.offhandChoices(staff), []);
 });

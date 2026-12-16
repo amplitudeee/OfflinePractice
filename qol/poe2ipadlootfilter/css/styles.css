@@ -1164,6 +1164,12 @@ details.sum-block summary {
   flex: none;
 }
 
+/* The gear button's body armour picture is bigger: it is the main choice. */
+.kind-layout .kind-gear .slot-icon {
+  width: 56px;
+  height: 56px;
+}
+
 .kind-layout .slot-card strong {
   overflow-wrap: anywhere;
 }
@@ -1171,11 +1177,6 @@ details.sum-block summary {
 @container (max-width: 480px) {
   .kind-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .kind-layout .kind-gear {
-    flex-direction: row;
-    min-height: 64px;
   }
 
   .kind-others .slot-card {

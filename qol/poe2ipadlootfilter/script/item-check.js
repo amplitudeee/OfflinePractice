@@ -51,7 +51,7 @@ const checkI18n = {
   noChar: "Create your character first, so the advice fits your class and skill.",
   toCharacter: "Create your character",
   kindTitle: "What did you find?",
-  equipment: "Gear (weapons, armour, jewellery)",
+  equipment: "Weapons, Armour, Jewellery",
   rarityTitle: "What colour is the item's name?",
   rarity: { normal: "Normal (white)", magic: "Magic (blue)", rare: "Rare (yellow)", unique: "Unique (orange)" },
   slotTitle: "What kind of item is it?",
@@ -145,7 +145,8 @@ function kindButtons(p) {
   const t = kt();
   const card = (id, art, label, extra = "") =>
     `<button type="button" class="pick-card slot-card ${extra} ${checkItem.kind === id ? "selected" : ""}" data-action="check-kind" data-id="${id}">${art}<strong>${escapeHtml(label)}</strong></button>`;
-  const equipment = card("equipment", icon(CharEngine.weaponIconUrl(p.weapon || "sword"), "slot-icon"), t.equipment, "kind-gear");
+  // A body armour picture: chunkier and easier to read than a thin weapon.
+  const equipment = card("equipment", icon(CharEngine.slotIconUrl("chest"), "slot-icon"), t.equipment, "kind-gear");
   const others = CharEngine.itemGuide.categories.map((c) => {
     const art = icon(CharEngine.itemIconUrl(c.icon), "slot-icon");
     return card(c.id, art, c.name);

@@ -1374,7 +1374,9 @@
     if (needsShieldSkill(profile)) return [...SHIELD_KINDS];
     const list = [...SHIELD_KINDS, "focus"];
     if (main !== "sceptre") list.push("sceptre");
-    if (hands === "either") list.push("twoHanded");
+    // A mace, sword or axe in both hands hits hard and clears the campaign
+    // fast (Warrior, Duelist…), so it comes first.
+    if (hands === "either") list.unshift("twoHanded");
     return list;
   }
   // The choice id a suggestion stands for ("buckler", "focus"…).
