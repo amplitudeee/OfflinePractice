@@ -810,3 +810,20 @@ test("marketCheck: rares with stats other builds want, late sceptres", () => {
   assert.deepEqual(engine.marketStats("boots").map((s) => s.id), ["movementSpeed"]);
   assert.deepEqual(engine.marketStats("ring"), []);
 });
+
+test("uniques: one card per name, exact copies dropped, versions asked after", () => {
+  const chest = engine.uniquesFor("chest").filter((u) => u.name === "Atziri's Splendour");
+  assert.equal(chest.length, 1, "Atziri's Splendour shows once");
+  const versions = engine.uniqueVersions(chest[0].id);
+  assert.equal(versions.length, 7);
+  assert.ok(versions.every((v) => v.label && engine.uniqueList[v.id]), "every version has a label");
+  assert.equal(new Set(versions.map((v) => v.label)).size, 7, "labels tell the versions apart");
+  // Exact copies on the wiki become one entry with no version question.
+  assert.equal(engine.uniqueVersions("deidbell").length, 1);
+  assert.equal(engine.uniquesFor("helmet").filter((u) => u.name === "Deidbell").length, 1);
+  // No name shows twice in any slot.
+  for (const key of new Set(Object.values(engine.uniqueList).map((u) => u.key))) {
+    const names = engine.uniquesFor(key).map((u) => u.name);
+    assert.equal(names.length, new Set(names).size, key);
+  }
+});

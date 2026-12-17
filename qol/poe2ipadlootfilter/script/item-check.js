@@ -13,7 +13,7 @@
  * activeProfile, skillName, className, weaponName, defenceLabel) and before
  * script.js (uses tab, $, render only inside functions).
  */
-const EMPTY_CHECK = { kind: null, pick: null, rarity: null, slot: null, weaponType: null, baseDefences: null, mods: [], market: [] };
+const EMPTY_CHECK = { kind: null, pick: null, rarity: null, slot: null, weaponType: null, baseDefences: null, mods: [], market: [], version: null };
 let checkItem = { ...EMPTY_CHECK };
 let uniqueQuery = "";
 let checkAllWeapons = false;
@@ -86,6 +86,8 @@ const checkI18n = {
   marketHow: 'No price is known here. Search the item on the <a href="https://www.pathofexile.com/trade2" target="_blank" rel="noopener">official PoE2 trade site</a>: if similar items sell for currency, stash it and sell it there. If nobody lists it, sell it to a vendor.',
   uniqueTitle: "Which unique is it?",
   uniqueSearch: "Type part of the name",
+  versionTitle: "Which version is it?",
+  versionHelp: "This unique comes in versions that roll different stats. Find the line that matches yours.",
   noUniques: "No uniques of this kind drop in the campaign.",
   noMatch: "No unique with that name here. Check the item type above.",
   pickTitle: "Which one is it?",
@@ -111,6 +113,15 @@ function resetCheck() {
   uniqueQuery = "";
 }
 const isUnique = () => checkItem.kind === "equipment" && checkItem.rarity === "unique";
+// The picked unique's versions (Atziri's Splendour has one per defence mix).
+const uniqueVersions = () => (checkItem.pick ? CharEngine.uniqueVersions(checkItem.pick) : []);
+// The unique to judge: the picked card, or the picked version when it has
+// several (null until one is picked).
+function uniqueId() {
+  const versions = uniqueVersions();
+  if (versions.length <= 1) return checkItem.pick;
+  return versions.some((v) => v.id === checkItem.version) ? checkItem.version : null;
+}
 
 // The key getItemStats / appearsOn use: weapon type for weapons and off-hands.
 const checkKey = () => (["weapon", "offhand"].includes(checkItem.slot) ? checkItem.weaponType : checkItem.slot);
@@ -120,7 +131,7 @@ const asksBaseDefence = () => BASE_DEFENCE_SLOTS.includes(checkItem.slot) || che
 function checkReady() {
   if (checkItem.kind && checkItem.kind !== "equipment") return Boolean(checkItem.pick);
   if (!checkItem.rarity) return false;
-  if (checkItem.rarity === "unique") return Boolean(checkItem.pick);
+  if (checkItem.rarity === "unique") return Boolean(uniqueId());
   if (checkItem.rarity === "normal") return true;
   return Boolean(checkKey()) && (!asksBaseDefence() || Boolean(checkItem.baseDefences));
 }
@@ -176,6 +187,19 @@ function uniqueButtons() {
       ? `<input type="search" class="search unique-search" data-input="unique-search" placeholder="${t.uniqueSearch}" value="${escapeHtml(uniqueQuery)}" autocomplete="off">`
       : "";
   return `<h3>${t.uniqueTitle}</h3>${search}${pictureGrid(entries, "unique-grid")}<p class="hint no-match hidden">${t.noMatch}</p>`;
+}
+
+// "Which version is it?": one button per version, named by the line that
+// sets it apart.
+function versionButtons() {
+  const t = kt();
+  return `<h3>${t.versionTitle}</h3><p class="hint">${t.versionHelp}</p><div class="stat-list">${uniqueVersions()
+    .map((v) => {
+      const on = checkItem.version === v.id;
+      return `<button type="button" class="stat-toggle ${on ? "selected" : ""}" data-action="check-version" data-id="${v.id}" aria-pressed="${on}">
+        <span class="tick" aria-hidden="true">${on ? "✓" : ""}</span><span><strong>${escapeHtml(v.label)}</strong></span></button>`;
+    })
+    .join("")}</div>`;
 }
 
 function guideButtons() {
@@ -361,8 +385,8 @@ function statLines(lines) {
 
 function uniqueCard(p) {
   const t = kt();
-  const r = CharEngine.evaluateUnique(p, checkItem.pick);
-  const u = CharEngine.uniqueList[checkItem.pick];
+  const r = CharEngine.evaluateUnique(p, uniqueId());
+  const u = CharEngine.uniqueList[uniqueId()];
   if (!r || !u) return "";
   const cls = { use: "compare", later: "lookup", market: "market" }[r.verdict];
   const count = r.needed ? `<p class="count">${t.counted(r.importantCount, r.needed)}</p>` : "";
@@ -426,7 +450,8 @@ function renderItemCheck() {
     parts.push(q("slot", slotButtons(p)));
     if (["weapon", "offhand"].includes(checkItem.slot)) parts.push(q("type", typeButtons(p)));
     if (checkKey()) parts.push(q("pick", uniqueButtons()));
-    if (checkItem.pick) result = uniqueCard(p);
+    if (uniqueVersions().length > 1) parts.push(q("version", versionButtons()));
+    if (uniqueId()) result = uniqueCard(p);
   }
   const needsSlot = checkItem.kind === "equipment" && ["magic", "rare"].includes(checkItem.rarity);
   if (needsSlot) {
@@ -463,6 +488,9 @@ function onCheckClick(event) {
     }
   } else if (action === "check-pick") {
     checkItem.pick = id;
+    checkItem.version = null;
+  } else if (action === "check-version") {
+    checkItem.version = id;
   } else if (action === "check-rarity") {
     if (checkItem.rarity !== id) checkItem = { ...checkItem, rarity: id, pick: null, market: [] };
   } else if (action === "check-slot") {
@@ -498,7 +526,7 @@ function onCheckClick(event) {
   } else return;
   renderItemCheck();
   const answered = {
-    "check-kind": "kind", "check-rarity": "rarity", "check-slot": "slot", "check-type": "type", "check-base": "base", "check-pick": "pick",
+    "check-kind": "kind", "check-rarity": "rarity", "check-slot": "slot", "check-type": "type", "check-base": "base", "check-pick": "pick", "check-version": "version",
   }[action];
   if (answered) scrollToNextQuestion(answered);
   // Ticking a stat: show the whole result, down to "Check another item",

@@ -1268,8 +1268,39 @@
   }
 
   // Uniques that drop on one slot or weapon type, by name. → [{ id, name, level }]
+  // The wiki lists some uniques more than once: exact copies (dropped here)
+  // and versions that roll different lines (Atziri's Splendour has one per
+  // defence mix). One card per name and slot; the versions are asked after.
+  // → Map(first id → [{ id, label }]); a single entry has label null.
+  const uniqueGroups = (() => {
+    const groups = new Map(); // "key|name" → [unique]
+    for (const u of Object.values(uniqueList)) {
+      const k = `${u.key}|${u.name}`;
+      const list = groups.get(k) || [];
+      const text = (x) => [...x.implicits, ...x.explicits].join("\n");
+      if (!list.some((x) => text(x) === text(u) && x.base === u.base)) list.push(u);
+      groups.set(k, list);
+    }
+    const out = new Map();
+    for (const list of groups.values()) {
+      // Label: the first line this version doesn't share with all the others.
+      const shared = (line) => list.every((x) => x.explicits.includes(line));
+      out.set(list[0].id, list.map((u, i) => ({
+        id: u.id,
+        label: list.length > 1 ? u.explicits.find((l) => !shared(l)) || `Version ${i + 1}` : null,
+      })));
+    }
+    return out;
+  })();
+  // The versions of the unique `id` belongs to (one entry: no versions).
+  function uniqueVersions(id) {
+    for (const list of uniqueGroups.values()) if (list.some((v) => v.id === id)) return list;
+    return [];
+  }
+
   function uniquesFor(key) {
-    return Object.values(uniqueList)
+    return [...uniqueGroups.keys()]
+      .map((id) => uniqueList[id])
       .filter((u) => u.key === key)
       .map(({ id, name, level }) => ({ id, name, level }))
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -1791,6 +1822,7 @@
     uniqueList,
     uniqueMeta,
     uniquesFor,
+    uniqueVersions,
     uniqueIconUrl,
     itemIconUrl,
     itemGuide: guide,
