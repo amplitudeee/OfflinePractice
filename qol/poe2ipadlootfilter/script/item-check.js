@@ -67,8 +67,7 @@ const checkI18n = {
   spirit: "✦ Spirit",
   moreWeapons: "Other weapon types",
   baseTitle: "What defence does it have?",
-  baseHelp: (d) => `Look at the base stats under the name. ★ is best (${d}). Green bases share one of your defences: keep them if the stats are good. The rest are a sell.`,
-  baseGood: "good",
+  baseHelp: (d) => `Look at the base stats under the name. ★ is your defence (${d}); ✓ bases have it too, so keep them if the stats are good. Anything without it is a sell.`,
   statsTitle: "Tick the stats the item has",
   statsHelp: (skill) => `Only stats that matter for ${skill} on this slot. Ignore everything else on the item.`,
   noStats: "Nothing that can roll here helps your build.",
@@ -274,9 +273,10 @@ function baseButtons(p) {
   return `<h3>${t.baseTitle}</h3><p class="hint">${t.baseHelp(defenceLabel(p.defences))}</p><div class="chip-row">${CharEngine.defenceOptions
     .map((opt) => {
       const value = opt.join(",");
-      const fit = CharEngine.baseFit(p, opt);
-      const mark = fit === "preferred" ? recStar() : fit === "partial" ? `<span class="base-good-tag">${t.baseGood}</span>` : "";
-      return `<button type="button" class="chip-btn ${fit === "partial" ? "base-good" : ""} ${value === current ? "selected" : ""}" data-action="check-base" data-defences="${value}" aria-pressed="${value === current}">${defenceLabel(opt)}${mark}</button>`;
+      // ★ only your exact defence set; ✓ any other base that shares a defence.
+      const exact = opt.length === p.defences.length && opt.every((d) => p.defences.includes(d));
+      const mark = exact ? recStar() : CharEngine.baseFit(p, opt) !== "offPreference" ? okTick() : "";
+      return `<button type="button" class="chip-btn ${value === current ? "selected" : ""}" data-action="check-base" data-defences="${value}" aria-pressed="${value === current}">${defenceLabel(opt)}${mark}</button>`;
     })
     .join("")}</div>`;
 }

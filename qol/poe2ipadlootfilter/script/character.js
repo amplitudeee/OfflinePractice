@@ -123,7 +123,7 @@ const charI18n = {
   twoHandedName: (main) => `Two-handed ${main.toLowerCase()}`,
   defenceTitle: "Which defence does your gear use?",
   defence: "Your defence",
-  defenceHelp: (cls, d) => `${cls} usually wears ${d}. Change it any time.`,
+  defenceHelp: (cls, d) => `${cls} usually wears ${d}. ✓ choices include it too. Change it any time.`,
   exceptional: "⭐ Highly sought-after stats for your build",
   exceptionalHelp: "One of these makes an item worth comparing, even with nothing else good on it.",
   offence: "Damage stats to look for",
@@ -169,6 +169,8 @@ const icon = (url, cls = "") => {
 const activeProfile = () => CharStore.getActive(charState);
 // Gold star for a recommended choice; the label is for screen readers.
 const recStar = () => `<span class="rec-star" role="img" aria-label="recommended">★</span>`;
+// Also works (green tick), like a weapon card's "✓ Works".
+const okTick = () => `<span class="ok-tick" role="img" aria-label="also works">✓</span>`;
 const hasCharacters = () => charState.profiles.length > 0;
 
 function persist(next) {
@@ -474,8 +476,10 @@ function defencePicker(current, classId, heading = true, grid = false) {
   const chips = CharEngine.defenceOptions
     .map((opt) => {
       const on = opt.length === current.length && opt.every((d) => current.includes(d));
+      // ★ the class's own set; ✓ any other set that shares its defence.
       const usual = opt.length === cls.defences.length && opt.every((d) => cls.defences.includes(d));
-      return `<button type="button" class="chip-btn ${on ? "selected" : ""}" data-action="pick-defence" data-defences="${opt.join(",")}" aria-pressed="${on}">${defenceLabel(opt)}${usual ? recStar() : ""}</button>`;
+      const works = !usual && CharEngine.baseFit({ defences: cls.defences }, opt) !== "offPreference";
+      return `<button type="button" class="chip-btn ${on ? "selected" : ""}" data-action="pick-defence" data-defences="${opt.join(",")}" aria-pressed="${on}">${defenceLabel(opt)}${usual ? recStar() : works ? okTick() : ""}</button>`;
     })
     .join("");
   return `${heading ? `<h3>${t.defence}</h3>` : ""}<p class="note">${t.defenceHelp(cls.name, defenceLabel(cls.defences))}</p><div class="chip-row ${grid ? `defence-grid ${grid === "two" ? "two-col" : ""}` : ""}">${chips}</div>`;
