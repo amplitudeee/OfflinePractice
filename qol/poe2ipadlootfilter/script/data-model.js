@@ -1498,7 +1498,7 @@
   // game's filter names (item_classes.json) and NeverSink's PoE 2 filter.
   // Change FILTER_VERSION whenever the rules change: the site shows it, so
   // players know to download again.
-  const FILTER_VERSION = "2026-12-16";
+  const FILTER_VERSION = "2026-12-16b";
   const FILTER_WEAPON_CLASSES = {
     wand: ["Wands"], staff: ["Staves"], sceptre: ["Sceptres"], bow: ["Bows"], crossbow: ["Crossbows"],
     spear: ["Spears"], mace: ["One Hand Maces", "Two Hand Maces"], quarterstaff: ["Quarterstaves"],
@@ -1605,7 +1605,7 @@
     rule("Hide", ['BaseType == "Scroll of Wisdom"']);
 
     title("3. SPECIAL REFORGING MATERIALS (red)");
-    rule("Show", ['Class == "Stackable Currency"', 'BaseType "Iron" "Copper" "Hide" "Leather" "Gold" "Silver" "Bloodstone" "Bloodvial" "Mark of Silas"', "SetTextColor 255 90 90 255", "SetBorderColor 255 50 50 255", "SetBackgroundColor 45 0 0 240", "SetFontSize 42", "PlayAlertSound 6 250"]);
+    rule("Show", ['Class == "Stackable Currency"', 'BaseType "Iron" "Sanguar" "Hide" "Gold" "Silver" "Bloodstone" "Bloodvial" "Mark of Silas"', "SetTextColor 255 90 90 255", "SetBorderColor 255 50 50 255", "SetBackgroundColor 45 0 0 240", "SetFontSize 42", "PlayAlertSound 6 250"]);
 
     title("4. CURRENCY, RUNES, OMENS, UNCUT GEMS, JEWELS & KEYS");
     rule("Show", ['Class == "Stackable Currency" "Augment" "Omen" "Uncut Skill Gems" "Uncut Support Gems" "Uncut Spirit Gems" "Jewels" "Inscribed Ultimatum" "Trial Coins" "Waystones" "Pinnacle Keys" "Relics"', "SetTextColor 255 207 132 255", "SetBorderColor 255 207 132 255", "SetFontSize 40", "PlayAlertSound 2 200"]);
