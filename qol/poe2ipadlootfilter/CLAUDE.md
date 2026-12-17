@@ -51,6 +51,7 @@ Static, no-build web page (made for iPad and phone) that helps beginner Path of 
   A failing "sources exist" test means the patch renamed or removed a mod, so fix that entry's `sources`. `node tools/sync-appears-on.js --unmapped` lists campaign mods that no entry uses yet. If a new class is released, add it to `classDefaults`.
 - Each `modifierData` entry is one checkbox. Its `sources` are exact texts from `data/slot-mods.md`, and `appearsOn` is generated from them, so never edit `appearsOn` by hand.
 - Preview the page: open `index.html` in a browser. There is no build step and no dependencies.
+- Before each push that changes the page, change the `?v=` on every `<script>` and stylesheet tag in `index.html` (all the same value, a test checks; use the date, plus a letter for a second change that day). Browsers cache those files, and a new `?v=` makes them load the new ones.
 
 ## Conventions
 

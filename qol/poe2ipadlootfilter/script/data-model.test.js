@@ -827,3 +827,12 @@ test("uniques: one card per name, exact copies dropped, versions asked after", (
     assert.equal(names.length, new Set(names).size, key);
   }
 });
+
+test("index.html loads every script and stylesheet with the same ?v= version", () => {
+  const html = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "index.html"), "utf8");
+  const refs = [...html.matchAll(/(?:src|href)="(\.\/(?:script|css)\/[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(refs.length > 5);
+  const versions = new Set(refs.map((r) => r.match(/\?v=([\w-]+)$/)?.[1]));
+  assert.equal(versions.size, 1, refs.join(" "));
+  assert.ok([...versions][0], "every file needs a ?v= version");
+});
