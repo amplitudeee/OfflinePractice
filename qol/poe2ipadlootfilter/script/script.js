@@ -52,7 +52,7 @@ const lootData = [
     pill: "Magic Item",
     words: [
       "Magic Gear For You",
-      "Your weapon type, armour with your defence, or a ring, amulet or belt.",
+      "Your weapon type, armour that has your defence, or a ring, amulet or belt.",
       "Check it in step 2 of your town visit. Keep upgrades, sell the rest.",
     ],
   },
@@ -63,7 +63,7 @@ const lootData = [
     pill: "Rare Item",
     words: [
       "Rare Gear For You",
-      "Your weapon type or armour with your defence.",
+      "Your weapon type or armour that has your defence (mixed bases show a little smaller).",
       "Check if it's an upgrade in step 2 of your town visit. Sell it if not.",
     ],
   },

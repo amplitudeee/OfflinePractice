@@ -38,7 +38,7 @@ First question: **what did you find?** Gear, or one of the non-gear kinds below.
 
 1. Unique → pick it from pictures (see Uniques). Normal → skip.
 2. Weapon type unsuited to the primary skill → sell.
-3. **Base defence must match** (armour pieces, shields, focus): every defence on the base must be one the character uses, otherwise → sell, even with an exceptional mod. ES-only → ES bases only; Armour/Evasion → Armour, Evasion or Armour/Evasion, never anything with ES. A focus is always ES.
+3. **Base defence must share one of yours** (armour pieces, shields, focus), `baseFit`: every defence on the base is one the character uses → best (★); one of theirs plus another → partial (green "good": half its defence still helps, so the stats decide, same bar); none of theirs → sell, even with an exceptional mod. ES Sorceress: ES best, ES/Evasion and Armour/ES good, Armour, Evasion or Armour/Evasion sold. A focus is always ES. The loot filter matches: section 11 shows exact bases, section 12 (a little smaller) any base with one of the character's defences. (Changed 2026-12-16; before, mixed bases were sold.)
 4. Any exceptional mod (or slot exception such as boots MS) → **compare**.
 5. Count important (high+) mods of the kinds the slot counts:
    - weapons: offence only

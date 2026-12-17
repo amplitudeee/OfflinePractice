@@ -458,6 +458,18 @@ header > div {
   font-size: 0.85em;
 }
 
+/* Item check: a base that shares one of your defences (good, not best). */
+.chip-btn.base-good:not(.selected) {
+  border-color: var(--positive-line);
+  background: var(--positive-bg);
+}
+.base-good-tag {
+  margin-left: 6px;
+  color: var(--positive);
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
 .card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));

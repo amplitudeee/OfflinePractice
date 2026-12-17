@@ -67,7 +67,8 @@ const checkI18n = {
   spirit: "✦ Spirit",
   moreWeapons: "Other weapon types",
   baseTitle: "What defence does it have?",
-  baseHelp: (d) => `Look at the base stats under the name. ★ marks what you use (${d}): anything with another defence is a sell.`,
+  baseHelp: (d) => `Look at the base stats under the name. ★ is best (${d}). Green bases share one of your defences: keep them if the stats are good. The rest are a sell.`,
+  baseGood: "good",
   statsTitle: "Tick the stats the item has",
   statsHelp: (skill) => `Only stats that matter for ${skill} on this slot. Ignore everything else on the item.`,
   noStats: "Nothing that can roll here helps your build.",
@@ -273,8 +274,9 @@ function baseButtons(p) {
   return `<h3>${t.baseTitle}</h3><p class="hint">${t.baseHelp(defenceLabel(p.defences))}</p><div class="chip-row">${CharEngine.defenceOptions
     .map((opt) => {
       const value = opt.join(",");
-      const fits = opt.every((d) => p.defences.includes(d));
-      return `<button type="button" class="chip-btn ${fits ? "base-ok" : ""} ${value === current ? "selected" : ""}" data-action="check-base" data-defences="${value}" aria-pressed="${value === current}">${defenceLabel(opt)}${fits ? recStar() : ""}</button>`;
+      const fit = CharEngine.baseFit(p, opt);
+      const mark = fit === "preferred" ? recStar() : fit === "partial" ? `<span class="base-good-tag">${t.baseGood}</span>` : "";
+      return `<button type="button" class="chip-btn ${fit === "partial" ? "base-good" : ""} ${value === current ? "selected" : ""}" data-action="check-base" data-defences="${value}" aria-pressed="${value === current}">${defenceLabel(opt)}${mark}</button>`;
     })
     .join("")}</div>`;
 }
@@ -298,7 +300,7 @@ function statButtons(p) {
 // Is the stat list on screen? Only once the base is known to fit.
 function statsShown(p) {
   const base = checkItem.weaponType === "focus" ? ["energyShield"] : checkItem.baseDefences;
-  const baseOk = base && base.every((d) => p.defences.includes(d));
+  const baseOk = base && ["preferred", "partial"].includes(CharEngine.baseFit(p, base));
   return Boolean(baseOk || (!asksBaseDefence() && checkItem.weaponType !== "focus"));
 }
 // The market check for a rare this character would vendor (engine.marketCheck).

@@ -129,16 +129,32 @@ test("wrong base defence → sell, however good the stats", () => {
   assert.equal(a.fit, "offPreference");
   // Even a boots movement-speed exception can't save a wrong base.
   assert.equal(verdict(sparkSorc, { slot: "boots", rarity: "rare", baseDefences: ["evasion"], modifiers: ["movementSpeed"] }), "sell");
+  // Two defences, neither of them yours: still wrong.
+  assert.equal(verdict(sparkSorc, { slot: "chest", rarity: "rare", baseDefences: ["armour", "evasion"], modifiers: ["maximumLife", "fireResistance"] }), "sell");
 });
 
-test("hybrid characters take either single type or the matching hybrid, nothing with a third type", () => {
+test("a mixed base that shares your defence is judged on its stats", () => {
+  const chest = (baseDefences, modifiers) => engine.evaluateItem(sparkSorc, { slot: "chest", rarity: "rare", baseDefences, modifiers });
+  const good = chest(["evasion", "energyShield"], ["maximumLife", "fireResistance"]);
+  assert.equal(good.verdict, "compare");
+  assert.equal(good.fit, "partial");
+  assert.match(good.reasons[0], /Mixed base/);
+  assert.equal(chest(["armour", "energyShield"], ["maximumLife", "fireResistance"]).verdict, "compare");
+  assert.equal(chest(["evasion", "energyShield"], ["accuracy"]).verdict, "sell", "bad stats still sell");
+  assert.equal(engine.baseFit(sparkSorc, ["energyShield"]), "preferred");
+  assert.equal(engine.baseFit(sparkSorc, ["armour", "energyShield"]), "partial");
+  assert.equal(engine.baseFit(sparkSorc, ["armour"]), "offPreference");
+});
+
+test("hybrid characters: single types and the matching hybrid are best, a base with one of theirs is partial", () => {
   const arEv = { ...sparkSorc, defences: ["armour", "evasion"] };
-  const item = (baseDefences) => verdict(arEv, { slot: "helmet", rarity: "rare", baseDefences, modifiers: ["maximumLife", "fireResistance"] });
-  assert.equal(item(["armour"]), "compare");
-  assert.equal(item(["evasion"]), "compare");
-  assert.equal(item(["armour", "evasion"]), "compare");
-  assert.equal(item(["armour", "energyShield"]), "sell");
-  assert.equal(item(["energyShield"]), "sell");
+  const item = (baseDefences) => engine.evaluateItem(arEv, { slot: "helmet", rarity: "rare", baseDefences, modifiers: ["maximumLife", "fireResistance"] });
+  assert.equal(item(["armour"]).fit, "preferred");
+  assert.equal(item(["evasion"]).fit, "preferred");
+  assert.equal(item(["armour", "evasion"]).fit, "preferred");
+  assert.equal(item(["armour", "energyShield"]).fit, "partial");
+  assert.equal(item(["armour", "energyShield"]).verdict, "compare");
+  assert.equal(item(["energyShield"]).verdict, "sell");
 });
 
 test("a matching base is required, not a bonus stat", () => {
@@ -598,10 +614,14 @@ test("loot filter: valid syntax and only real class names", () => {
   }
 });
 
-test("loot filter: armour rules match the character's defences exactly", () => {
+test("loot filter: exact defence bases first, then bases that share a defence", () => {
   const text = engine.buildLootFilter({ weapon: "wand", defences: ["energyShield"] });
   assert.match(text, /BaseArmour 0\n {4}BaseEvasion 0\n {4}BaseEnergyShield > 0/);
-  assert.doesNotMatch(text, /BaseArmour > 0/);
+  assert.doesNotMatch(text, /BaseArmour > 0/, "no rule asks for a defence the character doesn't use");
+  assert.match(text, /ARMOUR THAT SHARES YOUR DEFENCE[\s\S]*Class == [^\n]+\n {4}BaseEnergyShield > 0\n {4}Rarity == Rare/);
+  const hybrid = engine.buildLootFilter({ weapon: "sword", defences: ["armour", "evasion"] });
+  assert.match(hybrid, /\n {4}BaseArmour > 0\n {4}Rarity == Rare/, "a pure Armour base is shown for Armour/Evasion");
+  assert.match(hybrid, /\n {4}BaseEvasion > 0\n {4}Rarity == Rare/);
 });
 
 test("recommended equipment follows the game's hand rules", () => {

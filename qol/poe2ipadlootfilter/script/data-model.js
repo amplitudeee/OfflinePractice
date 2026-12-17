@@ -1021,7 +1021,15 @@
   // Checks that sell an item whatever its stats: a weapon type the main skill
   // can't use, a sceptre with no free hand, an off-hand the weapon leaves no
   // room for, or a base whose defence doesn't match the character's.
-  // → { ok, fit: preferred|offPreference|neutral, reasons }
+  // How a base's defences suit the character → preferred (all of them are
+  // yours) | partial (some are) | offPreference (none are) | null (no base).
+  function baseFit(profile, baseDefences) {
+    if (!baseDefences?.length) return null;
+    const mine = baseDefences.filter((d) => profile.defences.includes(d)).length;
+    return mine === baseDefences.length ? "preferred" : mine ? "partial" : "offPreference";
+  }
+
+  // → { ok, fit: preferred|partial|offPreference|neutral, reasons }
   function itemGates(profile, item, slot) {
     const slotRule = equipmentRules.slots[slot];
     const reasons = [];
@@ -1063,18 +1071,26 @@
       }
     }
 
-    // The base must match: every defence on it has to be one the character
-    // uses. ES-only → ES bases only; Armour/Evasion → Armour, Evasion or both.
-    if (slotRule.baseDefence && item.baseDefences?.length) {
-      if (!item.baseDefences.every((d) => profile.defences.includes(d))) {
-        const names = (list) => list.map((d) => defenceNames[d]).join(" / ");
-        fit = "offPreference";
+    // The base must share a defence with the character. Every defence on it
+    // yours → best; one of yours plus another (ES/Evasion for an ES Sorceress)
+    // → partial: half its defence still helps, so the stats decide; none of
+    // yours → sold.
+    const fitBase = baseFit(profile, item.baseDefences);
+    if (slotRule.baseDefence && fitBase) {
+      const names = (list) => list.map((d) => defenceNames[d]).join(" / ");
+      if (fitBase === "offPreference") {
         reasons.push(
           `Wrong base: it has ${names(item.baseDefences)}, you use ${names(profile.defences)}.`,
         );
-        return { ok: false, fit, reasons };
+        return { ok: false, fit: fitBase, reasons };
       }
-      fit = "preferred";
+      if (fitBase === "partial") {
+        const yours = item.baseDefences.filter((d) => profile.defences.includes(d));
+        reasons.push(
+          `Mixed base: it has ${names(item.baseDefences)}. Its ${names(yours)} still helps you, so good stats make it worth keeping.`,
+        );
+      }
+      fit = fitBase;
     }
     return { ok: true, fit, reasons };
   }
@@ -1085,7 +1101,7 @@
   // matching base doesn't count as a stat (it's required, not a bonus).
   //
   // item = { slot, weaponType?, rarity, baseDefences?: [], modifiers: [ids] }
-  // → { verdict: compare|sell|skip|lookup, fit: preferred|offPreference|neutral,
+  // → { verdict: compare|sell|skip|lookup, fit: preferred|partial|offPreference|neutral,
   //     importantCount, reasons: [], modifiers: [{ id, tier, counted }] }
   function evaluateItem(profile, item) {
     const slot = item.weaponType ? equipmentRules.weaponTypes[item.weaponType] : item.slot;
@@ -1451,7 +1467,7 @@
   // game's filter names (item_classes.json) and NeverSink's PoE 2 filter.
   // Change FILTER_VERSION whenever the rules change: the site shows it, so
   // players know to download again.
-  const FILTER_VERSION = "2026-12-15";
+  const FILTER_VERSION = "2026-12-16";
   const FILTER_WEAPON_CLASSES = {
     wand: ["Wands"], staff: ["Staves"], sceptre: ["Sceptres"], bow: ["Bows"], crossbow: ["Crossbows"],
     spear: ["Spears"], mace: ["One Hand Maces", "Two Hand Maces"], quarterstaff: ["Quarterstaves"],
@@ -1606,24 +1622,34 @@
     rule("Show", [A, ...defenceLines, "Rarity == Rare", RARE, ORANGE, "SetBackgroundColor 38 24 8 230", "SetFontSize 36"]);
     rule("Show", [A, ...defenceLines, "Rarity == Magic", "AreaLevel < 45", MAGIC, ORANGE, "SetBackgroundColor 25 20 10 230", "SetFontSize 36"]);
 
-    title("12. RINGS, AMULETS AND BELTS: every character uses them");
+    // Bases that carry one of your defences plus another (ES/Evasion for an
+    // ES character, or a single type for a hybrid): worth a look, the stats
+    // decide. Exact matches were caught above, so this only adds the rest.
+    title("12. ARMOUR THAT SHARES YOUR DEFENCE (orange, a little smaller)");
+    for (const d of sortedDefences(defences)) {
+      const line = `${{ armour: "BaseArmour", evasion: "BaseEvasion", energyShield: "BaseEnergyShield" }[d]} > 0`;
+      rule("Show", [A, line, "Rarity == Rare", RARE, ORANGE, "SetBackgroundColor 38 24 8 230", "SetFontSize 34"]);
+      rule("Show", [A, line, "Rarity == Magic", "AreaLevel < 45", MAGIC, ORANGE, "SetBackgroundColor 25 20 10 230", "SetFontSize 34"]);
+    }
+
+    title("13. RINGS, AMULETS AND BELTS: every character uses them");
     rule("Show", ['Class == "Amulets" "Belts" "Rings"', "Rarity == Rare", RARE, "SetBorderColor 255 215 0 255", "SetFontSize 38"]);
     rule("Show", ['Class == "Amulets" "Belts" "Rings"', "Rarity == Magic", MAGIC, ORANGE, "SetBackgroundColor 25 20 10 230", "SetFontSize 36"]);
 
-    title("13. COMPACT RARES FOR GOLD & QUICK CHECKS (gold border)");
+    title("14. COMPACT RARES FOR GOLD & QUICK CHECKS (gold border)");
     rule("Show", ["Rarity Rare", "Width <= 2", "Height <= 2", RARE, "SetBorderColor 255 215 0 255", "SetFontSize 38"]);
     rule("Show", ["Rarity Rare", "Width == 1", "Height <= 3", RARE, "SetBorderColor 255 215 0 255", "SetFontSize 38"]);
 
-    title("14. OTHER GEAR WITH SOCKETS OR QUALITY (cyan = salvage)");
+    title("15. OTHER GEAR WITH SOCKETS OR QUALITY (cyan = salvage)");
     for (const [rarity, text] of [["Normal", NORMAL], ["Magic", MAGIC], ["Rare", RARE]]) {
       rule("Show", [`Rarity == ${rarity}`, "Sockets >= 1", text, CYAN, "SetFontSize 36"]);
       rule("Show", [`Rarity == ${rarity}`, "Quality >= 1", text, CYAN, "SetFontSize 36"]);
     }
 
-    title("15. FIRST ZONES: show every magic item while you gear up");
+    title("16. FIRST ZONES: show every magic item while you gear up");
     rule("Show", ["Rarity == Magic", "AreaLevel <= 3", MAGIC, "SetFontSize 34"]);
 
-    title("16. HIDE ALL OTHER CLUTTER (hold Alt to see it)");
+    title("17. HIDE ALL OTHER CLUTTER (hold Alt to see it)");
     rule("Hide", ["SetFontSize 24"]);
     return out.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
   }
@@ -1754,6 +1780,7 @@
     searchSkills,
     getChecklist,
     evaluateItem,
+    baseFit,
     marketStats,
     marketCheck,
     requiredStats,
