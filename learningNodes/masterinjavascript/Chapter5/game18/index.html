@@ -1,12 +1,29 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Document</title>
-</head>
-<body>
-  
-</body>
-<script src="./script.js"></script>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      body {
+        background-color: darkgrey;
+      }
+    </style>
+    <title>Game 18 - Number Guessing Game</title>
+  </head>
+  <body>
+    <h1>Guess secret number game!</h1>
+    <p>Guess as many numbers correct in the alloted time to set a high score</p>
+    <p>
+      Hint: Guessing correctly adds time to timer, incorrect guesses reduces
+      time
+    </p>
+    <p>
+      Timer: <span id="time-left-display"></span>
+      <span id="time-adjust-display"></span>
+    </p>
+    <input type="text" />
+    <button id="submit-btn">Submit!</button>
+    <p id="result-text-display"></p>
+  </body>
+  <script src="./script.js"></script>
 </html>

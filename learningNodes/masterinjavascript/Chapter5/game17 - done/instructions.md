@@ -55,8 +55,8 @@ You'll see the answers play out in the games you build.
 
 A countdown game where:
 
-- The starting time is random.
-- The player must act before time runs out.
+- The starting time is random. - done
+- The player must act before time runs out. -
 - Every round feels different.
 
 ### Concepts Introduced
