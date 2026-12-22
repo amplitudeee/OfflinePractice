@@ -17,6 +17,7 @@ Math.floor(12.9999999) // rounds to 12
 Math.random()*6 // 0 - 5.9999999
 Math.floor(Math.random()*6) // 0-5
 Math.floor(Math.random()*6) + 1 // 1-5
+Math.floor(Math.random()*(max-min +1)) + min // 20-25 if min is 20, max is 25
 crypto.getRandomValues() // SECURITY RANDOM
 
 // JS CLICK ADDITION
