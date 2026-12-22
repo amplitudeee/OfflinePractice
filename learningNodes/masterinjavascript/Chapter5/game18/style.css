@@ -116,6 +116,8 @@ header p:not(.eyebrow) {
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--muted);
+
+  margin-bottom: 20px;
 }
 
 /* 08. TIMER PANEL */
@@ -184,13 +186,17 @@ header p:not(.eyebrow) {
   color: var(--gold);
 }
 
-/* 10. INPUT GROUP */
+/* 10. DYNAMIC CARD CONTAINER */
 
 .input-group {
   display: flex;
   flex-direction: column;
   gap: 12px;
+
+  width: 100%;
 }
+
+/* 11. GUESS CARD LABEL */
 
 .input-group label {
   font-size: 0.75rem;
@@ -200,7 +206,7 @@ header p:not(.eyebrow) {
   color: var(--muted);
 }
 
-/* 11. NUMBER INPUT */
+/* 12. NUMBER INPUT */
 
 #player-input {
   width: 100%;
@@ -248,7 +254,7 @@ header p:not(.eyebrow) {
   -moz-appearance: textfield;
 }
 
-/* 12. SUBMIT BUTTON */
+/* 13. ALL GAME BUTTONS */
 
 .button {
   width: 100%;
@@ -274,7 +280,7 @@ header p:not(.eyebrow) {
     transform 100ms ease;
 }
 
-/* 13. BUTTON STATES */
+/* 14. BUTTON STATES */
 
 .button:hover {
   background: var(--surface-hover);
@@ -297,7 +303,74 @@ header p:not(.eyebrow) {
   transform: none;
 }
 
-/* 14. RESULTS */
+/* 15. START CARD */
+
+#start-btn {
+  margin-top: 4px;
+}
+
+/* 16. GUESS CARD */
+
+#submit-btn {
+  margin-top: 4px;
+}
+
+/* 17. RESET / GAME OVER CARD */
+
+.input-group > p {
+  font-size: 0.85rem;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+/* Game over heading */
+
+.input-group > p:first-child {
+  font-size: 1.25rem;
+  font-weight: 700;
+
+  letter-spacing: -0.02em;
+  color: var(--text);
+
+  margin-bottom: 8px;
+}
+
+/* Score values */
+
+#c-count,
+#inc-count,
+#record-display {
+  font-family: "Courier New", monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Correct guesses */
+
+#c-count {
+  color: var(--green);
+}
+
+/* Incorrect guesses */
+
+#inc-count {
+  color: var(--red);
+}
+
+/* Personal record */
+
+#record-display {
+  color: var(--gold);
+}
+
+/* Reset button */
+
+#reset-btn {
+  margin-top: 16px;
+}
+
+/* 18. RESULTS */
 
 #result-text-display {
   margin-top: 20px;
@@ -312,7 +385,7 @@ header p:not(.eyebrow) {
   display: none;
 }
 
-/* 15. MOBILE */
+/* 19. MOBILE */
 
 @media (max-width: 430px) {
   body {
@@ -338,13 +411,17 @@ header p:not(.eyebrow) {
   #player-input {
     height: 56px;
   }
+
+  .input-group > p:first-child {
+    font-size: 1.15rem;
+  }
 }
 
-/* 16. REDUCED MOTION */
+/* 20. REDUCED MOTION */
 
 @media (prefers-reduced-motion: reduce) {
   #player-input,
-  #submit-btn {
+  .button {
     transition: none;
   }
 }

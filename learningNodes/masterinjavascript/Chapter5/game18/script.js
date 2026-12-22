@@ -2,7 +2,6 @@ const numRange = document.querySelector("#num-range");
 const timeLeftDisplay = document.querySelector("#time-left-display");
 const timerAdjustDisplay = document.querySelector("#time-adjust-display");
 const inputGroup = document.querySelector(".input-group");
-const playerInput = document.querySelector("#player-input");
 const resultTextDisplay = document.querySelector("#result-text-display");
 
 // create secret number
@@ -15,6 +14,7 @@ let timerMin = 20;
 let timerMax = 25;
 let secondsChangedCorrect = 4000;
 let secondsChangedIncorrect = 2000;
+let playing = false;
 
 // create secret number
 function randomNumber(highestNum, lowestNum) {
@@ -23,7 +23,7 @@ function randomNumber(highestNum, lowestNum) {
 
 // quick function to update instructions
 function updateInstructions() {
-  numRange.outerHTML += `<p>Pick a number between ${secretNumberMin} - ${secretNumberMax}</p>`;
+  numRange.textContent = `Pick a number between ${secretNumberMin} - ${secretNumberMax}`;
 }
 
 // update time left on the display
@@ -60,6 +60,9 @@ function insertGuessCard() {
 
 function insertResetCard() {
   inputGroup.innerHTML = `
+    <p>Game Ova!</p>
+    <p>Correct Numbers: <span id='c-count'></span> Incorrect Numbers: <span id='inc-count'></span></p>
+    <p>Record: <span id='record-display'></span></p>
     <button id='reset-btn' type="button" class='button'>RESET</button>`;
 }
 
@@ -72,11 +75,13 @@ createSecretNumber();
 timeLeft = randomNumber(timerMax, timerMin) * 1000;
 updateTimeLeftDisplay();
 
-inputGroup.addEventListener("click", () => {
+inputGroup.addEventListener("click", (event) => {
   if (event.target.id === "start-btn") {
+    playing = true;
     timerId = setTimeout(() => {
       clearInterval(intervalId);
       clearTimeout(timerId);
+      playing = false;
     }, timeLeft);
 
     // create timer update read interval
@@ -86,9 +91,10 @@ inputGroup.addEventListener("click", () => {
     }, 100);
     insertGuessCard();
   }
+  const playerInput = document.querySelector("#player-input");
+  playerInput.focus()
 
   if (event.target.id === "submit-btn") {
-    insertResetCard();
     // create success/failure condition
     if (playerInput.value != secretNumber) {
       // every wrong guess decreases timer
@@ -107,12 +113,16 @@ inputGroup.addEventListener("click", () => {
       }, 2000);
     }
 
+    playerInput.value = ''
+    playerInput.focus()
+
     if (timeLeft < 1) {
       // game over sequence//////////////////
       // change enter your guess and the textbox to correct guesses/incorrect guesses////////////////
       // change Submit guess button to new game button////////////
       // Update record
       // reset timers and make new game//////////
+      insertResetCard();
     }
 
     createSecretNumber();
