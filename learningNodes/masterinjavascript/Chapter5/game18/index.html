@@ -3,29 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <style>
-      body {
-        background-color: darkgrey;
-      }
-    </style>
     <title>Game 18 - Number Guessing Game</title>
+    <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <h1>Guess secret number game!</h1>
-    <p>Guess as many numbers correct in the alloted time to set a high score</p>
-    <p>
-      Hint: Guessing correctly adds time to timer, incorrect guesses reduces
-      time
-    </p>
-    <p id="num-range"></p>
-    <p>
-      Timer: <span id="time-left-display"></span>
-      <span id="time-adjust-display"></span>
-    </p>
-    <label for="player-input">Take a guess:</label>
-    <input type="text" id="player-input" />
-    <button id="submit-btn">Submit!</button>
-    <p id="result-text-display"></p>
+    <main class="game-container">
+      <header>
+        <p class="eyebrow">GAME 18 / NUMBER GUESSING</p>
+        <h1>Guess the Secret Number</h1>
+        <p>Guess as many numbers correctly as possible before time runs out.</p>
+        <p>Correct guesses add time. Incorrect guesses reduce time.</p>
+      </header>
+
+      <section class="game-panel">
+        <div id="num-range" class="number-range"></div>
+
+        <div class="timer-panel">
+          <span class="timer-label">TIME REMAINING</span>
+          <div class="timer-value">
+            <span id="time-left-display">0.00</span>
+            <span class="timer-unit">SEC</span>
+          </div>
+          <span id="time-adjust-display"></span>
+        </div>
+
+        <div class="input-group"></div>
+
+        <p id="result-text-display" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <script src="./script.js"></script>
   </body>
-  <script src="./script.js"></script>
 </html>

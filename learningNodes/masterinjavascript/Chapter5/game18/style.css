@@ -1,0 +1,350 @@
+/* ==========================================================
+   NUMBER GUESSING GAME
+   INDUSTRIAL TERMINAL DESIGN
+   ========================================================== */
+
+/* 01. DESIGN TOKENS */
+
+:root {
+  --bg: #090b0d;
+  --panel: #111417;
+  --surface: #1a1a19;
+  --surface-hover: #252321;
+
+  --border: #30302e;
+  --border-active: #c65a3d;
+
+  --text: #e8e9e7;
+  --muted: #929a9f;
+
+  --accent: #c65a3d;
+  --accent-bg: #30201b;
+
+  --gold: #eab308;
+  --green: #86efac;
+  --red: #e45b43;
+
+  --radius: 5px;
+}
+
+/* 02. RESET */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* 03. APPLICATION */
+
+body {
+  font-family:
+    "Segoe UI",
+    -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+
+  background: var(--bg);
+  color: var(--text);
+
+  min-height: 100vh;
+  min-height: 100dvh;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 32px 20px;
+  line-height: 1.5;
+}
+
+/* 04. GAME CONTAINER */
+
+.game-container {
+  width: 100%;
+  max-width: 520px;
+  text-align: center;
+}
+
+/* 05. HEADER */
+
+header {
+  margin-bottom: 32px;
+}
+
+.eyebrow {
+  font-family: "Courier New", monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+
+header h1 {
+  font-size: clamp(1.8rem, 5vw, 2.5rem);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+
+  margin-bottom: 16px;
+}
+
+header p:not(.eyebrow) {
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-bottom: 8px;
+}
+
+/* 06. MAIN PANEL */
+
+.game-panel {
+  background: var(--panel);
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  padding: 28px 24px;
+}
+
+/* 07. NUMBER RANGE */
+
+.number-range {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* 08. TIMER PANEL */
+
+.timer-panel {
+  position: relative;
+
+  background: var(--bg);
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  padding: 24px 16px;
+  margin-bottom: 28px;
+}
+
+.timer-label {
+  display: block;
+
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.timer-value {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 8px;
+}
+
+#time-left-display {
+  font-family: "Courier New", monospace;
+
+  font-size: clamp(3rem, 12vw, 4.5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  letter-spacing: -0.05em;
+  line-height: 1.2;
+
+  color: var(--text);
+}
+
+.timer-unit {
+  font-family: "Courier New", monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* 09. TIME ADJUSTMENT */
+
+#time-adjust-display {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+
+  font-family: "Courier New", monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+
+  color: var(--gold);
+}
+
+/* 10. INPUT GROUP */
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.input-group label {
+  font-size: 0.75rem;
+  font-weight: 700;
+
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+/* 11. NUMBER INPUT */
+
+#player-input {
+  width: 100%;
+  height: 60px;
+
+  background: var(--surface);
+  color: var(--text);
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  text-align: center;
+
+  font-family: "Courier New", monospace;
+  font-size: 1.8rem;
+  font-weight: 700;
+
+  outline: none;
+
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+#player-input:hover {
+  background: var(--surface-hover);
+}
+
+#player-input:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Remove number input spinner */
+
+#player-input::-webkit-inner-spin-button,
+#player-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+#player-input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+/* 12. SUBMIT BUTTON */
+
+.button {
+  width: 100%;
+  min-height: 52px;
+
+  background: var(--surface);
+  color: var(--text);
+
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 750;
+
+  letter-spacing: 0.1em;
+
+  cursor: pointer;
+
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 100ms ease;
+}
+
+/* 13. BUTTON STATES */
+
+.button:hover {
+  background: var(--surface-hover);
+  border-color: #e07859;
+}
+
+.button:active {
+  background: var(--accent-bg);
+  transform: scale(0.98);
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* 14. RESULTS */
+
+#result-text-display {
+  margin-top: 20px;
+
+  font-size: 0.9rem;
+  font-weight: 600;
+
+  color: var(--muted);
+}
+
+#result-text-display:empty {
+  display: none;
+}
+
+/* 15. MOBILE */
+
+@media (max-width: 430px) {
+  body {
+    padding: 24px 14px;
+  }
+
+  header {
+    margin-bottom: 24px;
+  }
+
+  header p:not(.eyebrow) {
+    font-size: 0.85rem;
+  }
+
+  .game-panel {
+    padding: 22px 16px;
+  }
+
+  .timer-panel {
+    padding: 22px 12px;
+  }
+
+  #player-input {
+    height: 56px;
+  }
+}
+
+/* 16. REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+  #player-input,
+  #submit-btn {
+    transition: none;
+  }
+}
